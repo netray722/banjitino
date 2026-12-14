@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banjitino · Under renovation</title>
+  <meta name="description" content="Banjitino is under renovation. New projects and apps are on the way.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23ee724a'/%3E%3Cpath d='M3 19h26M4 23h24M6 27h20' stroke='%23fffaef' stroke-width='2'/%3E%3C/svg%3E">
+  <style>
+    body {
+      --ink: #153849;
+      --sky: #fffbef;
+      --haze: #ffd7ac;
+      --sun: #ff8250;
+      --far: #c0c6b6;
+      --near: #7ea7a1;
+      --water: #77b6b6;
+      --deep: #296982;
+      --rock: #254e5b;
+      --shadow: #123344;
+      --grass: #638477;
+      --light: #fff2cf;
+      margin: 0;
+      color: var(--ink);
+      font-family: system-ui, sans-serif;
+      background: var(--sky);
+    }
+    body.night {
+      --ink: #fff6da;
+      --sky: #12243e;
+      --haze: #736c88;
+      --sun: #ffdf97;
+      --far: #5c6884;
+      --near: #3c5471;
+      --water: #43688a;
+      --deep: #142e4d;
+      --rock: #1d354d;
+      --shadow: #0c1c34;
+      --grass: #345663;
+      --light: #ffdb92;
+    }
+    main {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      min-height: max(100svh, 35rem);
+      background: linear-gradient(var(--sky) 18%, var(--haze) 83%);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(1.25rem, 4vw, 3rem) 5.5%;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: .55em;
+      font-size: 1.25rem;
+      font-weight: 750;
+      letter-spacing: -.045em;
+    }
+    button {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      cursor: pointer;
+      border-radius: 50%;
+      border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+      background: transparent;
+      color: inherit;
+    }
+    button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    button:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+    .night .moon, body:not(.night) .day { display: none; }
+    section {
+      position: absolute;
+      top: 33%;
+      width: 100%;
+      transform: translateY(-50%);
+      text-align: center;
+    }
+    h1 {
+      margin: 0;
+      font: bold clamp(3.5rem, min(7.6vw, 14svh), 8.75rem)/.98 Georgia, 'Times New Roman', serif;
+      letter-spacing: -.058em;
+      text-wrap: balance;
+    }
+    h1 span { color: #ee7048; }
+    p {
+      max-width: min(88%, 43em);
+      margin: 1.3em auto 0;
+      font-size: clamp(1rem, 1.35vw, 1.25rem);
+      line-height: 1.6;
+      text-wrap: balance;
+    }
+    .coast {
+      position: absolute;
+      z-index: -1;
+      width: max(100%, 760px);
+      height: clamp(254px, 35vw, 57svh);
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    @media (max-width: 720px) {
+      section { top: 36%; }
+      h1 { max-width: 7em; font-size: clamp(3rem, min(13.8vw, 10svh), 5rem); margin: auto; }
+      .coast { height: clamp(250px, 41svh, 355px); }
+      .island { transform: translateX(-155px); }
+      .sunset { transform: translateX(172px); }
+      .boat { transform: translate(-68px, 62px); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true">
+          <path d="M5 17a13 13 0 0 1 26 0" fill="#ef784a"/>
+          <path d="M2 20q4 -3 8 0t8 0 8 0 8 0M5 26q3 -2 6 0t7 0 7 0 6 0"
+                fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        banjitino.com
+      </div>
+      <button type="button" aria-label="Night mode" aria-pressed="false" onclick="this.setAttribute('aria-pressed', document.body.classList.toggle('night'))">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+          <g class="day">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </g>
+        </svg>
+      </button>
+    </header>
+    <section>
+      <h1>Under renovation<span>.</span></h1>
+      <p id="message">I’m making room for new projects and apps. Check back soon.</p>
+    </section>
+
+    <!-- A little stretch of coast, drawn entirely inline. -->
+    <svg class="coast" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="sea" x2="0" y2="1">
+          <stop stop-color="var(--water)"/>
+          <stop offset="1" stop-color="var(--deep)"/>
+        </linearGradient>
+        <path id="pine" d="M0 0l-3-28-16 3 11-17-8 1 11-22-7 2 8-19-4 1 9-32 8 32-4-1 9 19-6-2 10 21-8-1 11 19-17-4-1 28Z"/>
+        <path id="gull" d="M0 0q12 0 18 9Q24 0 38-2q-13 4-20 16Q12 5 0 0Z"/>
+        <pattern id="ripples" width="317" height="46" patternUnits="userSpaceOnUse">
+          <path d="M2 5h66l-46 2zm97 19h34l-21 2zm114 10h80l-57 2zm-44-23h22l-16 1zM7 40h30l-12 1z" fill="var(--light)" opacity=".38"/>
+          <path d="M55 33h65l-37 3zm100 4h42l-34 2zm50-22h97l-52 3z" fill="var(--deep)" opacity=".56"/>
+        </pattern>
+      </defs>
+      <g class="sunset">
+        <circle cx="364" cy="229" r="85" fill="var(--sun)"/>
+        <path fill="var(--sky)" opacity=".6" d="M30 191q92-5 118-2 68-21 117-6 63 0 102 8zm343 27q39-7 65-6 18-7 42-1 27-1 94 7z"/>
+      </g>
+      <path fill="var(--far)" d="M0 180l56-8 51 10 30-2 92 24 38 6 55 22 52 6 60 25 26-5 85 21 39 3 74 22h95l110-33 70-9 134-54 105 11 268-109v216H0Z"/>
+      <path fill="var(--near)" d="M0 207l46-10 76 36 38 3 49 21 84 8 74 24 35 7 54 16H0zm752 106 87-25 46-3 60-16 80-12 190-84 225-28v170Z"/>
+      <path fill="var(--rock)" d="M0 232l35 11 54 11 37 23 64 12 28 16 45 9H0Z"/>
+      <path fill="url(#sea)" d="M0 311h1440v189H0Z"/>
+      <path fill="url(#ripples)" d="M0 314h1440v186H0Z"/>
+      <g class="sunset" fill="var(--light)">
+        <path d="M262 311h219l-99 4 47 3-125 2 49-4zm31 16 145-3-72 5 18 2h-67zm38 12h62l-38 3zm-34 11 111-3-16 4zm48 7h54l-40 3zm-31 11h68l-25 3zm43 13h27l-25 2zm-29 12h78l-55 3zm11 13h33l-26 2z"/>
+      </g>
+      <g class="boat">
+        <path fill="var(--shadow)" d="M609 371h74l-13 10h-50zm37-74h2v74h-2z"/>
+        <path fill="#fff3d6" d="M643 303v63h-32q20-23 32-63zm8 10 28 52h-28Z"/>
+        <path fill="#ee7048" d="M647 297l-15 4 15 3Z"/>
+        <path fill="var(--deep)" d="M592 383h108l-68 4zm38 9h42l-30 3z"/>
+      </g>
+      <g fill="var(--rock)" class="island">
+        <use href="#gull" transform="translate(801 115) rotate(12)"/>
+        <use href="#gull" transform="translate(864 87) scale(.77) rotate(-8)"/>
+        <use href="#gull" transform="translate(881 145) scale(.55) rotate(-14)"/>
+      </g>
+      <g class="island">
+        <!-- Lighthouse and keeper's cottage -->
+        <g transform="translate(1082 30)">
+          <path fill="var(--shadow)" d="M-2 28V0h4v27l21 13v5h-46v-5zM-20 47h40v34h-40Z"/>
+          <path fill="#dd5e38" d="M-22 40 0 23l22 17Z"/>
+          <path fill="#ffda82" d="M-15 49h8v20h-8zm12 0h9v20h-9zm13 0h6v20h-6z"/>
+          <path fill="#ffefd2" d="M-19 81h38l16 162h-70Z"/>
+          <path fill="#e2603a" d="M-22 111h44l4 39h-52zm-7 72h58l5 39h-68Z"/>
+          <path fill="var(--shadow)" opacity=".25" d="M4 81h15l16 162H9Z"/>
+          <path fill="var(--shadow)" d="M-29 75h58l-7 12h-44zm24 19h6v12h-6zm-2 65h7v14h-7zm-6 84v-18a9 9 0 0 1 18 0v18Z"/>
+          <path fill="none" stroke="var(--shadow)" stroke-width="2.5" d="M-28 78V62h56v16m-19-16v16m-18-16v16"/>
+          <path fill="#f9e6bf" d="M33 209l25-24 26 24h48v35H33Z"/>
+          <path fill="#df6038" d="M25 211l32-32h60l25 32H80l-23-23-23 23Z"/>
+          <path fill="var(--shadow)" d="M50 244v-24h13v24zm42-27h10v13H92zm22 0h10v13h-10zm-9-30v-17h9v17Z"/>
+        </g>
+        <g fill="var(--rock)">
+          <use href="#pine" transform="translate(1210 278) scale(.8)"/>
+          <use href="#pine" transform="translate(1238 285) scale(1.3)"/>
+          <use href="#pine" transform="translate(1267 270) scale(1.05)"/>
+          <use href="#pine" transform="translate(1307 272) scale(1.65)"/>
+          <use href="#pine" transform="translate(1341 280) scale(1.3)"/>
+          <use href="#pine" transform="translate(1383 260) scale(2.2)"/>
+          <use href="#pine" transform="translate(1428 268) scale(1.55)"/>
+          <path d="M828 366l47-34 43-5 22-34 139-33 171 4 127-44 302-14v294h-379l-113-50-59-47-158-18-18-19Z"/>
+        </g>
+        <path fill="var(--grass)" d="M897 328l41-39 81-19 34-10 156 1 100-33 88-10 243-25v48l-232-2-111 29-44 22-119-9-86 12-63 26Z"/>
+        <path fill="var(--shadow)" d="M801 367l38-21 30-2 33-19-20 31 55-13 40-32-17 37 39 7 52-44-16 41 48 12 58-46 79-13 77-31 62 5 103-56h219v277H979l46-24 63-5 23-31 73-5-32-32-108-5-32-22-61-6Z"/>
+        <path fill="var(--rock)" d="M1000 500l64-41 53-2 45-22-36 41 53-12 86-60-38 63 43 33zm-210-85 35-14 30 2 23 12zm119-28 12-11 34 10z"/>
+      </g>
+      <path fill="var(--shadow)" d="M0 392l94 21 42 27 78 15 50 35 89 10H0Z"/>
+    </svg>
+  </main>
+</body>
+</html>
