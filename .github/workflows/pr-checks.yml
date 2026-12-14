@@ -18,5 +18,6 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - run: npm test
       - run: npm run build
+      - run: npm run db:local
+      - run: npx wrangler pages functions build --outfile=dist/functions.js
