@@ -10,20 +10,16 @@ The build copies only `index.html` to `dist/cloudflare`. The Pages Function in `
 
 ## Cloudflare Pages
 
-Use `npm run build` and output directory `dist/cloudflare`. Pages can serve the fallback before a remote database exists. The local migration uses `wrangler.local.jsonc` and the preview server binds `DB` locally.
+Use `npm run build` and output directory `dist/cloudflare`. Only production has a remote `DB` binding. Pull request previews use the fallback message. Local development uses `wrangler.local.jsonc` and a separate local database.
 
-## Connect a remote D1 database
+## Production D1
 
-1. Run `npx wrangler login` and `npx wrangler d1 create banjitino` if the database does not exist yet.
-2. In `wrangler.jsonc`, add the following top-level property with the real database UUID. If Wrangler already added a binding, edit that entry instead.
+The `env.production` section in `wrangler.jsonc` binds `DB` to the `banjitino` database. Sign in with `npx wrangler login` before reading the live message.
 
-   ```json
-   "d1_databases": [
-     { "binding": "DB", "database_name": "banjitino", "database_id": "<database UUID>" }
-   ]
-   ```
+```sh
+npx wrangler d1 execute DB --env production --remote --command "SELECT message FROM cover WHERE id = 1"
+```
 
-3. Run `npx wrangler d1 migrations apply DB --remote` to create the cover row.
-4. Commit the updated `wrangler.jsonc` and redeploy Pages. To verify the binding, temporarily change the row, reload the homepage and restore the original text.
+To apply pending migrations, run `npx wrangler d1 migrations apply DB --env production --remote`.
 
 To change the live message after setup, update the row with `id = 1` in the `cover` table. Keep the fallback in `index.html` up to date too.
