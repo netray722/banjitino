@@ -8,5 +8,16 @@
   },
   "compatibility_flags": [
     "nodejs_compat"
-  ]
+  ],
+  "env": {
+    "production": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "banjitino",
+          "database_id": "99a034a8-0702-484e-a37b-db86223111f1"
+        }
+      ]
+    }
+  }
 }
