@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node -e \"const fs = require('node:fs'); fs.mkdirSync('dist/cloudflare', {recursive: true}); fs.copyFileSync('index.html', 'dist/cloudflare/index.html')\"",
-    "db:local": "wrangler d1 migrations apply DB --local",
-    "start": "npm run build && npm run db:local && wrangler pages dev dist/cloudflare"
+    "db:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc",
+    "start": "npm run build && npm run db:local && wrangler pages dev dist/cloudflare --d1 DB"
   },
   "devDependencies": {
     "wrangler": "^4.87.0"
