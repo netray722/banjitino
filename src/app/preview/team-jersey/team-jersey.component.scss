@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  aspect-ratio: 160/186;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 7px #0008);
+}
+svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+text {
+  font: italic 800 16px 'Barlow Condensed';
+  letter-spacing: 1px;
+}

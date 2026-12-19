@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  max-width: 770px;
+  margin: auto;
+}
+.top {
+  margin-top: 8px;
+  align-items: flex-end;
+}
+.entry {
+  border-bottom: 1px solid var(--subline);
+  padding: 4px 0;
+}
+.entry .btn {
+  flex: none;
+  min-width: 112px;
+  padding: 10px;
+  --icon: 17px;
+}
+.player {
+  border: none;
+}
+small {
+  display: block;
+}
+.search {
+  position: relative;
+}
+.search pf-icon {
+  position: absolute;
+  top: 14px;
+  left: 15px;
+}
+.search input {
+  padding-left: 46px;
+}
+.here {
+  color: var(--green);
+  background: var(--live);
+  border-color: transparent;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 7px;
+  max-height: 23dvh;
+  overflow-y: auto;
+  padding: 3px;
+}
+.numbers button {
+  background: var(--raised);
+  min-height: 44px;
+  border-radius: 9px;
+}
+.numbers button[aria-pressed='true'] {
+  background: var(--orange);
+  color: #151515;
+}
+.numbers button:disabled {
+  text-decoration: line-through;
+}
+.submit {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  padding: 8px 0;
+}
+.submit .btn {
+  flex: auto;
+  padding-inline: 8px;
+}
+[role='alert'] {
+  color: var(--accent);
+}
+@media (max-width: 410px) {
+  .entry .btn {
+    min-width: 95px;
+    padding-inline: 6px;
+  }
+  .entry .player {
+    font-size: 0.94em;
+  }
+}
