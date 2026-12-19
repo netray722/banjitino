@@ -1,0 +1,65 @@
+@let n = dark() ? 'black' : 'white';
+@let ink = dark() ? '#fcfcf9' : '#1c1f23';
+<svg viewBox="0 0 160 186">
+  <defs>
+    <linearGradient [id]="n + 'cloth'" x1="0%" x2="100%" y1="25%" y2="50%">
+      @for (
+        c of dark()
+          ? ['#101015', '#37383b', '#1c1c20', '#303136', '#1b1c20', '#111216', '#2b2e33']
+          : ['#afb2b5', '#f7f6f4', '#d7d7d8', '#fefefe', '#eeedea', '#c2c6cd', '#faf9f9'];
+        track $index
+      ) {
+        <stop [attr.offset]="$index / 6" [attr.stop-color]="c" />
+      }
+    </linearGradient>
+    <pattern [id]="n + 'mesh'" width="4" height="5" patternUnits="userSpaceOnUse">
+      <path d="M1 0v1M3 3v1" stroke="#000" opacity=".26" stroke-width=".9" />
+    </pattern>
+  </defs>
+  <path
+    d="M51 10Q80 22 109 10L113 49H47Z"
+    [attr.fill]="dark() ? '#0c0c0d' : '#acaeb2'"
+    stroke="#ff7237"
+    stroke-width="4"
+  />
+  <path
+    d="M26 17L52 7Q57 35 80 40Q104 35 108 7L134 17Q127 59 149 68L138 101L141 166Q80 180 19 166L22 101L11 68Q33 59 26 17Z"
+    [attr.fill]="'url(#' + n + 'cloth)'"
+    [attr.stroke]="dark() ? '#56565a' : '#eee'"
+    stroke-width="2"
+  />
+  <path
+    d="M25 19L51 8Q57 35 80 41Q104 35 108 7L134 18Q127 59 148 68L138 101L141 166Q80 180 19 166L22 101L11 68Q33 59 26 19Z"
+    [attr.fill]="'url(#' + n + 'mesh)'"
+  />
+  <g fill="none">
+    <path
+      d="M30 16Q36 57 14 71M130 16Q124 57 146 71M49 9Q54 36 80 44Q106 36 111 9"
+      [attr.stroke]="ink"
+      stroke-width="8"
+    />
+    <path
+      d="M30 16Q36 57 14 71M130 16Q124 57 146 71M49 9Q54 36 80 44Q106 36 111 9"
+      stroke="#ff6826"
+      stroke-width="4"
+    />
+    <path d="M18 69L27 102L24 167M142 69L133 102L136 167" [attr.stroke]="ink" stroke-width="8" />
+    <path d="M18 69L27 102L24 167M142 69L133 102L136 167" stroke="#ff6a2e" stroke-width="4" />
+    <path d="M27 161Q80 172 133 161" [attr.stroke]="ink" opacity=".35" stroke-dasharray="2 1" />
+  </g>
+  <path
+    d="M39 28L47 68L42 60L35 100L36 72L32 68ZM122 38L110 80L118 72L127 111L118 63ZM38 115L31 163L49 136L40 144ZM109 141L125 124L130 165Z"
+    opacity=".12"
+  />
+  <text x="80" y="71" text-anchor="middle" [attr.fill]="ink">PICKUP</text>
+  <path
+    d="M61 80h45l-3 12H72l-3 12Q105 94 101 118Q96 145 47 136l4-14q31 7 34-5q2-9-15-3H53Z"
+    stroke="#ff6c2e"
+    stroke-width="5"
+    stroke-linejoin="round"
+    [attr.fill]="ink"
+    paint-order="stroke"
+  />
+  <path d="M38 150h14v7H38Z" fill="#18191e" />
+  <path d="M40 152h9" stroke="#eee" stroke-width="2" />
+</svg>

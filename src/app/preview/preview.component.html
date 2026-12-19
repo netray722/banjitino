@@ -1,0 +1,414 @@
+<div
+  class="shell"
+  [class.light]="light()"
+  [class.large]="g.large()"
+  [class.dense]="g.compact()"
+  [class.still]="g.still()"
+  [class.tv]="display()"
+>
+  <header class="mast">
+    <div class="wrap row">
+      <button class="brand" aria-label="Pickup Five home" (click)="g.go('Court')">
+        <svg viewBox="0 0 75 55" fill="currentColor" aria-hidden="true">
+          <path
+            d="M26 3H74L70 14H36L33 24Q70 12 65 34Q60 58 12 50L16 39Q48 45 51 33Q53 26 33 33H16Z"
+          />
+          <path d="M4 27H14L12 33H0ZM10 16H19L17 22H6ZM16 5H23L21 11H12Z" />
+        </svg>
+        <span>Pickup <i>Five</i></span>
+        <span class="tag">Demo</span>
+      </button>
+      @if (!display()) {
+        <nav aria-label="Primary">
+          @for (t of tabs; track t) {
+            <button
+              [attr.aria-current]="
+                g.page() === t || (t === 'Players' && g.page() === 'Profile') ? 'page' : null
+              "
+              (click)="g.go(t)"
+            >
+              <pf-icon [name]="t" />{{ t }}
+            </button>
+          }
+        </nav>
+        <div class="tools">
+          <button
+            class="icon"
+            [attr.aria-label]="light() ? 'Use dark theme' : 'Use light theme'"
+            (click)="g.setTheme(light() ? 'Dark' : 'Light')"
+          >
+            <pf-icon [name]="light() ? 'moon' : 'sun'" />
+          </button>
+          @if (you(); as p) {
+            <button class="account" aria-label="My profile" (click)="g.show(p.id)">
+              <pf-face [id]="p.id" />
+            </button>
+          } @else {
+            <button class="icon" aria-label="Choose profile" (click)="g.go('Players')">
+              <pf-icon name="Players" />
+            </button>
+          }
+        </div>
+      } @else {
+        <button class="btn" (click)="toggleDisplay()"><pf-icon name="close" />Exit display</button>
+      }
+    </div>
+  </header>
+  <main class="wrap">
+    @if (court()) {
+      <div class="row top">
+        <div class="title">
+          <h1>Saturday Run</h1>
+          <div class="meta">
+            <span><pf-icon name="Players" />{{ g.attended().length }} here</span><b></b
+            ><span>{{ g.queue().length }} waiting</span>
+          </div>
+        </div>
+        @if (!display()) {
+          <div class="tools dock">
+            <button class="btn" (click)="g.go('Check in')"><pf-icon name="join" />Check in</button>
+            <button class="btn primary" (click)="g.sheet.set('Game actions')">
+              Game actions <pf-icon name="down" />
+            </button>
+          </div>
+        }
+      </div>
+      <section class="hero" aria-label="Live scoreboard">
+        <svg
+          class="floor"
+          viewBox="0 0 1200 240"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#fff" opacity=".1" />
+            </pattern>
+            <pattern
+              id="marks"
+              width="22"
+              height="15"
+              patternUnits="userSpaceOnUse"
+              patternTransform="skewX(-27)"
+            >
+              <path d="M0 0V15" stroke="#ff762e" stroke-width="5" />
+            </pattern>
+            <linearGradient id="fade">
+              <stop stop-color="white" />
+              <stop offset=".28" stop-color="black" />
+              <stop offset=".72" stop-color="black" />
+              <stop offset="1" stop-color="white" />
+            </linearGradient>
+            <mask id="edge"><rect width="1200" height="240" fill="url(#fade)" /></mask>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-width="2">
+            <path
+              d="M600 0V240M0 52H145V188H0M1200 52H1055V188H1200M0 98H33V142H0M1200 98H1167V142H1200"
+            />
+            <circle cx="600" cy="120" r="96" />
+            <circle cx="600" cy="120" r="11" />
+            @for (x of [145, 1055]; track x) {
+              <circle [attr.cx]="x" cy="120" r="56" />
+            }
+            @for (x of [58, 1142]; track x) {
+              <circle [attr.cx]="x" cy="120" r="221" />
+            }
+          </g>
+          <g mask="url(#edge)">
+            <rect width="1200" height="240" fill="url(#dots)" />
+            <path d="M0 120L70 0H0ZM1200 120L1130 240H1200Z" fill="url(#marks)" opacity=".6" />
+          </g>
+        </svg>
+        @if (!display()) {
+          <button
+            class="expand icon"
+            aria-label="Courtside display"
+            title="Courtside display"
+            (click)="toggleDisplay()"
+          >
+            <pf-icon name="expand" />
+          </button>
+        }
+        <div class="game-id">
+          <span [class.live]="g.active()"><i></i>{{ g.active() ? 'LIVE' : 'UP NEXT' }}</span> Game
+          {{ jersey() }}
+        </div>
+        <div class="match">
+          <div class="team white"><pf-jersey /><strong>White</strong></div>
+          <div class="points" aria-live="polite" aria-atomic="true">
+            @for (s of g.scores(); track $index) {
+              @if ($index === 1) {
+                <i></i>
+              }
+              <span [attr.aria-label]="teams[$index] + ' ' + s">{{
+                g.mode() === 'Quick' ? '–' : s
+              }}</span>
+            }
+          </div>
+          <div class="team black"><strong>Black</strong><pf-jersey [dark]="true" /></div>
+        </div>
+        <div class="conditions">First to 17 <b></b> {{ g.rules() }}</div>
+        @if (!display()) {
+          <button class="score-link" (click)="g.active() ? g.openScore() : g.sheet.set('Lineups')">
+            <pf-icon [name]="g.active() ? 'score' : 'Players'" />{{
+              !g.active() ? 'Review lineups' : g.mode() === 'Quick' ? 'End game' : 'Score game'
+            }}
+            <pf-icon name="right" />
+          </button>
+        }
+      </section>
+      <div class="dashboard">
+        <section class="card roster">
+          <div class="row section-heading">
+            <h2>On court</h2>
+            <span class="soft">5 vs 5</span>
+          </div>
+          <div class="sides">
+            @for (team of g.teams(); track $index; let side = $index) {
+              <div class="side">
+                <div class="row labels">
+                  <span
+                    ><pf-icon name="shirt" [class.darkshirt]="side === 1" />{{ teams[side] }}</span
+                  ><small>GP</small>
+                </div>
+                @for (id of team; track id) {
+                  @let p = g.person(id);
+                  <button
+                    class="player"
+                    [class.mine]="id === g.me()"
+                    [disabled]="display()"
+                    (click)="g.show(id)"
+                  >
+                    <pf-face [id]="id" /><span class="jersey">#{{ p.number }}</span
+                    ><strong
+                      ><span class="long">{{ p.name }}</span
+                      ><span class="short">{{ g.short(id) }}</span>
+                      @if (id === g.me()) {
+                        <em>You</em>
+                      }</strong
+                    ><span class="played">{{ p.gp }}</span>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </section>
+        <section class="card upnext">
+          <div class="row section-heading">
+            <h2>
+              Up next <span class="count">{{ g.queue().length }}</span>
+            </h2>
+            @if (next()) {
+              <button class="link" (click)="g.show(g.me())" [disabled]="display()">
+                You're #{{ next() }}
+              </button>
+            }
+          </div>
+          <div class="queue">
+            @for (id of g.queue(); track id; let i = $index) {
+              @let p = g.person(id);
+              <button
+                class="player"
+                [class.mine]="id === g.me()"
+                [disabled]="display()"
+                (click)="g.show(id)"
+              >
+                <span class="order">{{ i + 1 }}</span><pf-face [id]="id" /><strong
+                  >{{ p.name }}
+                  @if (id === g.me()) {
+                    <em>You</em>
+                  }
+                </strong>
+                <span class="jersey">#{{ p.number }}</span>
+              </button>
+            } @empty {
+              <p>No players waiting.</p>
+            }
+          </div>
+        </section>
+      </div>
+      @if (!display()) {
+        <div class="row section-heading recent">
+          <h2>Recent results</h2>
+          <button class="link" (click)="g.go('History')">
+            View history <pf-icon name="right" />
+          </button>
+        </div>
+        <div class="results">
+          @for (r of g.results().slice(0, 3); track r.game) {
+            <button class="card row" (click)="result(r)">
+              <small>Game {{ r.game }}</small
+              ><strong>{{ r.score.length ? r.score.join(' – ') : 'Final' }}</strong
+              ><span>{{ teams[r.winner ?? (r.score[0] > r.score[1] ? 0 : 1)] }} won</span>
+            </button>
+          }
+        </div>
+      }
+    } @else {
+      @switch (g.page()) {
+        @case ('Players') {
+          <app-attendance />
+        }
+        @case ('Check in') {
+          <app-attendance />
+        }
+        @case ('Profile') {
+          <app-player-card />
+        }
+        @case ('History') {
+          <div class="top">
+            <h1>History</h1>
+            <p>Saturday Run · {{ g.results().length }} games</p>
+          </div>
+          <div class="card pad stack">
+            @for (r of g.results(); track r.game) {
+              <button class="history row" (click)="result(r)">
+                <small>Game {{ r.game }}</small> <strong>White</strong>
+                <h2>{{ r.score.length ? r.score.join(' – ') : 'vs' }}</h2>
+                <strong>Black</strong>
+                <span class="soft"
+                  >{{ teams[r.winner ?? (r.score[0] > r.score[1] ? 0 : 1)] }} won</span
+                ><pf-icon name="right" />
+              </button>
+            }
+          </div>
+        }
+        @case ('Leaders') {
+          <div class="top row">
+            <h1>Leaders</h1>
+            <p>Season · Per game</p>
+          </div>
+          <div class="card pad stack">
+            <div class="segments">
+              @for (m of metrics; track m[0]) {
+                <button [class.on]="metric() === m[0]" (click)="metric.set(m[0])">
+                  {{ m[1] }}
+                </button>
+              }
+            </div>
+            @for (p of leaders(); track p.id) {
+              <button class="player" [class.mine]="g.me() === p.id" (click)="g.show(p.id)">
+                <span class="order">{{ $index + 1 }}</span><pf-face [id]="p.id" /><strong>{{
+                  p.name
+                }}</strong>
+                @if (p.id === g.me()) {
+                  <em>You</em>
+                }
+                <b class="push">{{ p[metric()] }}{{ metric() === 'wins' ? '%' : '' }}</b>
+              </button>
+            }
+          </div>
+        }
+        @case ('Settings') {
+          <div class="top"><h1>Settings</h1></div>
+          <div class="card stack pad">
+            <h2>Appearance</h2>
+            <div class="segments">
+              @for (t of themes; track t) {
+                <button [class.on]="g.theme() === t" (click)="g.setTheme(t)">
+                  <pf-icon [name]="t === 'System' ? 'screen' : t === 'Light' ? 'sun' : 'moon'" />{{
+                    t
+                  }}
+                </button>
+              }
+            </div>
+            @for (o of options; track o[0]) {
+              <button
+                class="row preference"
+                role="switch"
+                [attr.aria-checked]="g[o[0]]()"
+                (click)="g.toggle(o[0])"
+              >
+                {{ o[1] }}<i></i>
+              </button>
+            }
+          </div>
+          <div class="card pad stack">
+            <h2>Game setup</h2>
+            <p>{{ g.mode() }} · {{ g.rules() }} · First to 17 · No cap</p>
+            <button class="btn" (click)="g.sheet.set('Game setup')">Choose preview mode</button>
+          </div>
+          <div class="card pad stack">
+            <h2>Preview data</h2>
+            <p>
+              This demo uses sample players and games. Reloading resets the court and keeps your
+              appearance preferences.
+            </p>
+            <button class="btn" (click)="g.sheet.set('Reset preview')">Reset preview</button>
+          </div>
+        }
+      }
+    }
+    @if (!display()) {
+      <footer>Pickup Five <b></b> Interactive preview <b></b> Sample data</footer>
+    }
+  </main>
+  <dialog
+    #modal
+    (cancel)="g.sheet.set(null)"
+    (click)="$event.target === modal && g.sheet.set(null)"
+    aria-labelledby="sheet-title"
+  >
+    @if (g.sheet(); as s) {
+      <div class="pad stack sheet">
+        <div class="row">
+          <h2 id="sheet-title">{{ s }}</h2>
+          <button class="icon" aria-label="Close" (click)="g.sheet.set(null)">
+            <pf-icon name="close" />
+          </button>
+        </div>
+        @switch (s) {
+          @case ('Register player') {
+            <app-attendance [registering]="true" />
+          }
+          @case ('Check out') {
+            <p>
+              Check out {{ g.person(g.selected()).name }}?
+              @if (g.teams().flat().includes(g.selected())) {
+                The next player in line will take their spot.
+              }
+            </p>
+            <button class="btn primary" (click)="g.checkout()">Confirm checkout</button>
+          }
+          @case ('Reset preview') {
+            <p>Clear the sample game changes and return to Saturday Run?</p>
+            <button class="btn primary" (click)="reset()">Reset</button>
+          }
+          @case ('Game result') {
+            @let r = g.latest();
+            <h3>
+              Game {{ r.game }} · {{ teams[r.winner ?? (r.score[0] > r.score[1] ? 0 : 1)] }} won
+            </h3>
+            <div class="row">
+              <b>White</b>
+              <h1>{{ r.score.length ? r.score.join(' – ') : 'vs' }}</h1>
+              <b>Black</b>
+            </div>
+            @if (r.teams) {
+              <div class="sides">
+                @for (t of r.teams; track $index) {
+                  <div>
+                    @for (id of t; track id) {
+                      <p>{{ g.person(id).name }}</p>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <p>Saturday Run · First to 17 · 2s & 3s</p>
+            }
+          }
+          @default {
+            <app-score-panel />
+          }
+        }
+        @if (s === 'End game' || s === 'Check out' || s === 'Reset preview') {
+          <button class="btn" (click)="g.sheet.set(null)">Cancel</button>
+        }
+      </div>
+    }
+  </dialog>
+  @if (g.notice()) {
+    <div class="toast" role="status">{{ g.notice() }}</div>
+  }
+</div>
