@@ -16,6 +16,12 @@
           "binding": "DB",
           "database_name": "banjitino",
           "database_id": "99a034a8-0702-484e-a37b-db86223111f1"
+        },
+        {
+          "binding": "PICKUP",
+          "database_name": "pickup-five",
+          "database_id": "c5914539-4008-40c1-bc0c-75cea85cdac2",
+          "migrations_dir": "pickup-migrations"
         }
       ]
     }

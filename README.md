@@ -10,7 +10,7 @@ The build copies the root `index.html` to `dist/cloudflare` and builds the indep
 
 ## Cloudflare Pages
 
-Use `npm run build` and output directory `dist/cloudflare`. Only production has a remote `DB` binding. Pull request previews use the fallback message. Local development uses `wrangler.local.jsonc` and separate local databases for the cover and basketball records.
+Use `npm run build` and output directory `dist/cloudflare`. Only production has remote `DB` and `PICKUP` bindings. Pull request previews use the fallback cover message and have no live basketball database. Local development uses `wrangler.local.jsonc` and separate local databases for the cover and basketball records.
 
 ## Production D1
 
@@ -40,8 +40,8 @@ Run `npm test` for Angular and basketball rules tests plus server type checking.
 
 ### Cloudflare resources for Pickup Five
 
-The checked-in production config still binds only the existing cover database. Before a production release, provision a dedicated D1 database and add it alongside the existing binding in `env.production.d1_databases` in `wrangler.jsonc`. Use binding `PICKUP`, the new database name and ID, and `migrations_dir` set to `pickup-migrations`. Set the production Pages secret `PICKUP_PASSWORD` independently of local development. For photos, configure a dedicated R2 bucket as `PHOTOS` under `env.production.r2_buckets`.
+The `PICKUP` binding in `wrangler.jsonc` connects production to the dedicated `pickup-five` D1 database. The homepage still uses `DB`. To rotate the production owner password, run `npx wrangler pages secret put PICKUP_PASSWORD --project-name banjitino --env production` and enter the new value at the prompt. Redeploy production to load the new secret. Keep local credentials separate. Optional player photos require a dedicated R2 bucket bound as `PHOTOS` under `env.production.r2_buckets`.
 
-Apply the new database migrations with `npx wrangler d1 migrations apply PICKUP --env production --remote` once the binding is in place. Keep the original `DB` entry and root migrations intact. Use separate bindings for any remote preview that needs live data. The local emulator uses separate simulated resources.
+Apply pending basketball migrations from `pickup-migrations/` with `npx wrangler d1 migrations apply PICKUP --env production --remote`. Keep the original `DB` entry and root migrations intact. Use separate bindings for any remote preview that needs live data.
 
 The owner can restore a validated JSON backup from **Organizer → Export & restore**. Backups contain basketball records, private ratings, drafts and photo references. Store them privately. R2 photo files and organizer access grants are separate from the JSON. Review existing grants when restoring a different roster.
