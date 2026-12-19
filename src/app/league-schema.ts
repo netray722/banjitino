@@ -1,0 +1,175 @@
+import { z } from 'zod';
+import { KEYS, POSITIONS } from './pickup.constants';
+const number = z.int().nonnegative();
+const id = number.positive();
+const name = z.string().trim().min(1).max(60);
+const date = z.iso.date();
+const side = z.union([z.literal(0), z.literal(1)]);
+const ids = z.array(id);
+const teams = z
+  .tuple([ids.length(5), ids.length(5)])
+  .refine((t) => new Set(t.flat()).size === 10, 'Choose ten distinct players.');
+const score = z.tuple([number, number]).optional();
+const play = z.object({
+  kind: z.enum([
+    'two',
+    'three',
+    'miss2',
+    'miss3',
+    'assist',
+    'rebound',
+    'steal',
+    'turnover',
+    'foul',
+    'offensive',
+    'shooting',
+    'free',
+    'sub',
+  ]),
+  player: z.int().refine((n) => n !== 0),
+  other: id.optional(),
+  rebound: id.optional(),
+  blocker: id.optional(),
+  foul: id.optional(),
+  score,
+  made: number.optional(),
+  attempts: number.optional(),
+  note: z.string().max(100).optional(),
+});
+const changes = z.array(play.refine((p) => p.kind === 'sub'));
+const line = z.partialRecord(z.enum(KEYS.filter((k) => k !== 'pm')), number);
+const sheet = z.object({
+  events: z.array(play),
+  totals: z.record(z.string().regex(/^[1-9]\d*$/), line),
+  complete: z.boolean(),
+  fullLog: z.boolean(),
+  acknowledged: z.boolean(),
+});
+const player = z.object({
+  name,
+  nickname: z.string().trim().max(40).optional(),
+  positions: z.array(z.enum(POSITIONS)).max(3),
+  rating: id.max(5).optional(),
+  photo: z
+    .string()
+    .regex(/^[a-f0-9-]{36}$/)
+    .optional(),
+});
+const game = z.object({
+  id,
+  teams,
+  changes,
+  winner: side,
+  score,
+  published: sheet.optional(),
+  draft: sheet.optional(),
+});
+const spots = z.array(
+  z.object({ id, ticket: number, played: number, streak: number, returns: number }),
+);
+const rotation = z.object({
+  spots,
+  departed: spots,
+  stay: ids,
+  color: side,
+  proposal: teams.optional(),
+  active: z
+    .object({
+      teams,
+      changes,
+      original: spots,
+      out: ids,
+      protected: spots,
+      staying: ids,
+      rejoined: ids.optional(),
+    })
+    .optional(),
+});
+const night = rotation.extend({
+  id,
+  name,
+  season: id,
+  closed: z.boolean(),
+  date,
+  free: z.boolean(),
+  attendance: ids,
+  serial: number,
+  games: z.array(game),
+  undo: rotation.optional(),
+});
+const awards = z.object({ games: id, field: id, three: id, win: id });
+const minimums = z.tuple([awards, awards]);
+const values = z.partialRecord(z.enum(KEYS), z.number());
+const archived = z.object({
+  id,
+  gp: number,
+  wins: number,
+  complete: number,
+  attendance: z.number(),
+  totals: values,
+  averages: values,
+  coverage: values,
+  advanced: z.record(z.string(), z.number()),
+  raw: z.array(z.number().nullable()),
+  percentiles: z.array(z.number()),
+  weights: z.array(z.number()),
+  eligible: z.boolean(),
+  mvp: z.number(),
+  rank: number,
+  movement: z.int(),
+  games: z.array(
+    z.object({
+      id,
+      night: id,
+      game: id,
+      side,
+      won: z.boolean(),
+      stats: values,
+      complete: z.boolean(),
+      teammates: ids,
+      rivals: ids,
+      margin: z.number().optional(),
+    }),
+  ),
+});
+export const backup = z.object({
+  players: z.array(player.extend({ id })),
+  seasons: z.array(
+    z.object({
+      id,
+      name,
+      start: date,
+      end: date.optional(),
+      archive: z.array(archived).optional(),
+    }),
+  ),
+  nights: z.array(night),
+  serial: number,
+  minimums,
+  previous: z.record(z.string().regex(/^\d+$/), ids),
+});
+export const action = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('register'), player }),
+  z.object({ type: z.literal('profile'), id, player }),
+  z.object({ type: z.literal('merge'), id, duplicate: id }),
+  z.object({ type: z.literal('season'), name, date }),
+  z.object({ type: z.literal('closeSeason'), id, date }),
+  z.object({ type: z.literal('archive'), id }),
+  z.object({
+    type: z.literal('night'),
+    name,
+    date,
+    free: z.boolean(),
+    season: id,
+    historical: z.boolean(),
+  }),
+  z.object({ type: z.literal('backfill'), id, teams, winner: side, score }),
+  z.object({ type: z.literal('result'), id, winner: side, score }),
+  z.object({ type: z.literal('sheet'), id, sheet, publish: z.boolean() }),
+  z.object({ type: z.literal('minimums'), minimums }),
+  z.object({ type: z.literal('restore'), data: backup }),
+  z.object({ type: z.enum(['checkIn', 'checkout', 'sub']), id: z.int(), score }),
+  z.object({ type: z.enum(['closeNight', 'start', 'cancel', 'undo', 'rebalance']) }),
+  z.object({ type: z.literal('swap'), a: id, b: id }),
+  z.object({ type: z.literal('finish'), winner: side, score }),
+]);

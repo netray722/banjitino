@@ -1,0 +1,25 @@
+.directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 10px;
+}
+.directory button {
+  justify-content: space-between;
+}
+.trend {
+  display: flex;
+  gap: 6px;
+  align-items: end;
+}
+.trend div {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  font-size: 12px;
+}
+.trend i {
+  background: var(--orange);
+  border-radius: 4px;
+  max-height: 150px;
+}

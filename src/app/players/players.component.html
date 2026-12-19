@@ -1,0 +1,162 @@
+<div class="stack">
+  <div class="row">
+    <h1>Players</h1>
+    @if (profile()) {
+      <button (click)="p.focusPlayer.set(0)">← Directory</button>
+    }
+  </div>
+  @if (profile(); as v) {
+    <section class="panel stack">
+      <div class="row">
+        <app-profile-badge [id]="v.id" />
+        <p>{{ v.name }}</p>
+      </div>
+      @if (p.admin()) {
+        <details>
+          <summary>Edit profile · Ability {{ display(rating()[v.id]?.ability) }}</summary>
+          <form #edit class="stack" (submit)="$event.preventDefault(); save(v, edit)">
+            <div class="pair">
+              <label>Name<input required name="name" [value]="v.name" /></label
+              ><label>Nickname<input name="nickname" [value]="v.nickname || ''" /></label>
+              <label
+                >Initial rating (1–5)<input
+                  type="number"
+                  min="1"
+                  max="5"
+                  name="rating"
+                  [value]="v.rating || ''"
+              /></label>
+            </div>
+            <div class="actions">
+              @for (role of positions; track role) {
+                <label
+                  ><input
+                    type="checkbox"
+                    name="pos"
+                    [value]="role"
+                    [checked]="v.positions.includes(role)"
+                  />{{ role }}</label
+                >
+              }
+            </div>
+            <label>Public photo<input type="file" accept="image/*" name="photo" /></label
+            ><button>Save profile</button>
+          </form>
+        </details>
+      }
+    </section>
+  }
+  <div class="actions">
+    @for (view of ['Tonight', 'Season', 'Career', 'Game log']; track view) {
+      @if (view !== 'Game log' || profile()) {
+        <button [class.selected]="mode() === view" (click)="mode.set(view)">{{ view }}</button>
+      }
+    }
+    @if (mode() === 'Season') {
+      <select aria-label="Season" (change)="season.set(+$any($event.target).value)">
+        @for (s of p.league().seasons; track s.id) {
+          <option [value]="s.id" [selected]="s.id === (season() || p.season()?.id)">
+            {{ s.name }}
+          </option>
+        }
+      </select>
+    }
+  </div>
+  @if (!profile()) {
+    <div class="panel stack">
+      <h2>Player stats</h2>
+      <app-statistics [rows]="rows()" />
+    </div>
+    <input
+      placeholder="Find a player"
+      aria-label="Find a player"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+    <div class="directory">
+      @for (v of filtered(); track v.id) {
+        <button (click)="p.focusPlayer.set(v.id)"><app-profile-badge [id]="v.id" /> ↗</button>
+      } @empty {
+        <p>No matching players.</p>
+      }
+    </div>
+  } @else if (row(); as r) {
+    @if (mode() !== 'Game log') {
+      <div class="panel stack">
+        <h2>{{ mode() }} stats</h2>
+        <app-statistics [rows]="[r]" />
+        <h3>Personal bests</h3>
+        <div class="actions">
+          @for (item of records(r); track item.title) {
+            <span class="tag">{{ item.title }} {{ display(item.value) }}</span>
+          }
+        </div>
+        <h3>Last ten · points</h3>
+        <div class="trend">
+          @for (g of r.games.slice(-10); track g.game) {
+            <div>
+              <b>{{ g.stats.pts ?? '—' }}</b><i [style.height.px]="(g.stats.pts ?? 0) * 4 + 3"></i
+              >{{ g.won ? 'W' : 'L' }}
+            </div>
+          }
+        </div>
+      </div>
+      <div class="cols">
+        @for (kind of ['teammates', 'rivals']; track kind) {
+          <div class="panel stack">
+            <h2>{{ kind === 'teammates' ? 'Chemistry' : 'Head to head' }}</h2>
+            <small>Ranked after five shared games</small>
+            <div class="scroll">
+              <table>
+                <tr>
+                  <th>Player</th>
+                  <th>GP</th>
+                  <th>Win</th>
+                  <th>Margin</th>
+                </tr>
+                @for (
+                  c of chemistry(r, kind === 'teammates' ? 'teammates' : 'rivals');
+                  track c.id
+                ) {
+                  <tr>
+                    <td>{{ p.name(c.id) }}</td>
+                    <td>{{ c.gp }}</td>
+                    <td>{{ display(c.win, true) }}</td>
+                    <td>{{ display(c.margin) }}</td>
+                  </tr>
+                }
+              </table>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="panel scroll">
+        <table>
+          <tr>
+            <th>Game</th>
+            <th>Result</th>
+            @for (k of keys; track k) {
+              <th>{{ labels[k] }}</th>
+            }
+          </tr>
+          @for (g of r.games.slice().reverse(); track g.game) {
+            <tr>
+              <td>
+                <button class="text" (click)="p.showNight(g.night)">
+                  {{ gameTitle(g.night, g.game) }}
+                </button>
+              </td>
+              <td>{{ g.won ? 'W' : 'L' }}</td>
+              @for (k of keys; track k) {
+                <td>{{ g.stats[k] ?? '—' }}</td>
+              }
+            </tr>
+          }
+        </table>
+      </div>
+    }
+  } @else {
+    <p>No appearances in this period.</p>
+  }
+</div>

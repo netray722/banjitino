@@ -1,0 +1,319 @@
+<div class="stack">
+  <div class="row">
+    <button class="text" (click)="back()">← History</button
+    ><span class="tag">{{ night().name }} · {{ sides[game().winner] }} won</span>
+  </div>
+  <div class="panel row">
+    <div>
+      <div class="eyebrow">Calculated · White / Black</div>
+      <h1>{{ result().score.join(' – ') }}</h1>
+    </div>
+    <div>
+      <small>Official score</small>
+      <h2>{{ game().score?.join(' – ') || 'Pending' }}</h2>
+    </div>
+    <button (click)="undo()">Undo · Z</button>
+  </div>
+  @if (result().mismatch || result().conflict) {
+    <div class="notice">
+      Check score totals.
+      @if (game().score; as score) {
+        White difference {{ result().score[0] - score[0] }} · Black difference
+        {{ result().score[1] - score[1] }}
+      }
+      <label
+        ><input
+          type="checkbox"
+          [checked]="sheet().acknowledged"
+          (change)="flag('acknowledged', $any($event.target).checked)"
+        />
+        Acknowledge discrepancy</label
+      >
+    </div>
+  }
+  <div class="row">
+    <div class="actions">
+      @for (m of ['Play-by-play', 'Box score']; track m) {
+        <button [class.selected]="mode() === m" (click)="mode.set(m)">{{ m }}</button>
+      }
+    </div>
+    <label
+      ><input
+        type="checkbox"
+        [checked]="sheet().fullLog"
+        (change)="flag('fullLog', $any($event.target).checked)"
+      />
+      Full play-by-play recorded</label
+    >
+  </div>
+  @if (mode() === 'Play-by-play') {
+    <section class="panel stack">
+      <div class="cols">
+        @for (team of active(); track $index; let i = $index) {
+          <div>
+            <h3>{{ sides[i] }}</h3>
+            <div class="actions">
+              @for (id of team; track id) {
+                <button [class.selected]="picked() === id" (click)="player.set(id)">
+                  {{ (i * 5 + $index + 1) % 10 }} · {{ p.name(id) }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+      <div class="actions">
+        @for (a of allActions; track a) {
+          @if (a !== 'Free throws' || night().free) {
+            <button [class.selected]="action() === a" (click)="choose(a)">{{ a }}</button>
+          }
+        }
+      </div>
+      <small>
+        @for (k of shortcuts; track k[0]) {
+          {{ k[0].toUpperCase() }} {{ k[1] }} ·
+        }
+        Z Undo</small
+      >
+      @let a = action(); @let old = existing();
+      <form #play class="stack" (submit)="$event.preventDefault(); append(play)">
+        <h2>{{ p.name(picked()) }} · {{ a }}</h2>
+        <div class="pair">
+          @if (a === 'Foul') {
+            <label
+              >Foul type<select [value]="foul()" (change)="foul.set($any($event.target).value)">
+                @for (k of ['Non-shooting', 'Offensive', 'Shooting miss', 'And-one']; track k) {
+                  <option>{{ k }}</option>
+                }
+              </select></label
+            >
+          }
+          @if (a === 'Assist' || a === 'Made shot') {
+            <label
+              >{{ a === 'Assist' ? 'Who scored?' : 'Assisted by'
+              }}<select name="other">
+                <option value="">Unknown</option>
+                @for (id of mates(); track id) {
+                  <option [value]="id" [selected]="old?.other === id">{{ p.name(id) }}</option>
+                }
+              </select></label
+            >
+            @if (a === 'Made shot') {
+              <label
+                >If no teammate<select name="assistNote">
+                  <option>Unknown</option>
+                  <option>Unassisted</option>
+                </select></label
+              >
+            }
+          }
+          @if (['Miss', 'Block', 'Steal', 'Turnover'].includes(a) || shooting()) {
+            <label
+              >{{
+                a === 'Miss'
+                  ? 'Blocked by'
+                  : a === 'Steal'
+                    ? 'Turnover by'
+                    : a === 'Turnover'
+                      ? 'Stolen by'
+                      : 'Shooter'
+              }}
+              <select name="other" [required]="a === 'Block' || shooting()">
+                <option value="">None / unknown</option>
+                @for (id of opponents(); track id) {
+                  <option
+                    [value]="id"
+                    [selected]="
+                      (shooting() ? old?.player : a === 'Miss' ? old?.blocker : old?.other) === id
+                    "
+                  >
+                    {{ p.name(id) }}
+                  </option>
+                }
+              </select></label
+            >
+          }
+          @if (
+            ['Assist', 'Made shot', 'Miss', 'Block'].includes(a) ||
+            (shooting() && foul() === 'And-one')
+          ) {
+            <label
+              >Shot<select name="shot">
+                <option value="2">2 PT</option>
+                <option value="3" [selected]="old?.kind === 'three' || old?.kind === 'miss3'">
+                  3 PT
+                </option>
+              </select></label
+            >
+          }
+          @if (a === 'Miss' || a === 'Block') {
+            <label
+              >Recovered by<select name="rebound">
+                <option value="">Unknown</option>
+                <option>Team rebound</option>
+                <option>Out of bounds</option>
+                @for (id of active().flat(); track id) {
+                  @if (id > 0) {
+                    <option [value]="id" [selected]="old?.rebound === id">{{ p.name(id) }}</option>
+                  }
+                }
+              </select></label
+            >
+          }
+          @if (a === 'Turnover' || a === 'Rebound') {
+            <label
+              >Type<select name="note">
+                @for (
+                  v of a === 'Turnover'
+                    ? ['Unknown', 'Bad pass', 'Stolen', 'Traveling', 'Out of bounds']
+                    : ['Unknown', 'Offensive', 'Defensive'];
+                  track v
+                ) {
+                  <option [selected]="old?.note === v">{{ v }}</option>
+                }
+              </select></label
+            >
+          }
+          @if (night().free && (a === 'Free throws' || shooting())) {
+            <label
+              >FT made<input type="number" name="made" min="0" [value]="old?.made ?? 0" /></label
+            ><label
+              >FT attempts<input type="number" min="0" name="attempts" [value]="old?.attempts ?? 0"
+            /></label>
+          }
+          @if (a === 'Substitution') {
+            <label
+              >Replacement<select name="other">
+                <option value="">Open spot</option>
+                @for (v of p.league().players; track v.id) {
+                  @if (!active().flat().includes(v.id)) {
+                    <option [value]="v.id" [selected]="old?.other === v.id">
+                      {{ p.label(v.id) }}
+                    </option>
+                  }
+                }
+              </select></label
+            >
+            <label
+              >White score<input
+                name="white"
+                type="number"
+                min="0"
+                [value]="old?.score?.[0] ?? ''" /></label
+            ><label
+              >Black score<input name="black" type="number" min="0" [value]="old?.score?.[1] ?? ''"
+            /></label>
+          }
+        </div>
+        <div class="actions">
+          <button class="primary">
+            {{
+              edit()
+                ? 'Update event'
+                : cursor() < 0
+                  ? 'Add event'
+                  : 'Insert before #' + (index() + 1)
+            }}
+          </button>
+          @if (cursor() >= 0) {
+            <button type="button" (click)="jump()">Return to end</button>
+          }
+        </div>
+      </form>
+    </section>
+    <section class="panel stack">
+      <h2>Timeline</h2>
+      @for (e of events(); track $index; let i = $index) {
+        <div class="row">
+          <div>
+            <small>#{{ i + 1 }} · {{ result().timeline[i].join('–') }}</small>
+            <div>{{ describe(e) }}</div>
+          </div>
+          <div class="actions">
+            <button class="text" (click)="jump(i)">Insert before</button
+            ><button class="text" (click)="jump(i, true)">Edit</button
+            ><button class="text danger" (click)="remove(i)">Remove</button>
+          </div>
+        </div>
+      } @empty {
+        <p>Pick a player, then an action. Linked statistics update together.</p>
+      }
+    </section>
+  } @else {
+    <p>
+      Blank means unknown. Orange cells override event totals. Clear a cell to restore its recorded
+      events. Points follow shooting when available.
+    </p>
+    <div class="row">
+      <select aria-label="Filter player" (change)="single.set(+$any($event.target).value)">
+        <option value="0">All players</option>
+        @for (id of result().all.flat(); track id) {
+          <option [value]="id" [selected]="single() === id">{{ p.label(id) }}</option>
+        }
+      </select>
+      <button (click)="zeroes()">Confirm blank core stats as zero</button>
+    </div>
+    @for (team of result().all; track $index; let i = $index) {
+      @if (!single() || team.includes(single())) {
+        <div class="panel stack">
+          <h2>{{ sides[i] }}</h2>
+          <div class="scroll">
+            <table [class.single]="single()" (keydown)="gridKey($event)">
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  @for (k of keys(); track k) {
+                    <th>{{ labels[k] }}</th>
+                  }
+                  <th>+/-</th>
+                  <th>FG%</th>
+                  <th>3P%</th>
+                  <th>FT%</th>
+                  <th>eFG%</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (id of team; track id) {
+                  @if (!single() || id === single()) {
+                    <tr>
+                      <td>{{ p.name(id) }}</td>
+                      @for (k of keys(); track k) {
+                        <td>
+                          <label
+                            ><span>{{ labels[k] }}</span>
+                            <input
+                              type="number"
+                              min="0"
+                              inputmode="numeric"
+                              [attr.aria-label]="p.label(id) + ' ' + labels[k]"
+                              [class.override]="sheet().totals[id]?.[k] != null"
+                              [value]="result().lines[id][k] ?? ''"
+                              [title]="'Events: ' + (result().eventLines[id][k] ?? '—')"
+                              (change)="cell(id, k, $any($event.target))"
+                          /></label>
+                        </td>
+                      }
+                      <td><span>+/-</span>{{ result().lines[id].pm ?? '—' }}</td>
+                      @for (v of percentages(result().lines[id]); track $index) {
+                        <td>
+                          <span>{{ ['FG%', '3P%', 'FT%', 'eFG%'][$index] }}</span>{{
+                            display(v, true)
+                          }}
+                        </td>
+                      }
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    }
+  }
+  <div class="actions toolbar">
+    <button (click)="save(false)">Save draft</button
+    ><button (click)="save(true)">Publish partial</button
+    ><button class="primary" (click)="save(true, true)">Publish complete</button>
+  </div>
+</div>

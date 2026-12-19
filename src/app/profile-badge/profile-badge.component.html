@@ -1,0 +1,14 @@
+@if (player(); as person) {
+  @if (person.photo) {
+    <img [src]="'/api/pickup?photo=' + person.photo" alt="" width="36" height="36" />
+  } @else {
+    <span>{{ person.name.slice(0, 1) }}</span>
+  }
+  <div>
+    <strong>{{ person.nickname || person.name }}</strong><small
+      >#{{ person.id }} {{ person.positions.join(' · ') }}</small
+    >
+  </div>
+} @else {
+  Open spot
+}

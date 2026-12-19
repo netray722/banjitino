@@ -1,0 +1,5 @@
+ALTER TABLE court_sessions ADD COLUMN organizer INTEGER;
+CREATE TABLE IF NOT EXISTS organizers (
+ player INTEGER PRIMARY KEY,
+ digest TEXT NOT NULL UNIQUE
+);

@@ -1,0 +1,179 @@
+export type Side = 0 | 1;
+export type Teams = [number[], number[]];
+export type Score = [number, number];
+export type Role = 'public' | 'kiosk' | 'admin';
+export interface Player {
+  id: number;
+  name: string;
+  nickname?: string;
+  positions: string[];
+  rating?: number;
+  photo?: string;
+}
+export interface Spot {
+  id: number;
+  ticket: number;
+  played: number;
+  streak: number;
+  returns: number;
+}
+export type Key =
+  | 'pts'
+  | 'reb'
+  | 'ast'
+  | 'stl'
+  | 'blk'
+  | 'tov'
+  | 'fgm'
+  | 'fga'
+  | 'tpm'
+  | 'tpa'
+  | 'ftm'
+  | 'fta'
+  | 'oreb'
+  | 'dreb'
+  | 'pf'
+  | 'pm';
+export type Line = Partial<Record<Key, number>>;
+export type Lines = Record<number, Line>;
+export type Kind =
+  | 'two'
+  | 'three'
+  | 'miss2'
+  | 'miss3'
+  | 'assist'
+  | 'rebound'
+  | 'steal'
+  | 'turnover'
+  | 'foul'
+  | 'offensive'
+  | 'shooting'
+  | 'free'
+  | 'sub';
+export interface Play {
+  kind: Kind;
+  player: number;
+  other?: number;
+  rebound?: number;
+  blocker?: number;
+  foul?: number;
+  score?: Score;
+  made?: number;
+  attempts?: number;
+  note?: string;
+}
+export interface Sheet {
+  events: Play[];
+  totals: Lines;
+  complete: boolean;
+  acknowledged: boolean;
+  fullLog: boolean;
+}
+export interface Game {
+  id: number;
+  teams: Teams;
+  winner: Side;
+  score?: Score;
+  published?: Sheet;
+  draft?: Sheet;
+  changes: Play[];
+}
+export interface Live {
+  rejoined?: number[];
+  teams: Teams;
+  changes: Play[];
+  original: Spot[];
+  out: number[];
+  protected: Spot[];
+  staying: number[];
+}
+export interface Rotation {
+  departed: Spot[];
+  spots: Spot[];
+  stay: number[];
+  color: Side;
+  active?: Live;
+  proposal?: Teams;
+}
+export interface Night extends Rotation {
+  id: number;
+  season: number;
+  date: string;
+  name: string;
+  closed: boolean;
+  free: boolean;
+  attendance: number[];
+  serial: number;
+  games: Game[];
+  undo?: Rotation;
+}
+export interface Awards {
+  games: number;
+  field: number;
+  three: number;
+  win: number;
+}
+export interface Season {
+  id: number;
+  name: string;
+  start: string;
+  end?: string;
+  archive?: BoardRow[];
+}
+export interface League {
+  players: Player[];
+  seasons: Season[];
+  nights: Night[];
+  serial: number;
+  minimums: [Awards, Awards];
+  previous: Record<string, number[]>;
+}
+export interface Snapshot {
+  owner?: boolean;
+  league: League;
+  role: Role;
+  revision: number;
+}
+export interface Appearance {
+  id: number;
+  night: number;
+  game: number;
+  side: Side;
+  won: boolean;
+  stats: Line;
+  complete: boolean;
+  teammates: number[];
+  rivals: number[];
+  margin?: number;
+}
+export interface BoardRow {
+  id: number;
+  gp: number;
+  wins: number;
+  complete: number;
+  attendance: number;
+  totals: Line;
+  averages: Line;
+  coverage: Line;
+  advanced: Record<string, number | undefined>;
+  raw: (number | null)[];
+  percentiles: number[];
+  weights: number[];
+  eligible: boolean;
+  mvp: number;
+  rank: number;
+  movement: number;
+  games: Appearance[];
+}
+export interface Rating {
+  ability: number;
+  form: number;
+}
+export interface Split {
+  teams: Teams;
+  similarity: number;
+  roles: number;
+  variety: number;
+  value: number;
+}
+export type Command = Record<string, unknown> & { type: string };

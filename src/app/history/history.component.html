@@ -1,0 +1,150 @@
+@if (p.admin() && selected(); as game) {
+  <app-scorebook [game]="game" [night]="night()!" (close)="edit(0)" />
+} @else {
+  <div class="stack">
+    <h1>History</h1>
+    <div class="pair">
+      <label
+        >Season<select (change)="changeSeason(+$any($event.target).value)">
+          @for (s of p.league().seasons; track s.id) {
+            <option [value]="s.id" [selected]="season() === s.id">{{ s.name }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Night<select (change)="p.selectedNight.set(+$any($event.target).value)">
+          @for (n of nights(); track n.id) {
+            <option [value]="n.id" [selected]="night()?.id === n.id">
+              {{ n.date }} · {{ n.name }}
+            </option>
+          }
+        </select></label
+      >
+    </div>
+    @if (night(); as n) {
+      <section class="panel stack">
+        <div class="row">
+          <h2>{{ n.name }}</h2>
+          <span class="tag">{{ n.games.length }} games</span>
+        </div>
+        <p>{{ n.date }} · {{ n.attendance.length }} players</p>
+        <app-statistics [rows]="rows()" />
+      </section>
+      @if (n.closed && p.admin()) {
+        <details>
+          <summary>＋ Add a past game</summary>
+          <form #past (submit)="$event.preventDefault(); add(n, past)" class="stack">
+            <div class="cols">
+              @for (side of sides; track side) {
+                <div class="stack">
+                  <h3>{{ side }}</h3>
+                  @for (i of [1, 2, 3, 4, 5]; track i) {
+                    <select required [attr.aria-label]="side + ' ' + i" [name]="side">
+                      <option value="">Player {{ i }}</option>
+                      @for (v of p.league().players; track v.id) {
+                        <option [value]="v.id">{{ p.label(v.id) }}</option>
+                      }
+                    </select>
+                  }
+                  <label>Score<input type="number" min="0" [name]="side + 'Score'" /></label>
+                </div>
+              }
+            </div>
+            <label
+              >Winner<select name="winner">
+                <option value="0">White</option>
+                <option value="1">Black</option>
+              </select></label
+            >
+            <button class="primary">Add game</button>
+          </form>
+        </details>
+      }
+      @for (item of games(); track item.g.id) {
+        @let g = item.g;
+        <section class="panel stack">
+          <div class="row">
+            <div>
+              <div class="eyebrow">
+                Game {{ item.num }} ·
+                {{
+                  g.draft
+                    ? 'Draft'
+                    : g.published
+                      ? g.published.complete
+                        ? 'Complete'
+                        : 'Partial'
+                      : 'Awaiting stats'
+                }}
+              </div>
+              <h2>{{ sides[g.winner] }} won {{ g.score?.join(' – ') }}</h2>
+            </div>
+            @if (p.admin()) {
+              <button class="primary" (click)="edit(g.id)">Record stats</button>
+            }
+          </div>
+          @for (team of item.all; track $index; let i = $index) {
+            <div>
+              <h3>{{ sides[i] }}</h3>
+              @if (g.published) {
+                <div class="scroll">
+                  <table>
+                    <tr>
+                      <th>Player</th>
+                      @for (k of keys; track k) {
+                        <th>{{ labels[k] }}</th>
+                      }
+                      <th>FG%</th>
+                      <th>3P%</th>
+                      <th>FT%</th>
+                      <th>eFG%</th>
+                    </tr>
+                    @for (id of team; track id) {
+                      <tr>
+                        <td>
+                          <button class="text" (click)="p.visit(id)">{{ p.name(id) }}</button>
+                        </td>
+                        @for (k of keys; track k) {
+                          <td>{{ item.lines[id][k] ?? '—' }}</td>
+                        }
+                        @for (v of shooting(item.lines[id]); track $index) {
+                          <td>{{ display(v, true) }}</td>
+                        }
+                      </tr>
+                    }
+                  </table>
+                </div>
+              } @else {
+                <div class="actions">
+                  @for (id of team; track id) {
+                    <button class="text" (click)="p.visit(id)">{{ p.name(id) }}</button>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (p.admin()) {
+            <details>
+              <summary>Correct result</summary>
+              <div class="pair">
+                <label
+                  >Winner<select #winner>
+                    <option value="0">White</option>
+                    <option value="1" [selected]="g.winner === 1">Black</option>
+                  </select></label
+                >
+                <label>White<input type="number" #w [value]="g.score?.[0] ?? ''" /></label>
+                <label>Black<input type="number" #b [value]="g.score?.[1] ?? ''" /></label>
+                <button (click)="correct(g, winner.value, w.value, b.value)">
+                  Apply correction
+                </button>
+              </div>
+            </details>
+          }
+        </section>
+      }
+    } @else {
+      <p class="panel">No basketball nights recorded for this season.</p>
+    }
+  </div>
+}

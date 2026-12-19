@@ -1,0 +1,33 @@
+summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.position {
+  color: var(--soft);
+}
+summary b,
+.panel strong {
+  font:
+    700 30px 'Barlow Condensed',
+    sans-serif;
+  color: var(--orange);
+}
+.status {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--soft);
+}
+details:first-child {
+  background: linear-gradient(110deg, #31261e, #191b1f);
+  border-color: #805438;
+}
+@media (max-width: 540px) {
+  summary {
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .status {
+    font-size: 10px;
+  }
+}

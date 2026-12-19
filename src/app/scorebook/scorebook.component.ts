@@ -1,0 +1,314 @@
+import { Component, inject, computed, signal, input, output } from '@angular/core';
+import { Pickup, display, readScore } from '../pickup.service';
+import { OnInit } from '@angular/core';
+import { KEYS, CORE, LABELS, SIDES, BLANK } from '../pickup.constants';
+import { ACTIONS, SHORTCUTS, EVENTS } from './scorebook.constants';
+import type { Game, Sheet, Play, Night, Key } from '../pickup.types';
+import { box, lineup, shooting } from './box-score';
+@Component({
+  selector: 'app-scorebook',
+  imports: [],
+  templateUrl: './scorebook.component.html',
+  styleUrl: './scorebook.component.scss',
+  host: { '(window:keydown)': 'key($event)' },
+})
+export class Scorebook implements OnInit {
+  protected readonly p = inject(Pickup);
+  protected readonly display = display;
+
+  readonly game = input.required<Game>();
+  readonly night = input.required<Night>();
+  readonly close = output<void>();
+  protected readonly sheet = signal<Sheet>(structuredClone(BLANK));
+  protected readonly result = computed(() => box(this.game(), this.sheet(), this.night().free));
+  protected readonly events = computed(() => this.sheet().events);
+  protected readonly cursor = signal(-1);
+  protected readonly index = computed(() =>
+    this.cursor() < 0 ? this.events().length : this.cursor(),
+  );
+  protected readonly active = computed(() =>
+    lineup(this.game().teams, this.events().slice(0, this.index())),
+  );
+  protected readonly edit = signal(false);
+  protected readonly existing = computed(() =>
+    this.edit() ? this.events()[this.index()] : undefined,
+  );
+  protected readonly player = signal(0);
+  protected readonly picked = computed(() =>
+    this.active().flat().includes(this.player()) ? this.player() : this.active().flat()[0],
+  );
+  protected readonly side = computed(() => (this.active()[0].includes(this.picked()) ? 0 : 1));
+  protected readonly mates = computed(() =>
+    this.active()[this.side()].filter((id) => id !== this.picked() && id > 0),
+  );
+  protected readonly opponents = computed(() =>
+    this.active()[1 - this.side()].filter((id) => id > 0),
+  );
+  protected readonly action = signal('Made shot');
+  protected readonly foul = signal('Non-shooting');
+  protected readonly shooting = computed(
+    () => this.action() === 'Foul' && ['Shooting miss', 'And-one'].includes(this.foul()),
+  );
+  protected readonly mode = signal('Play-by-play');
+  protected readonly single = signal(0);
+  protected readonly percentages = shooting;
+  protected readonly labels = LABELS;
+  protected readonly sides = SIDES;
+  protected readonly allActions = ACTIONS;
+  protected readonly titles = EVENTS;
+  protected readonly shortcuts = Object.entries(SHORTCUTS);
+  protected readonly keys = computed(() =>
+    KEYS.filter((k) => k !== 'pm' && (this.night().free || !['ftm', 'fta'].includes(k))),
+  );
+  protected readonly changed = signal(false);
+  private readonly undoStack: Sheet[] = [];
+  private baseline = '';
+  protected readonly stale = computed(() => this.baseline !== JSON.stringify(this.game()));
+  ngOnInit() {
+    this.load();
+  }
+  private load() {
+    const g = this.game();
+    this.baseline = JSON.stringify(g);
+    this.sheet.set(structuredClone(g.draft ?? g.published ?? { ...BLANK, events: g.changes }));
+  }
+  protected back() {
+    if (!this.changed() || confirm('Leave without saving these edits?')) this.close.emit();
+  }
+  protected choose(action: string) {
+    this.action.set(action);
+    this.foul.set('Non-shooting');
+  }
+  protected jump(i = -1, editing = false) {
+    this.cursor.set(i);
+    this.edit.set(editing);
+    const e = this.existing();
+    if (!e) return;
+    this.player.set(e.player);
+    this.choose(
+      {
+        two: 'Made shot',
+        three: 'Made shot',
+        miss2: 'Miss',
+        miss3: 'Miss',
+        assist: 'Assist',
+        rebound: 'Rebound',
+        steal: 'Steal',
+        turnover: 'Turnover',
+        offensive: 'Foul',
+        shooting: 'Foul',
+        foul: 'Foul',
+        sub: 'Substitution',
+        free: 'Free throws',
+      }[e.kind],
+    );
+    if (e.kind === 'offensive') this.foul.set('Offensive');
+    if (e.kind === 'shooting' || e.foul) {
+      this.player.set(e.foul!);
+      this.action.set('Foul');
+      this.foul.set(e.kind === 'shooting' ? 'Shooting miss' : 'And-one');
+    }
+  }
+  protected key(e: KeyboardEvent) {
+    if (
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      /INPUT|SELECT|TEXTAREA/.test((e.target as HTMLElement)?.tagName)
+    )
+      return;
+    const k = e.key.toLowerCase();
+    if (k === 'z') {
+      this.undo();
+      return;
+    }
+    if (this.mode() !== 'Play-by-play') return;
+    if (/^\d$/.test(k)) this.player.set(this.active().flat()[(Number(k) + 9) % 10]);
+    if (SHORTCUTS[k]) this.choose(SHORTCUTS[k]);
+  }
+  protected gridKey(e: KeyboardEvent) {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    const cell = (e.target as HTMLElement).closest('td');
+    const row = cell?.parentElement as HTMLTableRowElement;
+    if (!cell || !row) return;
+    const vertical = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    const horizontal = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    const next = row
+      .closest('table')
+      ?.rows[row.rowIndex + vertical]?.cells[cell.cellIndex + horizontal]?.querySelector('input');
+    if (next) {
+      e.preventDefault();
+      next.focus();
+      next.select();
+    }
+  }
+  private update(next: Sheet) {
+    if (next.events !== this.sheet().events) next.acknowledged = false;
+    try {
+      box(this.game(), next, this.night().free);
+    } catch (e) {
+      this.p.error.set((e as Error).message);
+      return false;
+    }
+    this.undoStack.push(this.sheet());
+    this.sheet.set(next);
+    this.changed.set(true);
+    this.p.error.set('');
+    return true;
+  }
+  protected undo() {
+    const prev = this.undoStack.pop();
+    if (prev) {
+      this.sheet.set(prev);
+      this.jump();
+      this.changed.set(true);
+    } else if (this.events().length) this.remove(this.events().length - 1);
+  }
+  protected remove(i: number) {
+    const next = structuredClone(this.sheet());
+    next.events.splice(i, 1);
+    if (this.update(next)) this.jump();
+  }
+  protected append(node: HTMLFormElement) {
+    const f = new FormData(node),
+      num = (k: string) => Number(f.get(k)) || undefined;
+    const action = this.action(),
+      three = f.get('shot') === '3',
+      other = num('other'),
+      id = this.picked();
+    let e: Play = { kind: 'two', player: id };
+    const shot = three ? 'three' : 'two';
+    switch (action) {
+      case 'Made shot':
+        e = {
+          ...e,
+          kind: shot,
+          other,
+          note: other ? undefined : String(f.get('assistNote') || 'Unknown'),
+        };
+        break;
+      case 'Assist':
+        e = other ? { kind: shot, player: other, other: id } : { kind: 'assist', player: id };
+        break;
+      case 'Miss':
+      case 'Block':
+        e = {
+          kind: three ? 'miss3' : 'miss2',
+          player: action === 'Block' ? other! : id,
+          blocker: action === 'Block' ? id : other,
+          rebound: num('rebound'),
+          note: String(f.get('rebound') || 'Unknown'),
+        };
+        break;
+      case 'Rebound':
+        e = { ...e, kind: 'rebound', note: String(f.get('note')) };
+        break;
+      case 'Steal':
+      case 'Turnover':
+        e = {
+          ...e,
+          kind: action === 'Steal' ? 'steal' : 'turnover',
+          other,
+          note: String(f.get('note') || ''),
+        };
+        break;
+      case 'Foul':
+        if (this.shooting())
+          e = { player: other!, foul: id, kind: this.foul() === 'And-one' ? shot : 'shooting' };
+        else e = { ...e, kind: this.foul() === 'Offensive' ? 'offensive' : 'foul' };
+        break;
+      case 'Free throws':
+        e.kind = 'free';
+        break;
+      case 'Substitution':
+        e = {
+          ...e,
+          kind: 'sub',
+          other,
+          score: readScore(String(f.get('white') || ''), String(f.get('black') || '')),
+        };
+        break;
+    }
+    if (num('attempts')) {
+      e.attempts = num('attempts');
+      e.made = num('made') ?? 0;
+    }
+    const next = structuredClone(this.sheet());
+    const i = this.index();
+    next.events.splice(i, this.edit() ? 1 : 0, e);
+    if (this.update(next)) {
+      this.jump(i + 1 < next.events.length ? i + 1 : -1);
+      node.reset();
+      this.choose('Made shot');
+    }
+  }
+  protected describe(e: Play) {
+    const ids = [e.other, e.blocker, e.rebound, e.foul].filter((v) => v != null);
+    return [
+      this.p.name(e.player),
+      EVENTS[e.kind],
+      ...ids.map((v) => this.p.name(v)),
+      e.score?.join('–'),
+      e.attempts ? (e.made ?? 0) + '/' + e.attempts + ' FT' : '',
+      e.note && !Number(e.note) ? e.note : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  protected cell(id: number, k: Key, el: HTMLInputElement) {
+    const next = structuredClone(this.sheet());
+    const values = (next.totals[id] ??= {});
+    if (!el.validity.valid) {
+      this.p.error.set('Use whole, nonnegative numbers.');
+      el.value = String(this.result().lines[id][k] ?? '');
+      return;
+    }
+    if (!el.value || this.result().eventLines[id]?.[k] === +el.value) delete values[k];
+    else values[k] = +el.value;
+    if (['fgm', 'tpm', 'ftm'].includes(k)) delete values.pts;
+    if (
+      k === 'pts' &&
+      el.value &&
+      this.result().lines[id].fgm != null &&
+      this.result().lines[id].tpm != null &&
+      this.result().lines[id].ftm != null
+    ) {
+      this.p.error.set(
+        'Points are calculated. Edit shooting or clear the shooting breakdown first.',
+      );
+      el.value = String(this.result().lines[id].pts);
+      return;
+    }
+    if (['oreb', 'dreb'].includes(k)) delete values.reb;
+    this.update(next);
+    el.value = String(this.result().lines[id][k] ?? '');
+  }
+  protected zeroes() {
+    if (
+      !confirm(
+        'Confirm all unrecorded core stats were zero? Use partial publication if any are unknown.',
+      )
+    )
+      return;
+    const next = structuredClone(this.sheet());
+    for (const [id, line] of Object.entries(this.result().lines))
+      for (const k of CORE) if (line[k] == null && k !== 'pts') (next.totals[+id] ??= {})[k] = 0;
+    this.update(next);
+  }
+  protected flag(key: 'fullLog' | 'acknowledged', value: boolean) {
+    this.update({ ...this.sheet(), [key]: value });
+  }
+  protected async save(publish: boolean, complete = false) {
+    if (this.stale()) {
+      this.p.error.set('This game changed on another device. Reopen it to review.');
+      return;
+    }
+    if (
+      await this.p.send(
+        { type: 'sheet', id: this.game().id, sheet: { ...this.sheet(), complete }, publish },
+        publish ? 'Stats published' : 'Draft saved',
+      )
+    )
+      this.close.emit();
+  }
+}
