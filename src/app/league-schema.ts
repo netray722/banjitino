@@ -45,7 +45,9 @@ const sheet = z.object({
   fullLog: z.boolean(),
   acknowledged: z.boolean(),
 });
+const jersey = number.max(999);
 const player = z.object({
+  jersey: jersey.optional(),
   name,
   nickname: z.string().trim().max(40).optional(),
   positions: z.array(z.enum(POSITIONS)).max(3),
@@ -133,7 +135,7 @@ const archived = z.object({
   ),
 });
 export const backup = z.object({
-  players: z.array(player.extend({ id })),
+  players: z.array(player.extend({ id, archived: z.boolean().optional() })),
   seasons: z.array(
     z.object({
       id,
@@ -149,7 +151,9 @@ export const backup = z.object({
   previous: z.record(z.string().regex(/^\d+$/), ids),
 });
 export const action = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('register'), player }),
+  z.object({ type: z.literal('register'), player, checkIn: z.boolean().optional() }),
+  z.object({ type: z.literal('deletePlayer'), id }),
+  z.object({ type: z.literal('restorePlayer'), id, jersey: jersey.optional() }),
   z.object({ type: z.literal('profile'), id, player }),
   z.object({ type: z.literal('merge'), id, duplicate: id }),
   z.object({ type: z.literal('season'), name, date }),

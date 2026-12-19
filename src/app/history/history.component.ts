@@ -34,7 +34,11 @@ export class History {
         .reverse() ?? [],
   );
   protected readonly selected = computed(() =>
-    this.night()?.games.find((g) => g.id === this.p.editing()),
+    this.night()?.games.find(
+      (g) =>
+        g.id === this.p.editing() &&
+        (this.p.canRecord(g) || (g.draft && this.p.can('publishStats'))),
+    ),
   );
   protected readonly shooting = shooting;
   protected readonly labels = LABELS;

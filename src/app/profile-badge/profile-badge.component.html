@@ -6,7 +6,8 @@
   }
   <div>
     <strong>{{ person.nickname || person.name }}</strong><small
-      >#{{ person.id }} {{ person.positions.join(' · ') }}</small
+      >{{ person.archived ? 'Archived' : '#' + (person.jersey ?? person.id) }}
+      {{ person.positions.join(' · ') }}</small
     >
   </div>
 } @else {

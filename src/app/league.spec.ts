@@ -177,3 +177,68 @@ describe('Court rotation', () => {
     expect(() => apply(l, { type: 'checkIn', id: 1 }, 'public')).toThrow();
   });
 });
+
+describe('Player management', () => {
+  it('registers and checks in atomically and accepts jersey zero', () => {
+    const { send, n, l } = setup(0);
+    const player = { name: 'Zero', positions: [], jersey: 0 };
+    send('register', { player, checkIn: true });
+    expect(n.spots[0].id).toBe(l.players[0].id);
+    expect(l.players[0].jersey).toBe(0);
+    expect(() => send('register', { player })).toThrow(/unavailable/);
+    send('register', { player: { name: 'Later', positions: [] } });
+    expect(n.spots).toHaveLength(1);
+    send('closeNight');
+    expect(() =>
+      send('register', { checkIn: true, player: { name: 'Late', positions: [] } }),
+    ).toThrow();
+    expect(l.players).toHaveLength(2);
+  });
+  it('protects live players, archives history and requires a free jersey to restore', () => {
+    const { l, n, send, play } = setup(10);
+    const { id, jersey } = l.players[0];
+    expect(() => send('deletePlayer', { id })).toThrow(/out/);
+    play(0);
+    send('checkout', { id });
+    send('deletePlayer', { id });
+    expect(l.players[0].archived).toBe(true);
+    expect(n.games[0].teams.flat()).toContain(id);
+    expect(() => send('checkIn', { id })).toThrow(/Restore/);
+    send('register', { player: { name: 'New', jersey, positions: [] } });
+    expect(() => send('restorePlayer', { id })).toThrow();
+    send('restorePlayer', { id, jersey: 77 });
+    expect(l.players[0].jersey).toBe(77);
+    expect(l.players[0].archived).toBeUndefined();
+    expect(send('restore', { data: l })).toEqual(l);
+  });
+  it('removes attendance-only players without leaving references in a backup', () => {
+    const { l, n, send } = setup(1);
+    const id = l.players[0].id;
+    send('checkout', { id });
+    send('deletePlayer', { id });
+    expect(n.attendance).toEqual([]);
+    expect(n.departed).toEqual([]);
+    expect(l.players).toEqual([]);
+    expect(send('restore', { data: l })).toEqual(l);
+  });
+  it('enforces separate registration, check-in, score and edit permissions', () => {
+    const { l, n, play } = setup(10);
+    const player = { name: 'New', positions: [] };
+    expect(() =>
+      apply(l, { type: 'register', player, checkIn: true }, 'admin', ['register']),
+    ).toThrow();
+    expect(() =>
+      apply(l, { type: 'profile', id: l.players[0].id, player }, 'admin', ['register']),
+    ).toThrow();
+    play(0);
+    const draft = { type: 'sheet', id: n.games[0].id, sheet: BLANK, publish: false };
+    apply(l, draft, 'admin', ['recordStats']);
+    expect(() => apply(l, draft, 'admin', ['recordStats'])).toThrow();
+    expect(() => apply(l, { ...draft, publish: true }, 'admin', ['editStats'])).toThrow();
+    expect(() =>
+      apply(l, { ...draft, publish: true, sheet: { ...BLANK, fullLog: true } }, 'admin', [
+        'publishStats',
+      ]),
+    ).toThrow();
+  });
+});

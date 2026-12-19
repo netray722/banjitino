@@ -33,7 +33,7 @@ export class Court {
   protected readonly action = signal(0);
   protected readonly review = computed(() => {
     const n = this.n();
-    if (!n?.proposal || !this.p.admin()) return null;
+    if (!n?.proposal || !this.p.can('teams')) return null;
     const l = this.p.league(),
       r = ratings(l);
     return {
@@ -58,7 +58,7 @@ export class Court {
     return this.p.tonight().find((x) => x.id === id)?.gp ?? 0;
   }
   protected mark(id: number) {
-    if (this.p.admin() && this.n()?.active && !this.p.screen()) this.action.set(id);
+    if (this.p.can('teams') && this.n()?.active && !this.p.screen()) this.action.set(id);
     else if (id > 0 && !this.p.screen()) this.p.visit(id);
   }
   protected async result(winner: number, a: string, b: string) {

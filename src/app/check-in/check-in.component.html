@@ -1,51 +1,151 @@
 <div class="stack">
-  <details>
-    <summary>＋ Register a new player</summary>
-    <form class="stack" #newPlayer (submit)="$event.preventDefault(); register(newPlayer)">
-      <div class="pair">
-        <label>Display name<input name="name" required maxlength="60" /></label
-        ><label>Nickname (optional)<input name="nickname" maxlength="40" /></label>
-      </div>
-      <div class="actions">
-        Optional positions
-        @for (role of roles; track role) {
-          <label><input type="checkbox" name="position" [value]="role" />{{ role }}</label>
-        }
-      </div>
-      <button class="primary" [disabled]="p.busy()">
-        {{ p.night() ? 'Register & check in' : 'Register player' }}
-      </button>
-    </form>
-  </details>
-  <div class="panel stack">
-    <div class="row">
-      <h2>Player check-in</h2>
-      <span class="tag">{{ checked().size }} here</span>
-    </div>
-    <input
-      type="search"
-      aria-label="Find a player"
-      placeholder="Search by name or number"
-      [value]="search()"
-      (input)="search.set($any($event.target).value)"
-    />
-    <div class="list">
-      @for (player of players(); track player.id) {
-        <div class="item">
-          <app-profile-badge [id]="player.id" />
-          @if (p.night()) {
-            <button
-              [disabled]="p.busy()"
-              [class.primary]="!checked().has(player.id)"
-              (click)="toggle(player.id)"
-            >
-              {{ checked().has(player.id) ? 'Check out' : 'Check in' }}
-            </button>
+  @if (p.can('register')) {
+    <details>
+      <summary>＋ Register a new player</summary>
+      <form
+        class="stack"
+        #newPlayer
+        (submit)="$event.preventDefault(); register(newPlayer, $event)"
+      >
+        <div class="pair">
+          <label>Display name<input name="name" required maxlength="60" /></label>
+          <label>Nickname (optional)<input name="nickname" maxlength="40" /></label>
+          <label
+            >Preferred number<select name="jersey">
+              <option value="">Auto-assign</option>
+              @for (number of numbers(); track number) {
+                <option [value]="number">#{{ number }}</option>
+              }
+            </select></label
+          >
+        </div>
+        <div class="actions">
+          Optional positions
+          @for (role of roles; track role) {
+            <label><input type="checkbox" name="position" [value]="role" />{{ role }}</label>
           }
         </div>
-      } @empty {
-        <p>No matching players. Register above to get started.</p>
+        <div class="actions">
+          <button
+            [class.primary]="!p.night() || !p.can('checkIn')"
+            [disabled]="p.busy() || !numbers().length"
+          >
+            {{ p.night() && p.can('checkIn') ? 'Register only' : 'Register player' }}
+          </button>
+          @if (p.night() && p.can('checkIn')) {
+            <button value="checkIn" class="primary" [disabled]="p.busy() || !numbers().length">
+              Register & check in
+            </button>
+          }
+          @if (!numbers().length) {
+            <p>All jersey numbers are taken.</p>
+          }
+        </div>
+      </form>
+    </details>
+  }
+  @if (p.can('checkIn', 'checkout') || (management() && p.can('profile', 'deletePlayer'))) {
+    <section class="panel stack">
+      <div class="row">
+        <h2>{{ management() ? 'Player management' : 'Player check-in' }}</h2>
+        @if (p.night()) {
+          <span class="tag live">{{ checked().size }} here</span>
+        } @else {
+          <span class="tag">{{ p.activePlayers().length }} registered</span>
+        }
+      </div>
+      @if (!p.night() && p.can('checkIn', 'checkout')) {
+        <div class="notice row">
+          <span>Check-in is closed until a night opens.</span>
+          @if (p.can('openNight')) {
+            <a class="button" href="#settings/games">Open night</a>
+          }
+        </div>
       }
-    </div>
-  </div>
+      <input
+        type="search"
+        aria-label="Find a player"
+        placeholder="Search by name or number"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+      <div class="list">
+        @for (player of players(); track player.id) {
+          <div class="item">
+            <app-profile-badge [id]="player.id" />
+            <div class="actions">
+              @if (management() && p.can('profile')) {
+                <button class="text" (click)="editing.set(editing() === player.id ? 0 : player.id)">
+                  {{ editing() === player.id ? 'Close' : 'Edit' }}
+                </button>
+              }
+              @if (management() && p.can('deletePlayer')) {
+                <button
+                  class="text danger"
+                  [disabled]="p.busy() || !!p.night()?.active || checked().has(player.id)"
+                  (click)="remove(player)"
+                >
+                  Delete
+                </button>
+              }
+              @if (checked().has(player.id)) {
+                @if (p.can('checkout')) {
+                  <button [disabled]="p.busy()" (click)="toggle(player.id)">Check out</button>
+                } @else {
+                  <span class="success">Checked in</span>
+                }
+              } @else if (p.can('checkIn')) {
+                <button
+                  [disabled]="!p.night() || p.busy()"
+                  [class.primary]="!!p.night()"
+                  (click)="toggle(player.id)"
+                >
+                  Check in
+                </button>
+              }
+            </div>
+            @if (management() && editing() === player.id && p.can('profile')) {
+              <app-player-editor [player]="player" (saved)="editing.set(0)" />
+            }
+          </div>
+        } @empty {
+          <p>No matching players.</p>
+        }
+      </div>
+      @if (management() && p.can('deletePlayer') && (p.night()?.active || checked().size)) {
+        <small>Finish the active game and check a player out before deleting their profile.</small>
+      }
+    </section>
+  }
+  @if (management() && p.can('restorePlayer')) {
+    <details (toggle)="showingArchive.set($any($event.target).open)">
+      <summary>Archived players ({{ archived().length }})</summary>
+      @if (showingArchive()) {
+        @for (v of archived(); track v.id) {
+          @let choices = restoreNumbers(v);
+          <form
+            class="item"
+            (submit)="
+              $event.preventDefault();
+              p.send({ type: 'restorePlayer', id: v.id, jersey: +number.value }, 'Player restored')
+            "
+          >
+            <app-profile-badge [id]="v.id" />
+            <div class="actions">
+              <select #number required [attr.aria-label]="'Jersey number for ' + v.name">
+                @if (v.jersey === undefined || !choices.includes(v.jersey)) {
+                  <option value="">Choose new number</option>
+                }
+                @for (n of choices; track n) {
+                  <option [value]="n" [selected]="v.jersey === n">#{{ n }}</option>
+                }</select
+              ><button [disabled]="p.busy()">Restore</button>
+            </div>
+          </form>
+        } @empty {
+          <p>No archived players.</p>
+        }
+      }
+    </details>
+  }
 </div>

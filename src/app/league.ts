@@ -1,3 +1,8 @@
+import { hasGameHistory } from './players/player-history';
+import { assignLegacyNumbers, jerseyNumber } from './jersey-numbers';
+import type { Permission } from './organizer/access.types';
+import { PERMISSIONS, KIOSK_ACTIONS } from './organizer/access.constants';
+import { authorize } from './organizer/authorize';
 import { action } from './league-schema';
 import type { League, Night, Role, Player } from './pickup.types';
 import { box, participants, requireRule, publish, lineup } from './scorebook/box-score';
@@ -13,12 +18,14 @@ import {
   select,
 } from './court/rotation';
 
-export function publicLeague(source: League) {
+export function publicLeague(source: League, permissions: Permission[] = []) {
   const copy = structuredClone(source);
-  for (const p of copy.players) delete p.rating;
+  if (!permissions.includes('profile') && !permissions.includes('teams'))
+    for (const p of copy.players) delete p.rating;
   for (const n of copy.nights) {
-    delete n.undo;
-    for (const g of n.games) delete g.draft;
+    if (!permissions.includes('result')) delete n.undo;
+    if (!permissions.some((k) => k === 'recordStats' || k === 'editStats' || k === 'publishStats'))
+      for (const g of n.games) delete g.draft;
   }
   return copy;
 }
@@ -44,7 +51,8 @@ function validate(l: League) {
     requireRule(
       members.every((id) => n.attendance.includes(id)) &&
         new Set(members).size === members.length &&
-        n.attendance.every((id) => ids.includes(id)),
+        n.attendance.every((id) => ids.includes(id)) &&
+        (n.closed || n.spots.every((s) => !l.players.find((p) => p.id === s.id)?.archived)),
       'Invalid attendance.',
     );
     if (n.active) {
@@ -128,14 +136,45 @@ function merge(l: League, id: number, dup: number) {
         }
       }
 }
-export function apply(l: League, raw: unknown, role: Role) {
+function removePlayer(l: League, p: Player) {
+  const night = l.nights.find((n) => !n.closed);
+  requireRule(!night?.active, 'Finish the active game before deleting a player.');
+  requireRule(!night?.spots.some((s) => s.id === p.id), 'Check this player out first.');
+  if (
+    night?.undo?.spots.some((s) => s.id === p.id) ||
+    night?.undo?.departed.some((s) => s.id === p.id)
+  )
+    delete night.undo;
+  if (hasGameHistory(l, p.id)) {
+    p.archived = true;
+    return;
+  }
+  for (const n of l.nights) {
+    n.attendance = n.attendance.filter((id) => id !== p.id);
+    n.spots = n.spots.filter((s) => s.id !== p.id);
+    n.departed = n.departed.filter((s) => s.id !== p.id);
+    n.stay = n.stay.filter((id) => id !== p.id);
+  }
+  for (const s of l.seasons) if (s.archive) s.archive = s.archive.filter((row) => row.id !== p.id);
+  for (const key of Object.keys(l.previous))
+    l.previous[key] = l.previous[key].filter((id) => id !== p.id);
+  l.players = l.players.filter((v) => v.id !== p.id);
+}
+
+export function apply(
+  l: League,
+  raw: unknown,
+  role: Role,
+  permissions: Permission[] = role === 'admin'
+    ? PERMISSIONS
+    : role === 'kiosk'
+      ? KIOSK_ACTIONS
+      : [],
+) {
   const parsed = action.safeParse(raw);
   requireRule(parsed.success, 'Check the form values, dates and required fields.');
   const a = parsed.data;
-  requireRule(
-    role === 'admin' || (role === 'kiosk' && ['register', 'checkIn', 'checkout'].includes(a.type)),
-    'Organizer access required.',
-  );
+  authorize(l, a, permissions);
   const night = l.nights.find((n) => !n.closed);
   const player = (id: number) => {
     const p = l.players.find((p) => p.id === id);
@@ -152,21 +191,50 @@ export function apply(l: League, raw: unknown, role: Role) {
   }
   switch (a.type) {
     case 'restore':
+      assignLegacyNumbers(a.data.players);
       validate(a.data);
       return a.data;
     case 'register': {
-      const p: Player = { ...a.player, id: ++l.serial };
-      if (role === 'kiosk') {
+      if (a.checkIn) requireRule(night, 'Open a night first.');
+      const jersey = jerseyNumber(l.players, a.player.jersey);
+      const p: Player = { ...a.player, jersey, id: ++l.serial };
+      if (!permissions.includes('profile')) {
         delete p.rating;
         delete p.photo;
       }
       l.players.push(p);
+      if (!a.checkIn) return l;
+      checkIn(night!, p.id);
+      break;
+    }
+    case 'profile': {
+      const p = player(a.id);
+      requireRule(!p.archived, 'Restore this player first.');
+      const jersey = jerseyNumber(l.players, a.player.jersey ?? p.jersey, p.id);
+      const rebalance =
+        p.rating !== a.player.rating || p.positions.join() !== a.player.positions.join();
+      Object.assign(p, { rating: undefined, nickname: undefined }, a.player, { jersey });
+      if (!rebalance) return l;
+      break;
+    }
+    case 'deletePlayer': {
+      const p = player(a.id);
+      requireRule(!p.archived, 'Already archived.');
+      removePlayer(l, p);
       return l;
     }
-    case 'profile':
-      Object.assign(player(a.id), { rating: undefined, nickname: undefined }, a.player);
-      break;
+    case 'restorePlayer': {
+      const p = player(a.id);
+      requireRule(p.archived, 'Player is already active.');
+      p.jersey = jerseyNumber(l.players, a.jersey ?? p.jersey, p.id);
+      delete p.archived;
+      return l;
+    }
     case 'merge':
+      requireRule(
+        !player(a.id).archived && !player(a.duplicate).archived,
+        'Restore archived players first.',
+      );
       merge(l, a.id, a.duplicate);
       break;
     case 'season':
@@ -302,7 +370,7 @@ export function apply(l: League, raw: unknown, role: Role) {
           delete n.undo;
           return l;
         case 'checkIn':
-          player(a.id);
+          requireRule(!player(a.id).archived, 'Restore this player first.');
           checkIn(n, a.id);
           break;
         case 'sub':

@@ -2,3 +2,29 @@
   max-width: 490px;
   margin: 7vh auto;
 }
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  border-bottom: 1px solid var(--line);
+}
+nav a {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 650;
+  border-bottom: 3px solid transparent;
+  padding: 12px 0;
+}
+nav a:hover,
+nav a[aria-current] {
+  color: var(--orange);
+  border-color: currentColor;
+}
+@media (max-width: 600px) {
+  nav {
+    gap: 0 14px;
+  }
+  nav a {
+    font-size: 13px;
+  }
+}

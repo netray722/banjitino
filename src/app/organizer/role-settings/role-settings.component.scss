@@ -1,0 +1,30 @@
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+fieldset {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+  padding: 8px 12px 14px;
+}
+legend {
+  font-weight: 650;
+  color: var(--soft);
+}
+fieldset label {
+  min-height: 38px;
+  cursor: pointer;
+}
+.item {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.actions {
+  gap: 8px;
+}
+button {
+  overflow-wrap: anywhere;
+}

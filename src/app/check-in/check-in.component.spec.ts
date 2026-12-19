@@ -1,21 +1,90 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { CheckIn } from './check-in.component';
+import { Pickup } from '../pickup.service';
+import { EMPTY } from '../pickup.constants';
+import { DEFAULT_ROLES } from '../organizer/access.constants';
+import { apply } from '../league';
 
-describe('CheckIn', () => {
-  let component: CheckIn;
-  let fixture: ComponentFixture<CheckIn>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [CheckIn],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(CheckIn);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+async function render(management: boolean, open: boolean, role = 'admin') {
+  TestBed.configureTestingModule({ imports: [CheckIn], providers: [provideHttpClientTesting()] });
+  const pickup = TestBed.inject(Pickup);
+  const http = TestBed.inject(HttpTestingController);
+  const league = structuredClone(EMPTY);
+  apply(
+    league,
+    { type: 'register', player: { name: 'Taylor', positions: [], jersey: 42 } },
+    'admin',
+  );
+  if (open) {
+    apply(league, { type: 'season', date: '2026-01-01', name: 'Winter' }, 'admin');
+    apply(
+      league,
+      {
+        type: 'night',
+        season: league.serial,
+        date: '2026-01-01',
+        name: 'Friday',
+        free: false,
+        historical: false,
+      },
+      'admin',
+    );
+  }
+  const pending = pickup.refresh(true);
+  http
+    .expectOne((r) => r.url === '/api/pickup')
+    .flush({
+      league,
+      revision: 1,
+      role: role === 'kiosk' ? 'kiosk' : 'admin',
+      access: DEFAULT_ROLES.find((r) => r.id === role),
+    });
+  await pending;
+  const fixture = TestBed.createComponent(CheckIn);
+  fixture.componentRef.setInput('management', management);
+  await fixture.whenStable();
+  const el: HTMLElement = fixture.nativeElement;
+  const button = (label: string) =>
+    Array.from(el.querySelectorAll('button')).find((b) => b.textContent.trim() === label);
+  return { el, button, http, league };
+}
+describe('Check-in', () => {
+  it('keeps check-in visible and explains how to open a night', async () => {
+    const { el, button } = await render(true, false);
+    expect(button('Check in')?.disabled).toBe(true);
+    expect(el.textContent).toContain('Check-in is closed');
+    expect(el.querySelector('a')?.getAttribute('href')).toBe('#settings/games');
+    expect(button('Edit')).toBeDefined();
+    expect(button('Delete')).toBeDefined();
   });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('only offers profile controls in Settings to authorized roles', async () => {
+    const { button } = await render(false, true);
+    expect(button('Edit')).toBeUndefined();
+    expect(button('Delete')).toBeUndefined();
+    expect(button('Check in')?.disabled).toBe(false);
+  });
+  it('keeps organizer profile management hidden by default', async () => {
+    const { button } = await render(true, true, 'organizer');
+    expect(button('Edit')).toBeUndefined();
+    expect(button('Delete')).toBeUndefined();
+    expect(button('Register only')).toBeDefined();
+  });
+  it('submits jersey zero and attendance together from the kiosk', async () => {
+    const { el, button, http, league } = await render(false, true, 'kiosk');
+    const jersey = el.querySelector<HTMLSelectElement>('[name=jersey]')!;
+    expect(Array.from(jersey.options).map((o) => o.value)).not.toContain('42');
+    jersey.value = '0';
+    el.querySelector<HTMLInputElement>('[name=name]')!.value = 'Casey';
+    button('Register & check in')!.click();
+    const request = http.expectOne((r) => r.method === 'POST');
+    expect(request.request.body).toMatchObject({
+      type: 'register',
+      checkIn: true,
+      player: { name: 'Casey', jersey: 0 },
+    });
+    request.flush({ league, role: 'kiosk', revision: 2 });
+    await Promise.resolve();
+    http.expectNone((r) => r.method === 'POST');
   });
 });

@@ -1,45 +1,57 @@
-import { Component, inject, computed, signal } from '@angular/core';
+import { Component, inject, computed, signal, input } from '@angular/core';
 import { Pickup } from '../pickup.service';
 import { ProfileBadge } from '../profile-badge/profile-badge.component';
 import { POSITIONS } from '../pickup.constants';
+import { availableNumbers } from '../jersey-numbers';
+import { PlayerEditor } from './player-editor/player-editor.component';
+import type { Player } from '../pickup.types';
+import { hasGameHistory } from '../players/player-history';
+
 @Component({
   selector: 'app-check-in',
-  imports: [ProfileBadge],
+  imports: [ProfileBadge, PlayerEditor],
   templateUrl: './check-in.component.html',
   styleUrl: './check-in.component.scss',
 })
 export class CheckIn {
   protected readonly p = inject(Pickup);
-
+  readonly management = input(false);
   protected readonly roles = POSITIONS;
   protected readonly search = signal('');
+  protected readonly editing = signal(0);
+  protected readonly showingArchive = signal(false);
+  protected readonly numbers = computed(() => availableNumbers(this.p.activePlayers()));
   protected readonly players = computed(() =>
     this.p
-      .league()
-      .players.filter((v) =>
-        (v.name + ' ' + this.p.label(v.id)).toLowerCase().includes(this.search().toLowerCase()),
+      .activePlayers()
+      .filter((v) =>
+        (v.name + ' ' + this.p.label(v.id))
+          .toLowerCase()
+          .includes(this.search().trim().toLowerCase()),
       ),
   );
+  protected readonly archived = computed(() => this.p.league().players.filter((p) => p.archived));
   protected readonly checked = computed(() => new Set(this.p.night()?.spots.map((v) => v.id)));
-  protected async register(node: HTMLFormElement) {
+  protected async register(node: HTMLFormElement, event: SubmitEvent) {
     const f = new FormData(node);
+    const checkIn = event.submitter?.getAttribute('value') === 'checkIn';
     if (
       await this.p.send(
         {
           type: 'register',
+          checkIn,
           player: {
             name: f.get('name'),
             nickname: f.get('nickname'),
             positions: f.getAll('position'),
+            jersey: f.get('jersey') === '' ? undefined : Number(f.get('jersey')),
           },
         },
-        'Player registered',
+        checkIn ? 'Registered and checked in' : 'Player registered',
       )
     ) {
       node.reset();
       this.search.set('');
-      const id = this.p.league().players.at(-1)?.id;
-      if (id && this.p.night()) await this.p.send({ type: 'checkIn', id }, 'Checked in');
     }
   }
   protected toggle(id: number) {
@@ -52,5 +64,23 @@ export class CheckIn {
         { type: leaving ? 'checkout' : 'checkIn', id },
         leaving ? 'Checked out' : 'Checked in',
       );
+  }
+  protected remove(player: Player) {
+    const archived = hasGameHistory(this.p.league(), player.id);
+    const message = archived
+      ? 'Archive ' +
+        player.name +
+        '? Game history stays available and the jersey number will be released.'
+      : 'Permanently delete ' +
+        player.name +
+        '? This player has no game history. This cannot be undone.';
+    if (confirm(message))
+      void this.p.send(
+        { type: 'deletePlayer', id: player.id },
+        archived ? 'Player archived' : 'Player deleted',
+      );
+  }
+  protected restoreNumbers(player: Player) {
+    return availableNumbers(this.p.league().players, player.id);
   }
 }

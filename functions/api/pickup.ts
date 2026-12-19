@@ -1,4 +1,8 @@
-import { organizerFor, setAccess } from '../../server/organizer-access';
+import { describeChange } from '../../server/activity';
+import { assignLegacyNumbers } from '../../src/app/jersey-numbers';
+import { DEFAULT_ROLES } from '../../src/app/organizer/access.constants';
+import type { AccessRole, Assignment } from '../../src/app/organizer/access.types';
+import { organizerFor, changeAccess } from '../../server/organizer-access';
 import type { Env } from '../../server/pickup-env.types';
 import type { League, Role } from '../../src/app/pickup.types';
 import { EMPTY } from '../../src/app/pickup.constants';
@@ -24,29 +28,47 @@ async function load(db: D1Database) {
       .map((row) => decoder.decode(new Uint8Array(row['body'] as number[]), { stream: true }))
       .join('') + decoder.decode();
   const league: League = json ? JSON.parse(json) : structuredClone(EMPTY);
+  assignLegacyNumbers(league.players);
   return { league, revision };
 }
 // Compare the revision and replace the snapshot in a single D1 transaction.
 // Split on bytes so an entire season doesn't have to fit in a single SQL value.
-async function persist(db: D1Database, l: League, revision: number) {
-  const key = crypto.randomUUID();
+async function persist(
+  db: D1Database,
+  l: League | undefined,
+  revision: number,
+  key: string,
+  changes: D1PreparedStatement[],
+  actor: string,
+  summary: string,
+) {
   const sql = [
     db
       .prepare('UPDATE court_version SET revision=revision+1, writer=? WHERE revision=?')
       .bind(key, revision),
+    ...changes,
     db
-      .prepare('DELETE FROM court_parts WHERE EXISTS(SELECT 1 FROM court_version WHERE writer=?)')
-      .bind(key),
+      .prepare(
+        'INSERT INTO court_activity(id,actor,summary,time) SELECT revision,?,?,? FROM court_version WHERE writer=?',
+      )
+      .bind(actor, summary, Date.now(), key),
   ];
-  const bytes = new TextEncoder().encode(JSON.stringify(l));
-  for (let pos = 0; pos < bytes.length; pos += 96000)
+  if (l) {
     sql.push(
       db
-        .prepare(
-          'INSERT INTO court_parts(part,body) SELECT ?,? WHERE EXISTS(SELECT 1 FROM court_version WHERE writer=?)',
-        )
-        .bind(pos, bytes.slice(pos, pos + 96000).buffer, key),
+        .prepare('DELETE FROM court_parts WHERE EXISTS(SELECT 1 FROM court_version WHERE writer=?)')
+        .bind(key),
     );
+    const bytes = new TextEncoder().encode(JSON.stringify(l));
+    for (let pos = 0; pos < bytes.length; pos += 96000)
+      sql.push(
+        db
+          .prepare(
+            'INSERT INTO court_parts(part,body) SELECT ?,? WHERE EXISTS(SELECT 1 FROM court_version WHERE writer=?)',
+          )
+          .bind(pos, bytes.slice(pos, pos + 96000).buffer, key),
+      );
+  }
   const result = await db.batch(sql);
   return result[0].meta.changes === 1;
 }
@@ -58,17 +80,58 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
     request.headers.get('cookie')?.match(/(?:^|;\s*)pf_session=([a-f0-9-]+)/)?.[1] ?? '';
   const now = Date.now();
   const session = await db
-    .prepare('SELECT role,organizer FROM court_sessions WHERE token=? AND expires>?')
+    .prepare(
+      `SELECT v.revision,v.roles,s.role,s.organizer,o.role AS assigned
+      FROM court_version v LEFT JOIN court_sessions s ON s.token=? AND s.expires>?
+      LEFT JOIN organizers o ON o.player=s.organizer`,
+    )
     .bind(token, now)
-    .first<{ role: Role; organizer: number | null }>();
-  let role: Role = session?.role ?? 'public';
-  let organizer = session?.organizer ?? null;
+    .first<{
+      revision: number;
+      roles: string | null;
+      role: Role | null;
+      organizer: number | null;
+      assigned: string | null;
+    }>();
+  if (!session) return response({ error: 'Missing court version.' }, 503);
+  const roles: AccessRole[] = session.roles
+    ? JSON.parse(session.roles)
+    : structuredClone(DEFAULT_ROLES);
+  let organizer = session.organizer;
+  const assigned = roles.find((r) => r.id === (organizer === 0 ? 'owner' : session.assigned));
+  let role: Role = assigned && session.role ? session.role : 'public';
   const owner = role === 'admin' && organizer === 0;
+  const access = role === 'admin' ? assigned! : roles.find((r) => r.id === role)!;
+  const kiosk = roles.find((r) => r.id === 'kiosk')!;
+  if (role === 'kiosk')
+    access.permissions = access.permissions.filter((p) => assigned!.permissions.includes(p));
+  const canLock = role === 'admin' && kiosk.permissions.some((k) => access.permissions.includes(k));
+  const subject = role === 'public' ? undefined : organizer;
+  const assignments = async () =>
+    (await db.prepare('SELECT player,role FROM organizers ORDER BY player').all<Assignment>())
+      .results;
+  const snapshot = async (league: League, revision: number) => ({
+    role,
+    owner,
+    access,
+    subject,
+    revision,
+    canLock,
+    settings: owner ? { roles, assignments: await assignments() } : undefined,
+    league: owner ? league : publicLeague(league, access.permissions),
+  });
   if (request.method === 'GET') {
-    if (url.searchParams.has('access')) {
+    if (url.searchParams.has('activity')) {
       if (!owner) return response({ error: 'Owner access required.' }, 403);
-      const result = await db.prepare('SELECT player FROM organizers').all<{ player: number }>();
-      return response(result.results.map((r) => r.player));
+      const before = Number(url.searchParams.get('before') || Number.MAX_SAFE_INTEGER);
+      return response(
+        (
+          await db
+            .prepare('SELECT * FROM court_activity WHERE id<? ORDER BY id DESC LIMIT 50')
+            .bind(before)
+            .all()
+        ).results,
+      );
     }
     const photo = url.searchParams.get('photo');
     if (photo) {
@@ -84,23 +147,29 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
           })
         : response({}, 404);
     }
+    if (url.searchParams.has('backup')) {
+      if (!access.permissions.includes('export'))
+        return response({ error: 'Export access required.' }, 403);
+      const s = await load(db);
+      if (s.revision !== session.revision) return response({ error: 'Refresh and retry.' }, 409);
+      return response(s.league);
+    }
     if (
       url.searchParams.get('role') === role &&
-      url.searchParams.get('since') ===
-        String(await db.prepare('SELECT revision FROM court_version').first('revision'))
+      (url.searchParams.get('subject') || '') === String(subject ?? '') &&
+      url.searchParams.get('since') === String(session.revision)
     )
       return response(null);
     const s = await load(db);
-    return response({
-      ...s,
-      role,
-      owner,
-      league: role === 'admin' ? s.league : publicLeague(s.league),
-    });
+    if (s.revision !== session.revision) return response({ error: 'Refresh and retry.' }, 409);
+    return response(await snapshot(s.league, s.revision));
   }
   if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin)
     return response({ error: 'Same-origin POST required.' }, 403);
-  if (request.headers.get('content-type') === 'image/jpeg' && role === 'admin') {
+  if (
+    request.headers.get('content-type') === 'image/jpeg' &&
+    access.permissions.includes('profile')
+  ) {
     if (!env.PHOTOS) return response({ error: 'Photo storage is not configured.' }, 503);
     const image = await request.arrayBuffer();
     if (image.byteLength > 500000 || new Uint8Array(image)[0] !== 255)
@@ -112,7 +181,7 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
   if (!request.headers.get('content-type')?.startsWith('application/json'))
     return response({}, 415);
   const data = await request
-    .json<{ type: string; password?: string; revision: number; id?: number }>()
+    .json<{ type: string; password?: string; revision: number; id?: number; duplicate?: number }>()
     .catch(() => null);
   if (!data) return response({ error: 'Missing request.' }, 400);
   if (['login', 'kiosk', 'logout'].includes(data.type)) {
@@ -131,7 +200,7 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
       await db.prepare('DELETE FROM court_attempts WHERE address=?').bind(ip).run();
       role = 'admin';
     } else if (data.type === 'kiosk') {
-      if (role !== 'admin') return response({ error: 'Organizer access required.' }, 403);
+      if (!canLock) return response({ error: 'Organizer access required.' }, 403);
       role = 'kiosk';
     } else role = 'public';
     const next = role === 'public' ? '' : crypto.randomUUID();
@@ -154,44 +223,68 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
         (url.protocol === 'https:' ? '; Secure' : ''),
     );
   }
-  if (
-    role === 'public' ||
-    (role === 'kiosk' && !['register', 'checkIn', 'checkout'].includes(data.type))
-  )
-    return response({ error: 'Organizer access required.' }, 403);
+  if (role === 'public') return response({ error: 'Sign in first.' }, 403);
   const { league, revision } = await load(db);
   const stale = () =>
     response({ error: 'Another device made a change. Review the updated court and retry.' }, 409);
-  if (data.revision !== revision) return stale();
-  if (data.type === 'grant' || data.type === 'revoke') {
-    if (!owner) return response({ error: 'Owner access required.' }, 403);
-    if (
-      !data.id ||
-      !Number.isSafeInteger(data.id) ||
-      (data.type === 'grant' && !league.players.some((p) => p.id === data.id))
-    )
-      return response({ error: 'Choose a valid player.' }, 400);
-    return response({ key: await setAccess(db, data.id, data.type === 'grant') });
-  }
-  if (data.type === 'restore' && !owner)
-    return response({ error: 'Only the owner can restore backups.' }, 403);
-  let updated: League;
+  if (data.revision !== revision || session.revision !== revision) return stale();
+  const managing = ['grant', 'assign', 'revoke', 'saveRole', 'deleteRole'].includes(data.type);
+  if ((managing || data.type === 'restore') && !owner)
+    return response({ error: 'Owner access required.' }, 403);
+  const key = crypto.randomUUID();
+  const actor =
+    (organizer === 0
+      ? 'Owner'
+      : (league.players.find((p) => p.id === organizer)?.name ?? 'Player') +
+        ' (ID ' +
+        organizer +
+        ')') + (role === 'kiosk' ? ' · kiosk' : '');
   try {
-    updated = apply(league, data, role);
+    if (managing) {
+      const change = await changeAccess(db, data, league, roles, await assignments(), key);
+      if (!(await persist(db, undefined, revision, key, change.statements, actor, change.summary)))
+        return stale();
+      return response({ ...(await snapshot(league, revision + 1)), key: change.key });
+    }
+    if (
+      (data.type === 'deletePlayer' || data.type === 'merge') &&
+      !access.permissions.includes(data.type)
+    )
+      return response({ error: 'This action is not permitted for your role.' }, 403);
+    const removed =
+      data.type === 'deletePlayer' ? data.id : data.type === 'merge' ? data.duplicate : undefined;
+    const target = league.players.find((p) => p.id === removed);
+    if (removed && (await assignments()).some((a) => a.player === removed))
+      return response({ error: 'Ask the owner to revoke this player’s access first.' }, 400);
+    const nightId = league.nights.find((n) => !n.closed)?.id;
+    const updated = apply(league, data, role, access.permissions);
+    if (data.type === 'restore') {
+      const grants = await assignments();
+      if (
+        grants.some(
+          (g) =>
+            !updated.players.some(
+              (p) =>
+                p.id === g.player &&
+                !p.archived &&
+                p.name === league.players.find((old) => old.id === g.player)?.name,
+            ),
+        )
+      )
+        return response(
+          { error: 'Revoke access for missing or changed players before restoring.' },
+          400,
+        );
+    }
+    const summary =
+      data.type === 'deletePlayer' && target
+        ? (target.archived ? 'Archived ' : 'Deleted ') + target.name + ' (ID ' + target.id + ')'
+        : describeChange(updated, { ...data, nightId });
+    if (!(await persist(db, updated, revision, key, [], actor, summary))) return stale();
+    return response(await snapshot(updated, revision + 1));
   } catch (e) {
-    return response(
-      {
-        error:
-          e instanceof Error && e.constructor === Error ? e.message : 'Invalid basketball record.',
-      },
-      400,
-    );
+    const message =
+      e instanceof Error && e.constructor === Error ? e.message : 'Invalid basketball record.';
+    return response({ error: message }, message.includes('not permitted') ? 403 : 400);
   }
-  if (!(await persist(db, updated, revision))) return stale();
-  return response({
-    owner,
-    league: role === 'admin' ? updated : publicLeague(updated),
-    role,
-    revision: revision + 1,
-  });
 };

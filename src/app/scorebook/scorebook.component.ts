@@ -111,6 +111,7 @@ export class Scorebook implements OnInit {
   }
   protected key(e: KeyboardEvent) {
     if (
+      !this.p.canRecord(this.game()) ||
       e.ctrlKey ||
       e.metaKey ||
       e.altKey ||
