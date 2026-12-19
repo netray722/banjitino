@@ -1,0 +1,67 @@
+<div class="stack">
+  <div class="actions">
+    @for (m of ['Per game', 'Totals', 'Advanced', 'Coverage']; track m) {
+      <button [class.selected]="mode() === m" (click)="mode.set(m)">{{ m }}</button>
+    }
+  </div>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th>GP</th>
+          <th>W–L</th>
+          <th>Win%</th>
+          <th>Loss%</th>
+          @if (mode() === 'Advanced') {
+            @for (k of advanced(); track k) {
+              <th>{{ k }}</th>
+            }
+          } @else {
+            @for (k of keys; track k) {
+              <th>{{ labels[k] }}</th>
+            }
+            <th>FG%</th>
+            <th>3P%</th>
+            <th>FT%</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rows(); track r.id) {
+          <tr>
+            <td>
+              <button class="text" (click)="p.visit(r.id)">{{ p.name(r.id) }}</button>
+            </td>
+            <td>{{ r.gp }}</td>
+            <td>{{ r.wins }}–{{ r.gp - r.wins }}</td>
+            <td>{{ display(r.wins / r.gp, true) }}</td>
+            <td>{{ display(1 - r.wins / r.gp, true) }}</td>
+            @if (mode() === 'Advanced') {
+              @for (k of advanced(); track k) {
+                <td>{{ display(r.advanced[k], k.endsWith('%')) }}</td>
+              }
+            } @else {
+              @for (k of keys; track k) {
+                <td [title]="(r.coverage[k] || 0) + ' of ' + r.gp + ' games'">
+                  {{
+                    mode() === 'Coverage'
+                      ? (r.coverage[k] || 0) + '/' + r.gp
+                      : display(mode() === 'Totals' ? r.totals[k] : r.averages[k])
+                  }}
+                </td>
+              }
+              @for (k of ['FG%', '3P%', 'FT%']; track k) {
+                <td>{{ display(r.advanced[k], true) }}</td>
+              }
+            }
+          </tr>
+        } @empty {
+          <tr>
+            <td>No games yet</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

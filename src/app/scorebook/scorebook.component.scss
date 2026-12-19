@@ -1,0 +1,45 @@
+.actions {
+  margin-top: 8px;
+  gap: 7px;
+}
+td,
+th {
+  padding: 6px;
+}
+td input {
+  width: 60px;
+  padding: 6px;
+}
+.override {
+  border-color: var(--orange);
+}
+td span {
+  display: none;
+}
+.toolbar {
+  position: sticky;
+  bottom: 8px;
+  background: var(--dim);
+  padding: 12px 0;
+  z-index: 2;
+}
+.single thead {
+  display: none;
+}
+.single tr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.single td span {
+  display: block;
+  text-align: left;
+}
+.single td:first-child {
+  width: 100%;
+}
+@media (max-width: 850px) {
+  .toolbar {
+    bottom: 80px;
+  }
+}

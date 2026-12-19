@@ -1,0 +1,162 @@
+import { Component, inject, computed, signal } from '@angular/core';
+import { Pickup, download } from '../pickup.service';
+import { form, FormField } from '@angular/forms/signals';
+import { CheckIn } from '../check-in/check-in.component';
+import { KEYS, LABELS, SIDES } from '../pickup.constants';
+import { board } from '../leaders/standings';
+@Component({
+  selector: 'app-organizer',
+  imports: [CheckIn, FormField],
+  templateUrl: './organizer.component.html',
+  styleUrl: './organizer.component.scss',
+})
+export class Organizer {
+  protected readonly p = inject(Pickup);
+
+  protected readonly authorized = signal<number[]>([]);
+  protected readonly key = signal('');
+  protected async refreshAccess() {
+    if (!this.p.owner()) return;
+    try {
+      this.authorized.set(await this.p.organizers());
+    } catch {
+      this.p.error.set('Unable to load organizer permissions.');
+    }
+  }
+  protected async permission(id: number, grant: boolean) {
+    if (
+      !confirm(
+        (grant ? 'Issue a new organizer password for ' : 'Revoke organizer access for ') +
+          this.p.label(id) +
+          '?',
+      )
+    )
+      return;
+    this.key.set('');
+    try {
+      this.key.set(await this.p.access(id, grant));
+      await this.refreshAccess();
+    } catch {
+      this.p.error.set('Could not change access. Refresh and retry.');
+    }
+  }
+  private readonly loginData = signal({ password: '' });
+  protected readonly auth = form(this.loginData);
+  protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+  protected readonly keys = ['games', 'field', 'three', 'win'] as const;
+  protected readonly names = [
+    'Recorded games',
+    'FG attempts',
+    '3PT attempts',
+    'Games for win rate',
+  ];
+  protected readonly active = computed(() => this.p.league().seasons.find((s) => !s.end));
+  protected async login() {
+    const password = this.loginData().password;
+    this.loginData.set({ password: '' });
+    await this.p.send({ type: 'login', password });
+  }
+  protected async create(form: HTMLFormElement, historical: boolean) {
+    const f = new FormData(form);
+    const ok = await this.p.send(
+      {
+        type: 'night',
+        name: f.get('name'),
+        date: f.get('date'),
+        historical,
+        season: Number(f.get('season') || this.active()?.id),
+        free: f.has('free'),
+      },
+      'Night created',
+    );
+    if (ok) {
+      form.reset();
+      if (historical) this.p.showNight(this.p.league().nights.at(-1)!.id);
+    }
+  }
+  protected confirm(type: string, msg: string, id?: number, date?: string) {
+    if (confirm(msg)) void this.p.send({ type, id, date }, 'Saved');
+  }
+  protected minimums(node: HTMLFormElement) {
+    const f = new FormData(node);
+    const minimums = [0, 1].map((i) =>
+      Object.fromEntries(this.keys.map((k) => [k, Number(f.get(i + k))])),
+    );
+    void this.p.send({ type: 'minimums', minimums }, 'Minimums updated');
+  }
+  protected merge(id: number, duplicate: number) {
+    if (confirm('Merge these players permanently?'))
+      void this.p.send({ type: 'merge', id, duplicate }, 'Merged');
+  }
+  protected backup() {
+    download('pickup-five-' + this.today + '.json', JSON.stringify(this.p.league()));
+  }
+  protected async restore(file?: File) {
+    if (
+      !file ||
+      !confirm('Replace all basketball records with this backup? Download a current backup first.')
+    )
+      return;
+    try {
+      await this.p.send({ type: 'restore', data: JSON.parse(await file.text()) }, 'Restored');
+    } catch {
+      this.p.error.set('Select a valid JSON backup.');
+    }
+  }
+  protected export(kind: string) {
+    const l = this.p.league();
+    const rows =
+      kind === 'games'
+        ? [
+            ['Season', 'Date', 'Game', 'White', 'Black', 'Winner', 'White score', 'Black score'],
+            ...l.nights.flatMap((n) =>
+              n.games.map((g, i) => [
+                l.seasons.find((s) => s.id === n.season)?.name,
+                n.date,
+                i + 1,
+                ...g.teams.map((t) => t.map((id) => this.p.label(id)).join(' / ')),
+                SIDES[g.winner],
+                g.score?.[0],
+                g.score?.[1],
+              ]),
+            ),
+          ]
+        : [
+            [
+              'Player',
+              'GP',
+              'Wins',
+              'Losses',
+              ...KEYS.map((k) => LABELS[k]),
+              ...KEYS.map((k) => LABELS[k] + '/G'),
+            ],
+            ...board(l.nights).map((r) => [
+              this.p.label(r.id),
+              r.gp,
+              r.wins,
+              r.gp - r.wins,
+              ...KEYS.map((k) => r.totals[k]),
+              ...KEYS.map((k) => r.averages[k]),
+            ]),
+          ];
+    download(
+      'pickup-' + kind + '.csv',
+      rows
+        .map((row) =>
+          row
+            .map(
+              (v) =>
+                '"' +
+                String(v ?? '')
+                  .replace(/^[=+@-]/, "'$&")
+                  .replaceAll('"', '""') +
+                '"',
+            )
+            .join(','),
+        )
+        .join('\r\n'),
+    );
+  }
+}

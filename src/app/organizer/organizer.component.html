@@ -1,0 +1,215 @@
+<div class="stack">
+  @if (!p.admin()) {
+    <form class="panel stack login" (submit)="$event.preventDefault(); login()">
+      <div>
+        <div class="eyebrow">Restricted access</div>
+        <h1>Organizer</h1>
+      </div>
+      <p>Running the night? Unlock this device for check-in, game results and statistics.</p>
+      <label
+        >Password<input type="password" [formField]="auth.password" autocomplete="current-password"
+      /></label>
+      <button class="primary" [disabled]="!p.online() || p.busy()">Unlock organizer</button>
+      @if (p.role() === 'public') {
+        <a class="text" href="#court">← Return to public court</a>
+      }
+    </form>
+  } @else {
+    <div class="row">
+      <h1>Organizer</h1>
+      <div class="actions">
+        <button (click)="p.send({ type: 'kiosk' })">Lock to check-in</button
+        ><button (click)="p.send({ type: 'logout' })">Sign out</button>
+      </div>
+    </div>
+    @if (active(); as season) {
+      @if (p.night(); as night) {
+        <section class="panel row">
+          <div>
+            <div class="eyebrow">{{ season.name }} · {{ night.date }}</div>
+            <h2>{{ night.name }}</h2>
+          </div>
+          <div class="actions">
+            <a class="button primary" href="#court">Go to court →</a
+            ><button
+              [disabled]="!!night.active"
+              (click)="confirm('closeNight', 'Close this night?')"
+            >
+              End night
+            </button>
+          </div>
+        </section>
+      } @else {
+        <form #open class="panel stack" (submit)="$event.preventDefault(); create(open, false)">
+          <div>
+            <div class="eyebrow">{{ season.name }}</div>
+            <h2>Open a night</h2>
+          </div>
+          <div class="pair">
+            <label>Night name<input required name="name" placeholder="Friday pickup" /></label
+            ><label>Date<input type="date" required name="date" [value]="today" /></label>
+          </div>
+          <label><input type="checkbox" name="free" /> Enable free throws</label>
+          <button class="primary">Open check-in</button>
+        </form>
+        <details>
+          <summary>Close {{ season.name }}</summary>
+          <div class="pair">
+            <label>End date<input #end type="date" [value]="today" /></label
+            ><button
+              (click)="
+                confirm(
+                  'closeSeason',
+                  'Archive this season and its standings?',
+                  season.id,
+                  end.value
+                )
+              "
+            >
+              Close season
+            </button>
+          </div>
+        </details>
+      }
+    } @else {
+      <form
+        class="panel stack"
+        (submit)="
+          $event.preventDefault(); p.send({ type: 'season', name: title.value, date: date.value })
+        "
+      >
+        <h2>Create a season</h2>
+        <div class="pair">
+          <label>Season name<input required #title placeholder="Spring league" /></label>
+          <label>Start date<input type="date" required #date [value]="today" /></label
+          ><button class="primary">Create season</button>
+        </div>
+      </form>
+    }
+    <app-check-in />
+    @if (p.league().seasons.length) {
+      <details>
+        <summary>Backfill a past night</summary>
+        <form class="stack" #past (submit)="$event.preventDefault(); create(past, true)">
+          <div class="pair">
+            <label
+              >Season<select name="season">
+                @for (s of p.league().seasons; track s.id) {
+                  <option [value]="s.id">{{ s.name }}</option>
+                }
+              </select></label
+            >
+            <label>Night name<input required name="name" /></label
+            ><label>Date<input type="date" name="date" required /></label>
+          </div>
+          <label><input type="checkbox" name="free" /> Enable free throws</label
+          ><button>Create past night</button>
+        </form>
+      </details>
+    }
+    @if (p.owner()) {
+      <details (toggle)="$any($event.target).open ? refreshAccess() : key.set('')">
+        <summary>Organizer access</summary>
+        <div class="stack">
+          <p>
+            Grant a player a separate password. Issuing a new password ends their previous sessions.
+          </p>
+          <div class="pair">
+            <label
+              >Player<select #person>
+                @for (v of p.league().players; track v.id) {
+                  <option [value]="v.id">{{ p.label(v.id) }}</option>
+                }
+              </select></label
+            ><button (click)="permission(+person.value, true)">Issue password</button>
+          </div>
+          @if (key()) {
+            <label
+              >Copy this password now. It will only appear once.<input
+                readonly
+                [value]="key()"
+                (focus)="$any($event.target).select()" /></label
+            ><button (click)="key.set('')">Hide password</button>
+          }
+          @for (id of authorized(); track id) {
+            <div class="row">
+              {{ p.label(id) }}<button (click)="permission(id, false)">Revoke</button>
+            </div>
+          }
+        </div>
+      </details>
+    }
+    <details>
+      <summary>Merge duplicate profiles</summary>
+      <div class="pair">
+        <label
+          >Keep<select #keep>
+            @for (v of p.league().players; track v.id) {
+              <option [value]="v.id">{{ p.label(v.id) }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Duplicate<select #dup>
+            @for (v of p.league().players; track v.id) {
+              <option [value]="v.id">{{ p.label(v.id) }}</option>
+            }
+          </select></label
+        >
+        <button (click)="merge(+keep.value, +dup.value)">Merge</button>
+      </div>
+    </details>
+    <details>
+      <summary>Award minimums</summary>
+      <form class="stack" #awards (submit)="$event.preventDefault(); minimums(awards)">
+        @for (set of p.league().minimums; track $index; let i = $index) {
+          <h3>{{ i ? 'Season' : 'Nightly' }}</h3>
+          <div class="actions">
+            @for (k of keys; track k; let j = $index) {
+              <label
+                >{{ names[j]
+                }}<input type="number" required min="1" [name]="i + k" [value]="set[k]"
+              /></label>
+            }
+          </div>
+        }
+        <button>Save minimums</button>
+      </form>
+    </details>
+    @for (s of p.league().seasons; track s.id) {
+      @if (s.end) {
+        <div class="row panel">
+          {{ s.name }} · Archived<button
+            (click)="
+              confirm(
+                'archive',
+                'Replace archived standings and awards using current results?',
+                s.id
+              )
+            "
+          >
+            Recalculate archive
+          </button>
+        </div>
+      }
+    }
+    <details>
+      <summary>Export & restore</summary>
+      <div class="stack">
+        <div class="actions">
+          <button (click)="export('players')">Players CSV</button
+          ><button (click)="export('games')">Results CSV</button>
+          <button (click)="backup()">JSON backup</button>
+        </div>
+        @if (p.owner()) {
+          <label
+            >Restore basketball records<input
+              type="file"
+              accept=".json"
+              (change)="restore($any($event.target).files[0]); $any($event.target).value = ''"
+          /></label>
+        }
+      </div>
+    </details>
+  }
+</div>

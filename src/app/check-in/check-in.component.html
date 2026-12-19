@@ -1,0 +1,51 @@
+<div class="stack">
+  <details>
+    <summary>＋ Register a new player</summary>
+    <form class="stack" #newPlayer (submit)="$event.preventDefault(); register(newPlayer)">
+      <div class="pair">
+        <label>Display name<input name="name" required maxlength="60" /></label
+        ><label>Nickname (optional)<input name="nickname" maxlength="40" /></label>
+      </div>
+      <div class="actions">
+        Optional positions
+        @for (role of roles; track role) {
+          <label><input type="checkbox" name="position" [value]="role" />{{ role }}</label>
+        }
+      </div>
+      <button class="primary" [disabled]="p.busy()">
+        {{ p.night() ? 'Register & check in' : 'Register player' }}
+      </button>
+    </form>
+  </details>
+  <div class="panel stack">
+    <div class="row">
+      <h2>Player check-in</h2>
+      <span class="tag">{{ checked().size }} here</span>
+    </div>
+    <input
+      type="search"
+      aria-label="Find a player"
+      placeholder="Search by name or number"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    <div class="list">
+      @for (player of players(); track player.id) {
+        <div class="item">
+          <app-profile-badge [id]="player.id" />
+          @if (p.night()) {
+            <button
+              [disabled]="p.busy()"
+              [class.primary]="!checked().has(player.id)"
+              (click)="toggle(player.id)"
+            >
+              {{ checked().has(player.id) ? 'Check out' : 'Check in' }}
+            </button>
+          }
+        </div>
+      } @empty {
+        <p>No matching players. Register above to get started.</p>
+      }
+    </div>
+  </div>
+</div>

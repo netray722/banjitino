@@ -1,0 +1,210 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(105deg, #1d1f24 35%, #28242a);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  margin: 6px 0 16px;
+  padding: clamp(28px, 4vw, 66px);
+  min-height: 350px;
+  display: flex;
+  align-items: center;
+}
+.hero:before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 33%;
+  z-index: -1;
+  background: url('/pickup-five/half-court.svg') right center/cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 32%);
+}
+.hero div {
+  max-width: 385px;
+}
+.hero h2 {
+  font-style: italic;
+  font-weight: 800;
+  font-size: clamp(74px, 8vw, 126px);
+  letter-spacing: -0.035em;
+}
+.hero span,
+.guides b,
+.ready b,
+.next small {
+  color: var(--orange);
+}
+.hero p {
+  margin: 18px 0 28px;
+  max-width: 320px;
+  color: #d6d6da;
+}
+.guides {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.guides h3 {
+  margin: 14px 0 8px;
+}
+.guides p {
+  font-size: 14px;
+}
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.match,
+.facts {
+  display: flex;
+  gap: 12px;
+}
+.facts {
+  color: var(--soft);
+  gap: 22px;
+}
+.facts b {
+  color: white;
+}
+.team {
+  width: 50%;
+  min-width: 0;
+  padding: 18px;
+  background: #1c1e23;
+  border: 1px solid #44464c;
+  border-radius: 16px;
+  animation: arrive 0.28s ease-out;
+}
+.white {
+  color: #17171b;
+  background: #f7f6f1;
+  border-color: transparent;
+}
+.next .eyebrow {
+  margin: 10px 0;
+  color: var(--lime);
+}
+.team-title {
+  margin-bottom: 16px;
+}
+.team-title small {
+  color: inherit;
+  opacity: 0.75;
+}
+.team h2 {
+  font-size: 40px;
+}
+.player {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-top: 1px solid #88889042;
+  border-radius: 0;
+  padding: 15px 0;
+  min-width: 0;
+}
+.player:hover {
+  background: #9992;
+}
+.player span {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.next h2 {
+  margin-bottom: 8px;
+}
+.next .item {
+  justify-content: start;
+  gap: 12px;
+  animation: arrive 0.25s ease-out;
+}
+.item small {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.divider {
+  color: var(--lime);
+  font-size: 12px;
+  text-align: center;
+}
+.waiting {
+  padding-block: 55px;
+}
+.waiting h2 {
+  font-size: 46px;
+}
+progress {
+  width: 100%;
+  accent-color: var(--orange);
+  margin: 22px 0;
+}
+.result {
+  background: var(--panel);
+  padding: 14px;
+  border-radius: 12px;
+}
+.result strong {
+  margin: 0 10px;
+}
+.tv {
+  font-size: 1.4vw;
+}
+.tv .player {
+  font-size: 1.65vw;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.6;
+    transform: translateY(5px);
+  }
+}
+@media (max-width: 1100px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero:before {
+    left: 43%;
+  }
+}
+@media (max-width: 700px) {
+  .guides {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    align-items: start;
+    padding: 25px 20px 230px;
+  }
+  .hero:before {
+    inset: auto 0 0;
+    height: 245px;
+    mask-image: linear-gradient(transparent, #000 17%);
+    background-position: center 35%;
+  }
+  .hero p {
+    margin: 10px 0 16px;
+  }
+  .team {
+    padding: 10px;
+  }
+  .match {
+    gap: 8px;
+  }
+  .player {
+    font-size: 13px;
+  }
+  .player span {
+    display: none;
+  }
+  .team h2 {
+    font-size: 30px;
+  }
+  .facts {
+    gap: 14px;
+  }
+}

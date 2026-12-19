@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS court_version (
+ id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, writer TEXT NOT NULL
+);
+INSERT OR IGNORE INTO court_version VALUES (1,0,'');
+CREATE TABLE IF NOT EXISTS court_parts (
+ part INTEGER PRIMARY KEY, body BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS court_sessions (
+ token TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('admin','kiosk')), expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS court_attempts (
+ address TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires INTEGER NOT NULL
+);

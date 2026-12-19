@@ -1,0 +1,70 @@
+@if (!p.screen()) {
+  <aside>
+    <a class="brand" href="#court"
+      ><img src="mark.svg" alt="" width="40" height="40" /> PICKUP <em>FIVE</em></a
+    >
+    @if (p.role() !== 'kiosk') {
+      <nav>
+        @for (item of nav; track item[0]) {
+          <a [href]="'#' + item[0]" [attr.aria-current]="p.page() === item[0] ? 'page' : null"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item[1]" /></svg
+            >{{ item[0] }}</a
+          >
+        }
+      </nav>
+    }
+    <div class="status">
+      <span class="dot" [class.lit]="p.online()"></span
+      >{{
+        p.loading()
+          ? 'Connecting'
+          : p.online()
+            ? p.role() === 'public'
+              ? 'Connected'
+              : p.role()
+            : 'Offline'
+      }}
+    </div>
+  </aside>
+}
+<main [class.full]="p.screen()">
+  @if (!p.online() && !p.loading()) {
+    <p class="notice">Offline · Showing cached public information. Changes are disabled.</p>
+  }
+  @if (p.error()) {
+    <button class="toast warning" role="alert" (click)="p.error.set('')">{{ p.error() }} ×</button>
+  }
+  @if (p.message()) {
+    <div class="toast" role="status">{{ p.message() }}</div>
+  }
+  @if (p.loading()) {
+    <p>Loading court…</p>
+  } @else if (p.role() === 'kiosk') {
+    <div class="row">
+      <h1>Check in</h1>
+      <button (click)="unlocking.set(!unlocking())">Unlock</button>
+    </div>
+    @if (unlocking()) {
+      <app-organizer />
+    }
+    <app-check-in />
+  } @else {
+    @switch (p.screen() ? 'court' : p.page()) {
+      @case ('history') {
+        <app-history />
+      }
+      @case ('players') {
+        <app-players />
+      }
+      @case ('leaders') {
+        <app-leaders />
+      }
+      @case ('organizer') {
+        <app-organizer />
+      }
+      @default {
+        <app-court />
+      }
+    }
+  }
+</main>
