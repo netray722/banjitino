@@ -1,3 +1,5 @@
+import { DevicePreferences } from '../device-preferences';
+import { SportIcon } from '../sport-icon/sport-icon.component';
 import { RoleSettings } from './role-settings/role-settings.component';
 import { ActivityLog } from './activity-log/activity-log.component';
 import { Component, inject, computed, signal } from '@angular/core';
@@ -8,11 +10,12 @@ import { KEYS, LABELS, SIDES } from '../pickup.constants';
 import { board } from '../leaders/standings';
 @Component({
   selector: 'app-organizer',
-  imports: [CheckIn, FormField, RoleSettings, ActivityLog],
+  imports: [SportIcon, CheckIn, FormField, RoleSettings, ActivityLog],
   templateUrl: './organizer.component.html',
   styleUrl: './organizer.component.scss',
 })
 export class Organizer {
+  protected readonly device = inject(DevicePreferences);
   protected readonly p = inject(Pickup);
 
   protected readonly sections = computed(() =>

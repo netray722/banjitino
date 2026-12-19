@@ -25,6 +25,32 @@ export class Leaders {
   protected readonly rows = computed(
     () => this.season()?.archive ?? seasonBoard(this.p.league(), this.season()?.id ?? 0),
   );
+
+  protected readonly metric = signal<'mvp' | 'wins' | 'pts' | 'reb' | 'ast'>('mvp');
+  protected readonly metrics = [
+    ['mvp', 'MVP'],
+    ['wins', 'Win %'],
+    ['pts', 'Points'],
+    ['reb', 'REB'],
+    ['ast', 'AST'],
+  ] as const;
+  protected readonly sorted = computed(() => {
+    const key = this.metric();
+    return this.rows()
+      .map((r) => ({
+        id: r.id,
+        value:
+          key === 'wins'
+            ? r.gp
+              ? r.wins / r.gp
+              : undefined
+            : key === 'mvp'
+              ? r.mvp
+              : r.averages[key],
+      }))
+      .filter((item) => item.value != null)
+      .sort((a, b) => b.value! - a.value!);
+  });
   protected readonly categories = CATEGORIES;
   protected readonly awards = computed(() => {
     const data = this.night()

@@ -44,6 +44,7 @@ export type Kind =
   | 'three'
   | 'miss2'
   | 'miss3'
+  | 'block'
   | 'assist'
   | 'rebound'
   | 'steal'
@@ -72,7 +73,33 @@ export interface Sheet {
   acknowledged: boolean;
   fullLog: boolean;
 }
+
+export type ScoreMode = 'Quick' | 'Live' | 'Advanced';
+export interface CourtEvent {
+  side: Side;
+  kind:
+    | 'two'
+    | 'three'
+    | 'miss2'
+    | 'miss3'
+    | 'assist'
+    | 'steal'
+    | 'rebound'
+    | 'block'
+    | 'turnover'
+    | 'foul'
+    | 'free';
+  player?: number;
+  substitutions: number;
+}
+export interface ScoreTracker {
+  mode: ScoreMode;
+  basket: 1 | 2;
+  events: CourtEvent[];
+  undone: CourtEvent[];
+}
 export interface Game {
+  basket?: 1 | 2;
   id: number;
   teams: Teams;
   winner: Side;
@@ -82,6 +109,7 @@ export interface Game {
   changes: Play[];
 }
 export interface Live {
+  tracker?: ScoreTracker;
   rejoined?: number[];
   teams: Teams;
   changes: Play[];

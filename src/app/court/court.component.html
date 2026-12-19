@@ -1,272 +1,640 @@
-@if (n(); as night) {
-  <div class="stack" [class.tv]="p.screen()">
-    <div class="row">
-      <div>
-        <div class="eyebrow">{{ night.date }} · Game {{ night.games.length + 1 }}</div>
-        <h1>{{ night.name }}</h1>
-      </div>
-      <div class="actions">
-        <span class="tag live">{{
-          paused() ? 'Paused' : night.active ? '● Live' : night.proposal ? 'Up next' : 'Check-in'
-        }}</span>
-        @if (!p.screen() && p.can('checkIn', 'checkout')) {
-          <a class="button primary" href="#check-in">Check in</a>
-        }
-        <button (click)="screen()">{{ p.screen() ? 'Exit display' : '⛶ Display' }}</button>
-      </div>
+@let night = n();
+@let live = night?.active;
+<div class="row top">
+  <div class="title">
+    <h1>{{ night?.name || 'Court' }}</h1>
+    <div class="meta">
+      @if (night) {
+        <span><pf-icon name="Players" />{{ night.spots.length }} here</span><b></b
+        ><span>{{ queue().length }} waiting</span>
+      } @else {
+        <span>No active night</span>
+      }
     </div>
-    <div class="facts">
-      <span
-        ><b>{{ night.spots.length }}</b> Here</span
-      ><span
-        ><b>{{ night.games.length }}</b> Played</span
-      ><span
-        ><b>{{ queue().length }}</b> Waiting</span
+  </div>
+  @if (!p.screen()) {
+    <div class="tools dock">
+      @if (p.attendance()) {
+        <a class="btn" [href]="!night && p.can('register') ? '#check-in/register' : '#check-in'"
+          ><pf-icon name="join" />{{
+            night ? 'Check in' : p.can('register') ? 'Register' : 'Attendance'
+          }}</a
+        >
+      }
+      @if (!night && p.can('openNight')) {
+        <a class="btn primary" href="#settings/games"><pf-icon name="play" />Open night</a>
+      } @else if (night && controls()) {
+        <button class="btn primary" (click)="open('Game actions')">
+          Game actions <pf-icon name="down" />
+        </button>
+      } @else if (!p.admin()) {
+        <a class="btn primary" href="#settings">Sign in <pf-icon name="right" /></a>
+      } @else if (!p.attendance()) {
+        <a class="btn" href="#history">History</a>
+      }
+    </div>
+  }
+</div>
+<section class="hero" aria-label="Live scoreboard">
+  <svg class="floor" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1" fill="#fff" opacity=".1" />
+      </pattern>
+      <pattern
+        id="marks"
+        width="22"
+        height="15"
+        patternUnits="userSpaceOnUse"
+        patternTransform="skewX(-27)"
       >
+        <path d="M0 0V15" stroke="#ff762e" stroke-width="5" />
+      </pattern>
+      <linearGradient id="fade">
+        <stop stop-color="white" />
+        <stop offset=".28" stop-color="black" />
+        <stop offset=".72" stop-color="black" />
+        <stop offset="1" stop-color="white" />
+      </linearGradient>
+      <mask id="edge"><rect width="1200" height="240" fill="url(#fade)" /></mask>
+    </defs>
+    <g fill="none" stroke="currentColor" stroke-width="2">
+      <path
+        d="M600 0V240M0 52H145V188H0M1200 52H1055V188H1200M0 98H33V142H0M1200 98H1167V142H1200"
+      />
+      <circle cx="600" cy="120" r="96" />
+      <circle cx="600" cy="120" r="11" />
+      @for (x of [145, 1055]; track x) {
+        <circle [attr.cx]="x" cy="120" r="56" />
+      }
+      @for (x of [58, 1142]; track x) {
+        <circle [attr.cx]="x" cy="120" r="221" />
+      }
+    </g>
+    <g mask="url(#edge)">
+      <rect width="1200" height="240" fill="url(#dots)" />
+      <path d="M0 120L70 0H0ZM1200 120L1130 240H1200Z" fill="url(#marks)" opacity=".6" />
+    </g>
+  </svg>
+
+  @if (!p.screen()) {
+    <button class="expand icon" aria-label="Courtside display" (click)="screen()">
+      <pf-icon name="expand" />
+    </button>
+  }
+  <div class="game-id">
+    <span [class.live]="!!live && !paused()"
+      ><i></i
+      >{{
+        paused()
+          ? 'Paused'
+          : live
+            ? 'Live'
+            : night?.proposal
+              ? 'Up next'
+              : night
+                ? 'Check-in'
+                : 'Five on five'
+      }}</span
+    >
+    {{ night ? 'Game ' + gameNumber() : 'One court' }}
+  </div>
+  <div class="match">
+    <div class="team white"><pf-jersey /><strong>White</strong></div>
+    <div class="points" aria-live="polite" aria-atomic="true">
+      @if (tracked()) {
+        <span [attr.aria-label]="'White ' + score()[0]">{{ score()[0] }}</span><i></i
+        ><span [attr.aria-label]="'Black ' + score()[1]">{{ score()[1] }}</span>
+      } @else {
+        <strong class="versus">VS</strong>
+      }
     </div>
-    <div class="board">
-      <div class="stack">
-        @if (night.active || night.proposal) {
-          <div class="match">
-            @for (team of teams(); track $index; let side = $index) {
-              <div class="team" [class.white]="side === 0">
-                <div class="team-title">
-                  <h2>{{ sides[side] }}</h2>
-                  <small>{{
-                    (night.active?.staying?.length || locked().length) && night.color === side
-                      ? '1 win'
-                      : night.games.length
-                        ? 'Challenger'
-                        : 'Starting five'
-                  }}</small>
-                </div>
-                @for (id of team; track id) {
-                  <button class="player" (click)="mark(id)">
-                    <app-profile-badge [id]="id" />
-                    @if (id < 0) {
-                      ＋
-                    } @else {
-                      <span>{{ gp(id) }} GP</span>
-                    }
-                  </button>
+    <div class="team black"><strong>Black</strong><pf-jersey [dark]="true" /></div>
+  </div>
+
+  <div class="conditions">First to 17 <b></b> {{ basket() }}s & {{ basket() + 1 }}s</div>
+  @if (!p.screen()) {
+    @if (live && (canScore() || p.can('finish'))) {
+      <button
+        class="score-link"
+        (click)="open(canScore() && (!reached() || !p.can('finish')) ? 'Score game' : 'End game')"
+      >
+        <pf-icon name="score" />{{
+          canScore() && (!reached() || !p.can('finish')) ? 'Score game' : 'End game'
+        }}<pf-icon name="right" />
+      </button>
+    } @else if (review()) {
+      <button class="score-link" (click)="open('Lineups')">
+        <pf-icon name="Players" />Review lineups <pf-icon name="right" />
+      </button>
+    } @else if (!night) {
+      <a class="score-link" href="#players"
+        ><pf-icon name="Players" />View players<pf-icon name="right"
+      /></a>
+    } @else {
+      <span class="game-caption">{{
+        live
+          ? mode() + ' · Unofficial'
+          : night.proposal
+            ? 'Lineups ready'
+            : 10 - night.spots.length + ' more to play'
+      }}</span>
+    }
+  }
+</section>
+<div class="dashboard">
+  @if (night && (live || night.proposal)) {
+    <section class="card roster">
+      <div class="row section-heading">
+        <h2>On court</h2>
+        <span class="soft">5 vs 5</span>
+      </div>
+      <div class="sides">
+        @for (team of teams(); track $index; let side = $index) {
+          <div class="side">
+            <div class="row labels">
+              <span><pf-icon name="shirt" [class.darkshirt]="side === 1" />{{ sides[side] }}</span
+              ><small>GP</small>
+            </div>
+            @for (id of team; track id) {
+              @let person = p.player(id);
+              <button
+                class="player"
+                [class.mine]="id === device.me()"
+                [disabled]="p.screen() || (!person && !p.can('teams'))"
+                (click)="mark(id)"
+              >
+                @if (person) {
+                  <pf-face [id]="id" [photo]="person.photo" /><span class="jersey"
+                    >#{{ person.jersey ?? id }}</span
+                  ><strong
+                    ><span class="long">{{ p.name(id) }}</span
+                    ><span class="short">{{ short(id) }}</span>
+                    @if (id === device.me()) {
+                      <em>You</em>
+                    }</strong
+                  ><span class="played">{{ gp(id) }}</span>
+                } @else {
+                  <strong>+ Open spot</strong>
                 }
-              </div>
+              </button>
             }
           </div>
-          @if (!p.screen()) {
-            @if (night.active) {
-              @if (p.can('teams') && action() && teams().flat().includes(action())) {
-                <div class="panel stack">
-                  <div class="row">
-                    <h3>{{ p.name(action()) }}</h3>
-                    <button class="text" (click)="action.set(0)">Close</button>
-                  </div>
-                  <p>Optional score at substitution. The next eligible waiter fills the spot.</p>
-                  <div class="actions">
-                    <input
-                      #a
-                      type="number"
-                      min="0"
-                      placeholder="White"
-                      aria-label="Substitution White"
-                    /><input
-                      #b
-                      type="number"
-                      min="0"
-                      placeholder="Black"
-                      aria-label="Substitution Black"
-                    />
-                    <button class="primary" (click)="replace(action(), 'sub', a.value, b.value)">
-                      {{ action() > 0 ? 'Sub out' : 'Refill' }}
+        }
+      </div>
+    </section>
+  } @else {
+    <section class="card welcome">
+      <div class="row section-heading">
+        <h2>{{ night ? 'Check-in open' : 'Next game' }}</h2>
+        <span class="soft">{{ night?.spots?.length ?? 0 }} / 10</span>
+      </div>
+      <h3>
+        {{ night ? 10 - night.spots.length + ' more to play' : 'Waiting for a night to open' }}
+      </h3>
+      <p>
+        {{
+          night
+            ? 'Check in at the organizer’s device. Teams form when ten players are here.'
+            : p.can('openNight')
+              ? 'Open a night to start check-in and build the first two lineups.'
+              : 'Check in with the organizer when the next night opens.'
+        }}
+      </p>
+      <div class="slots">
+        @for (slot of slots; track slot) {
+          @let spot = night?.spots?.[slot];
+          @if (spot) {
+            <pf-face [id]="spot.id" [photo]="p.player(spot.id)?.photo" [title]="p.name(spot.id)" />
+          } @else {
+            <span>{{ slot + 1 }}</span>
+          }
+        }
+      </div>
+      @if (!p.screen()) {
+        <div class="row">
+          <a href="#players" class="link"
+            >{{ p.activePlayers().length }} registered players <pf-icon name="right"
+          /></a>
+          @if (p.league().nights.length) {
+            <a class="link" href="#history">History</a>
+          }
+        </div>
+      }
+    </section>
+  }
+  <section class="card upnext">
+    <div class="row section-heading">
+      <h2>
+        Up next <span class="count">{{ queue().length }}</span>
+      </h2>
+      @if (next()) {
+        <span class="success">You're #{{ next() }}</span>
+      }
+    </div>
+    <div class="queue">
+      @for (spot of queue(); track spot.id; let i = $index) {
+        <button
+          class="player"
+          [disabled]="p.screen()"
+          [class.mine]="spot.id === device.me()"
+          (click)="p.visit(spot.id)"
+        >
+          <span class="order">{{ i + 1 }}</span><pf-face
+            [id]="spot.id"
+            [photo]="p.player(spot.id)?.photo"
+          />
+          <strong
+            >{{ p.name(spot.id) }}
+            @if (spot.id === device.me()) {
+              <em>You</em>
+            }</strong
+          ><span class="jersey">#{{ p.player(spot.id)?.jersey ?? spot.id }}</span>
+        </button>
+      } @empty {
+        <p class="empty">
+          {{ night ? 'No players waiting.' : 'The queue will appear here after check-in.' }}
+        </p>
+      }
+    </div>
+  </section>
+</div>
+@if (!p.screen()) {
+  @if (recent(); as past) {
+    <div class="row section-heading recent">
+      <h2>Recent results</h2>
+      <button class="link" (click)="p.showNight(past.id)">
+        View history <pf-icon name="right" />
+      </button>
+    </div>
+    <div class="results">
+      @for (r of past.games.slice(-3).reverse(); track r.id) {
+        <button class="card row" (click)="p.showNight(past.id)">
+          <small>Game {{ past.games.length - $index }}</small
+          ><strong>{{ r.score?.join(' – ') ?? 'Final' }}</strong
+          ><span>{{ sides[r.winner] }} won</span>
+        </button>
+      }
+    </div>
+  }
+  @if (live?.tracker?.mode === 'Advanced') {
+    <details class="card pad recent">
+      <summary>Live stats · Unofficial</summary>
+      @for (player of liveStats(); track player.id) {
+        <div class="row play">
+          <strong>{{ p.name(player.id) }}</strong><small
+            >{{ player.pts }} PTS · {{ player.reb }} REB · {{ player.ast }} AST</small
+          >
+        </div>
+      }
+    </details>
+  }
+}
+<dialog
+  #modal
+  (close)="visible.set(false)"
+  (click)="$event.target === modal && close()"
+  aria-labelledby="sheet-title"
+>
+  @if (visible()) {
+    <div class="pad stack sheet">
+      <div class="row">
+        <h2 id="sheet-title">{{ sheet() }}</h2>
+        <button class="icon" aria-label="Close" (click)="close()"><pf-icon name="close" /></button>
+      </div>
+      @if (p.error()) {
+        <button class="notice" role="alert" (click)="p.error.set('')">{{ p.error() }} ×</button>
+      }
+      @if (!night) {
+        <p>This night has closed.</p>
+      } @else {
+        <fieldset [disabled]="p.busy()" class="stack">
+          @switch (sheet()) {
+            @case ('Game actions') {
+              @if (live) {
+                @if (canScore()) {
+                  <button class="btn primary" (click)="open('Score game')">
+                    <pf-icon name="score" />Score game
+                  </button>
+                }
+                @if (p.can('finish')) {
+                  <button class="btn" [class.primary]="!tracked()" (click)="open('End game')">
+                    End game
+                  </button>
+                }
+                @if (p.can('teams')) {
+                  <button class="btn" (click)="open('Substitution')">Substitute player</button
+                  ><button class="link danger" (click)="confirm('cancel')">Cancel game</button>
+                }
+                <small>{{ mode() }} · First to 17 · {{ basket() }}s & {{ basket() + 1 }}s</small>
+              } @else {
+                @if (review()) {
+                  <button class="btn primary" (click)="open('Lineups')">Review lineups</button>
+                }
+                @if (p.can('teams')) {
+                  <button class="btn" (click)="open('Game setup')">Game setup</button>
+                }
+                @if (night.undo && p.can('result')) {
+                  <button class="btn" (click)="confirm('undo')">Undo result</button>
+                }
+                @if (!night.proposal) {
+                  <p>Check in {{ 10 - night.spots.length }} more to start a game.</p>
+                }
+              }
+              @if (p.can('openNight', 'closeNight', 'result')) {
+                <a class="btn" href="#settings/games" (click)="close()">Seasons & games</a>
+              }
+              @if (night.games.length) {
+                <button class="btn" (click)="close(); p.showNight(night.id)">View history</button>
+              }
+            }
+            @case ('Game setup') {
+              @if (!live && p.can('teams')) {
+                <p>Scoring mode</p>
+                <div class="segments">
+                  @for (m of modes; track m) {
+                    <button [class.on]="setupMode() === m" (click)="setupMode.set(m)">
+                      {{ m }}
                     </button>
-                    @if (action() > 0 && p.can('checkout')) {
-                      <button (click)="replace(action(), 'checkout', a.value, b.value)">
+                  }
+                </div>
+                <small>{{
+                  setupMode() === 'Quick'
+                    ? 'Record the winner and an optional score.'
+                    : setupMode() === 'Live'
+                      ? 'Track team scores as you play.'
+                      : 'Record each play by player. A stats recorder is required.'
+                }}</small>
+                <p>Points per basket</p>
+                <div class="segments">
+                  @for (v of [1, 2]; track v) {
+                    <button
+                      [class.on]="setupBasket() === v"
+                      (click)="setupBasket.set(v === 1 ? 1 : 2)"
+                    >
+                      {{ v }}s & {{ v + 1 }}s
+                    </button>
+                  }
+                </div>
+                <p>
+                  First to 17 wins, including by one point. The full winning basket counts. Free
+                  throws {{ night.free ? 'on' : 'off' }}.
+                </p>
+                <button
+                  class="btn primary"
+                  (click)="device.setMode(setupMode()); night.proposal ? open('Lineups') : close()"
+                >
+                  Apply settings
+                </button>
+              } @else {
+                <p>Game settings are locked during play.</p>
+              }
+            }
+            @case ('Lineups') {
+              @if (review(); as r) {
+                <div class="row">
+                  <h3>Team review</h3>
+                  <span class="tag">{{ display(r.similarity) }}% similar</span>
+                </div>
+                <small
+                  >White {{ display(r.avg[0]) }} · Black {{ display(r.avg[1]) }} · Positions
+                  {{ display(r.roles) }}% · Variety {{ display(r.variety) }}%</small
+                >
+                <p>
+                  {{
+                    locked().length
+                      ? 'The staying team is protected.'
+                      : 'Tap one player on each team to swap.'
+                  }}
+                </p>
+                <div class="sides">
+                  @for (team of teams(); track $index) {
+                    <div class="lineup">
+                      <h3>{{ sides[$index] }}</h3>
+                      @for (id of team; track id) {
+                        <button
+                          [disabled]="!!locked().length"
+                          [class.active]="action() === id"
+                          (click)="swap(id)"
+                        >
+                          {{ p.label(id) }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+                @if (!locked().length) {
+                  <button class="btn" (click)="action.set(0); p.send({ type: 'rebalance' })">
+                    Rebalance
+                  </button>
+                }
+                <button class="btn" (click)="open('Game setup')">
+                  Game setup · {{ basket() }}s & {{ basket() + 1 }}s
+                </button>
+                <button class="btn primary" (click)="start()">
+                  Start game · {{ setupMode() }}
+                </button>
+              } @else {
+                <p>The lineup has changed. Return to Court.</p>
+              }
+            }
+            @case ('Substitution') {
+              @if (live && p.can('teams')) {
+                <div class="sides">
+                  @for (team of teams(); track $index) {
+                    <div class="lineup">
+                      <h3>{{ sides[$index] }}</h3>
+                      @for (id of team; track id) {
+                        <button [class.active]="action() === id" (click)="action.set(id)">
+                          {{ id > 0 ? p.label(id) : 'Refill spot' }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+                @if (action() && teams().flat().includes(action())) {
+                  <p>
+                    The next eligible player fills the spot. Play pauses if no one is available.
+                  </p>
+                  <div [hidden]="tracked()">
+                    <div class="sides">
+                      <label>White (optional)<input #w type="number" min="0" /></label
+                      ><label>Black (optional)<input #b type="number" min="0" /></label>
+                    </div>
+                  </div>
+                  <button class="btn primary" (click)="replace('sub', w.value, b.value)">
+                    {{ action() > 0 ? 'Sub out ' + p.name(action()) : 'Refill spot' }}
+                  </button>
+                  @if (action() > 0) {
+                    @if (p.can('checkout')) {
+                      <button class="btn" (click)="replace('checkout', w.value, b.value)">
                         Check out
                       </button>
                     }
-                  </div>
-                </div>
+                    <button class="link" (click)="p.visit(action()); close()">View profile</button>
+                  }
+                }
               }
-              @if (p.can('teams', 'finish')) {
-                <div class="panel stack">
-                  <div class="row">
-                    <h3>{{ p.can('finish') ? 'Record result' : 'Game controls' }}</h3>
-                    @if (p.can('teams')) {
-                      <button class="text danger" (click)="confirm('cancel')">Cancel game</button>
+            }
+            @case ('Score game') {
+              @if (live && canScore() && tracker(); as track) {
+                <div class="score-row">
+                  @for (team of sides; track team; let i = $index) {
+                    <div>
+                      <small>{{ team }}</small>
+                      <div class="display" aria-live="polite">{{ score()[i] }}</div>
+                      @if (mode() === 'Live') {
+                        <div class="points-controls">
+                          <button
+                            class="btn primary"
+                            [disabled]="reached() || paused()"
+                            (click)="record('two', i)"
+                            [attr.aria-label]="team + ' plus ' + basket()"
+                          >
+                            +{{ basket() }}
+                          </button>
+                          <button
+                            class="btn primary"
+                            [disabled]="reached() || paused()"
+                            (click)="record('three', i)"
+                            [attr.aria-label]="team + ' plus ' + (basket() + 1)"
+                          >
+                            +{{ basket() + 1 }}
+                          </button>
+                        </div>
+                        @if (night.free) {
+                          <button
+                            class="link"
+                            [disabled]="reached() || paused()"
+                            (click)="record('free', i)"
+                          >
+                            +1 FT
+                          </button>
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+                @if (paused()) {
+                  <p>Refill the open spot to resume scoring.</p>
+                }
+                @if (mode() === 'Advanced' && !paused() && !reached()) {
+                  <div class="sides">
+                    @for (team of teams(); track $index) {
+                      <div class="lineup">
+                        @for (id of team; track id) {
+                          <button [class.active]="action() === id" (click)="action.set(id)">
+                            #{{ p.player(id)?.jersey ?? id }} {{ short(id) }}
+                          </button>
+                        }
+                      </div>
                     }
                   </div>
-                  @if (p.can('teams')) {
-                    <p>
-                      {{
-                        paused()
-                          ? 'Game paused. Tap the open spot to refill, or record a result.'
-                          : 'Tap a player to substitute. Final score is optional.'
-                      }}
-                    </p>
-                  }
-                  @if (p.can('finish')) {
-                    <div class="actions">
-                      <input
-                        #w
-                        type="number"
-                        min="0"
-                        placeholder="White"
-                        aria-label="White score"
-                      /><input
-                        #b
-                        type="number"
-                        min="0"
-                        placeholder="Black"
-                        aria-label="Black score"
-                      />
-                    </div>
-                    <div class="actions">
-                      <button class="white" (click)="result(0, w.value, b.value)">White wins</button
-                      ><button (click)="result(1, w.value, b.value)">Black wins</button>
-                    </div>
-                  }
-                </div>
-              }
-            } @else if (review(); as r) {
-              <div class="panel stack">
-                <div class="row">
-                  <h3>Team review</h3>
-                  <span class="tag live">{{ display(r.similarity) }}% similar</span>
-                </div>
-                <small
-                  >White {{ display(r.avg[0]) }} · Black {{ display(r.avg[1]) }} · Gap
-                  {{ display(r.avg[0] - r.avg[1]) }} · Positions {{ display(r.roles) }}% · Variety
-                  {{ display(r.variety) }}%</small
-                >
-                @if (!locked().length) {
-                  <div class="actions">
-                    <select #a aria-label="White player">
-                      @for (id of teams()[0]; track id) {
-                        <option [value]="id">{{ p.label(id) }}</option>
-                      }
-                    </select>
-                    <select #b aria-label="Black player">
-                      @for (id of teams()[1]; track id) {
-                        <option [value]="id">{{ p.label(id) }}</option>
-                      }
-                    </select>
-                    <button (click)="p.send({ type: 'swap', a: +a.value, b: +b.value })">
-                      Swap
+                  @let chosen = action() && teams().flat().includes(action());
+                  <small
+                    >{{ chosen ? p.name(action()) : 'Select a player to record a play' }} ·
+                    Unofficial</small
+                  >
+                  <fieldset class="events" [disabled]="!chosen">
+                    <button class="btn primary" (click)="record('two')">+{{ basket() }} PTS</button>
+                    <button class="btn primary" (click)="record('three')">
+                      +{{ basket() + 1 }} PTS
                     </button>
-                    <button (click)="p.send({ type: 'rebalance' })">Rebalance</button>
+                    @if (night.free) {
+                      <button class="btn" (click)="record('free')">+1 FT</button>
+                    }
+                    <button class="btn" (click)="record('miss2')">Miss {{ basket() }}</button>
+                    <button class="btn" (click)="record('miss3')">Miss {{ basket() + 1 }}</button>
+                    @for (a of statActions; track a[0]) {
+                      <button class="btn" (click)="record(a[0])">{{ a[1] }}</button>
+                    }
+                  </fieldset>
+                }
+                @if (reached()) {
+                  <p>
+                    Target reached.
+                    {{
+                      p.can('finish')
+                        ? 'Confirm the result to rotate.'
+                        : 'Ask the organizer to confirm the result.'
+                    }}
+                  </p>
+                }
+                <div class="row">
+                  <button
+                    class="link"
+                    [disabled]="track.events.at(-1)?.substitutions !== live.changes.length"
+                    (click)="correct('undo')"
+                  >
+                    Undo</button
+                  ><button class="link" [disabled]="!track.undone.length" (click)="correct('redo')">
+                    Redo
+                  </button>
+                  @if (p.can('finish')) {
+                    <button class="btn" (click)="open('End game')">End game</button>
+                  }
+                </div>
+                <details>
+                  <summary>Event history · {{ track.events.length }}</summary>
+                  @for (e of track.events.slice().reverse(); track $index) {
+                    <div class="row play">
+                      <span>{{ sides[e.side] }} {{ e.player ? p.name(e.player) : '' }}</span
+                      ><strong>{{
+                        points(e, track.basket) ? '+' + points(e, track.basket) : e.kind
+                      }}</strong>
+                    </div>
+                  }
+                </details>
+              } @else {
+                <p>Return to Court for the latest game.</p>
+              }
+            }
+            @case ('End game') {
+              @if (live && p.can('finish')) {
+                @if (tracked()) {
+                  <div class="score-row">
+                    @for (team of sides; track team) {
+                      <div>
+                        <small>{{ team }}</small>
+                        <div class="display">{{ score()[$index] }}</div>
+                      </div>
+                    }
+                  </div>
+                  @if (score()[0] === score()[1]) {
+                    <p>A tie cannot be recorded. Continue scoring.</p>
+                  } @else {
+                    @let winner = score()[0] > score()[1] ? 0 : 1;
+                    <h2 class="center">{{ sides[winner] }} wins</h2>
+                    <p>
+                      {{ reached() ? 'Target reached.' : 'Finish early?' }} Confirm to prepare the
+                      next lineup.
+                    </p>
+                    <button class="btn primary" (click)="result(winner)">Confirm result</button>
+                  }
+                  @if (
+                    canScore() && tracker()?.events?.at(-1)?.substitutions === live.changes.length
+                  ) {
+                    <button class="btn" (click)="correct('undo')">Undo last play</button>
+                  }
+                } @else {
+                  <p>Enter an optional final score and choose the winner.</p>
+                  <div class="sides">
+                    <label>White score<input type="number" #w min="0" /></label
+                    ><label>Black score<input type="number" #b min="0" /></label>
+                  </div>
+                  <div class="sides">
+                    <button class="btn" (click)="result(0, w.value, b.value)">White wins</button
+                    ><button class="btn" (click)="result(1, w.value, b.value)">Black wins</button>
                   </div>
                 }
-                <button class="primary" (click)="p.send({ type: 'start' })">Start game</button>
-              </div>
+                <button class="btn" (click)="close()">Cancel</button>
+              } @else {
+                <p>This game has ended or you cannot record results.</p>
+              }
             }
           }
-        } @else {
-          <div class="panel waiting">
-            <div class="eyebrow">Check-in open</div>
-            <h2>{{ 10 - night.spots.length }} more to play</h2>
-            <progress max="10" [value]="night.spots.length"></progress>
-            <p>Check in at the organizer’s device to join the queue.</p>
-          </div>
-        }
-        @if (p.can('result') && !p.screen() && night.undo) {
-          <div class="row">
-            <button class="text" (click)="confirm('undo')">Undo result</button>
-          </div>
-        }
-      </div>
-      <div class="panel next">
-        <div class="row">
-          <h2>Up next</h2>
-          <span class="tag">{{ queue().length }} waiting</span>
-        </div>
-        @if (queue().length) {
-          <div class="eyebrow success">
-            Get ready · Next {{ queue().length > 5 ? 5 : queue().length }}
-          </div>
-        }
-        <div class="list">
-          @for (spot of queue(); track spot.id; let i = $index) {
-            <div class="item" [class.ready]="i < 5">
-              <b>{{ i + 1 }}</b><app-profile-badge [id]="spot.id" /><small>{{
-                spot.played ? gp(spot.id) + ' GP' : 'NEW'
-              }}</small>
-            </div>
-            @if (i === 4 && queue().length > 5) {
-              <div class="divider">On deck</div>
-            }
-          } @empty {
-            <p>No players waiting.</p>
-          }
-        </div>
-      </div>
-    </div>
-    @if (night.games.length) {
-      <div class="row">
-        <h2>Recent results</h2>
-        <button class="text" (click)="p.showNight(night.id)">History →</button>
-      </div>
-      <div class="actions">
-        @for (g of night.games.slice(-4).reverse(); track g.id) {
-          <div class="result">
-            Game {{ night.games.indexOf(g) + 1 }} <strong>{{ sides[g.winner] }} won</strong>
-            {{ g.score?.join(' – ') }}
-          </div>
-        }
-      </div>
-    }
-  </div>
-} @else {
-  <div class="stack">
-    <div class="row">
-      <h1>Court</h1>
-      @if (p.screen()) {
-        <button (click)="screen()">Exit display</button>
-      }
-      <span class="tag">No active night</span>
-    </div>
-    <section class="hero">
-      <div>
-        <div class="eyebrow">Five on five &nbsp; / &nbsp; One court</div>
-        <h2>Next up<span>.</span></h2>
-        <p>
-          When a night opens, check in courtside. Follow the lineups and your place in the queue
-          right here.
-        </p>
-        <div class="actions">
-          @if (!p.admin()) {
-            <a class="button primary" href="#settings">Sign in ↗</a>
-          }
-          @if (p.can('checkIn')) {
-            <button disabled>Check in</button>
-          }
-          @if (p.can('openNight')) {
-            <a class="button primary" href="#settings/games">Open night ↗</a>
-          }
-        </div>
-      </div>
-    </section>
-    <h2>Tonight’s rotation</h2>
-    <div class="guides">
-      @for (
-        item of [
-          ['Check in', 'Choose Check in on the organizer’s device. First games get priority.'],
-          ['Get ready', 'Watch for your name in the next five. Teams update automatically.'],
-          [
-            'Win & stay',
-            'Win your first game to stay on. After two straight games, rotate out when possible.',
-          ],
-        ];
-        track item[0]
-      ) {
-        <article class="panel">
-          <b>0{{ $index + 1 }}</b>
-          <h3>{{ item[0] }}</h3>
-          <p>{{ item[1] }}</p>
-        </article>
+        </fieldset>
       }
     </div>
-    @if (p.league().nights.length) {
-      <button (click)="p.showNight(p.league().nights.at(-1)!.id)">View last night →</button>
-    }
-  </div>
-}
+  }
+</dialog>

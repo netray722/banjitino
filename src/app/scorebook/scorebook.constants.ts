@@ -23,6 +23,7 @@ export const EVENTS = {
   three: 'Made 3',
   miss2: 'Missed 2',
   miss3: 'Missed 3',
+  block: 'Block',
   assist: 'Assist',
   rebound: 'Rebound',
   steal: 'Steal',

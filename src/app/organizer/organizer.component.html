@@ -1,4 +1,28 @@
 <div class="stack">
+  @if (p.role() !== 'kiosk' && !p.section()) {
+    <details class="appearance">
+      <summary>Appearance</summary>
+      <div class="stack">
+        <div class="segments">
+          @for (t of device.themes; track t) {
+            <button [class.on]="device.theme() === t" (click)="device.setTheme(t)">
+              <pf-icon [name]="t === 'System' ? 'screen' : t === 'Light' ? 'sun' : 'moon'" />{{ t }}
+            </button>
+          }
+        </div>
+        @for (o of device.options; track o[0]) {
+          <button
+            class="row preference"
+            role="switch"
+            [attr.aria-checked]="device[o[0]]()"
+            (click)="device.toggle(o[0])"
+          >
+            {{ o[1] }}<i></i>
+          </button>
+        }
+      </div>
+    </details>
+  }
   @if (!p.admin()) {
     <form class="panel stack login" (submit)="$event.preventDefault(); login()">
       <div>

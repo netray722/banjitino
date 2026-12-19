@@ -9,8 +9,6 @@
     "src/**/*.ts"
   ],
   "exclude": [
-    "src/**/*.spec.ts",
-    "src/preview.ts",
-    "src/app/preview/**"
+    "src/**/*.spec.ts"
   ]
 }

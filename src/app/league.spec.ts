@@ -242,3 +242,54 @@ describe('Player management', () => {
     ).toThrow();
   });
 });
+
+describe('Live court scoring', () => {
+  it('allows a one-point win at 17 and keeps the score when undoing a result', () => {
+    const { n, send } = setup(10);
+    send('start', { mode: 'Live' });
+    for (const side of [0, 1])
+      for (let i = 0; i < 8; i++) send('score', { event: { side, kind: 'two', substitutions: 0 } });
+    send('correctPlay', { direction: 'undo' });
+    send('score', { event: { side: 1, kind: 'three', substitutions: 0 } });
+    expect(() => send('score', { event: { side: 0, kind: 'two', substitutions: 0 } })).toThrow();
+    expect(() => send('finish', { winner: 1, score: [16, 18] })).toThrow();
+    send('finish', { winner: 1 });
+    expect(n.games[0].score).toEqual([16, 17]);
+    send('undo');
+    expect(n.active?.tracker?.events).toHaveLength(16);
+  });
+  it('retains a winning three from 16 and enforces record and finish permissions', () => {
+    const { l, n, send } = setup(10);
+    send('start', { mode: 'Live' });
+    const play = { type: 'score', event: { side: 0, kind: 'two', substitutions: 0 } };
+    expect(() => apply(l, play, 'kiosk')).toThrow();
+    for (let i = 0; i < 8; i++) apply(l, play, 'admin', ['recordStats']);
+    send('score', { event: { side: 0, kind: 'three', substitutions: 0 } });
+    send('correctPlay', { direction: 'undo' });
+    send('correctPlay', { direction: 'redo' });
+    expect(() => apply(l, { type: 'finish', winner: 0 }, 'admin', ['recordStats'])).toThrow();
+    send('finish', { winner: 0 });
+    expect(n.games[0].score).toEqual([19, 0]);
+  });
+  it('builds an unpublished player draft with substitutions and rejects wrong-team entries', () => {
+    const { l, n, send } = setup(11);
+    send('start', { mode: 'Advanced', basket: 1 });
+    const player = n.active!.teams[0][0];
+    const event = { player, side: 0, kind: 'three', substitutions: 0 };
+    expect(() => send('score', { event: { ...event, side: 1 } })).toThrow();
+    expect(() => send('score', { event: { ...event, kind: 'free' } })).toThrow();
+    send('score', { event });
+    send('sub', { id: player });
+    expect(() => send('correctPlay', { direction: 'undo' })).toThrow();
+    const next = n.active!.changes[0].other!;
+    send('score', { event: { ...event, player: next, kind: 'block', substitutions: 1 } });
+    send('score', { event: { ...event, player: next, kind: 'two', substitutions: 1 } });
+    send('finish', { winner: 0 });
+    const game = n.games[0];
+    expect(game.score).toEqual([3, 0]);
+    expect(game.draft?.events.map((e) => e.kind)).toEqual(['three', 'sub', 'block', 'two']);
+    expect(publicLeague(l).nights[0].games[0].draft).toBeUndefined();
+    send('sheet', { id: game.id, sheet: game.draft, publish: true });
+    expect(board([n]).find((r) => r.id === next)?.totals).toMatchObject({ pts: 1, blk: 1 });
+  });
+});

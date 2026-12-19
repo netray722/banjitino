@@ -1,6 +1,6 @@
 <div class="stack">
   @if (p.can('register')) {
-    <details>
+    <details [open]="p.section() === 'register'">
       <summary>＋ Register a new player</summary>
       <form
         class="stack"
@@ -11,13 +11,33 @@
           <label>Display name<input name="name" required maxlength="60" /></label>
           <label>Nickname (optional)<input name="nickname" maxlength="40" /></label>
           <label
-            >Preferred number<select name="jersey">
+            >Preferred number<select
+              name="jersey"
+              [value]="chosen()"
+              (change)="chosen.set($any($event.target).value)"
+            >
               <option value="">Auto-assign</option>
               @for (number of numbers(); track number) {
                 <option [value]="number">#{{ number }}</option>
               }
             </select></label
           >
+        </div>
+        <div class="row">
+          <small>Dimmed numbers are taken</small
+          ><button type="button" class="link" (click)="chosen.set('')">Auto-assign</button>
+        </div>
+        <div class="numbers">
+          @for (n of allNumbers(); track n) {
+            <button
+              type="button"
+              [disabled]="!numbers().includes(n)"
+              [attr.aria-pressed]="chosen() === n.toString()"
+              (click)="chosen.set(n.toString())"
+            >
+              {{ n }}
+            </button>
+          }
         </div>
         <div class="actions">
           Optional positions
@@ -69,6 +89,22 @@
         [value]="search()"
         (input)="search.set($any($event.target).value)"
       />
+      @if (p.night()) {
+        <div class="segments">
+          @for (s of ['All', 'Not here', 'Here']; track s) {
+            <button [class.on]="status() === s" (click)="status.set(s)">
+              {{ s }} ·
+              {{
+                s === 'All'
+                  ? p.activePlayers().length
+                  : s === 'Here'
+                    ? checked().size
+                    : p.activePlayers().length - checked().size
+              }}
+            </button>
+          }
+        </div>
+      }
       <div class="list">
         @for (player of players(); track player.id) {
           <div class="item">

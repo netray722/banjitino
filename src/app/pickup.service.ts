@@ -73,6 +73,7 @@ export class Pickup {
   visit(id: number) {
     this.focusPlayer.set(id);
     location.hash = 'players';
+    window.scrollTo(0, 0);
   }
   showNight(id: number) {
     const n = this.league().nights.find((x) => x.id === id);

@@ -35,7 +35,7 @@ export function participants(start: Teams, events: Play[]) {
 function add(line: Line, key: Key, n = 1) {
   line[key] = (line[key] ?? 0) + n;
 }
-function record(lines: Lines, active: Teams, e: Play, free: boolean) {
+function record(lines: Lines, active: Teams, e: Play, free: boolean, basket: number) {
   const side: Side = active[0].includes(e.player) ? 0 : 1;
   const team = active[side],
     opponents = active[1 - side];
@@ -58,7 +58,7 @@ function record(lines: Lines, active: Teams, e: Play, free: boolean) {
     add(p, 'fga');
     if (three) add(p, 'tpa');
     if (made) {
-      add(p, 'pts', three ? 3 : 2);
+      add(p, 'pts', three ? basket + 1 : basket);
       add(p, 'fgm');
       if (three) add(p, 'tpm');
       if (e.other) {
@@ -79,6 +79,9 @@ function record(lines: Lines, active: Teams, e: Play, free: boolean) {
     }
   } else
     switch (e.kind) {
+      case 'block':
+        add(p, 'blk');
+        break;
       case 'assist':
         add(p, 'ast');
         break;
@@ -188,7 +191,7 @@ export function box(game: Game, sheet: Sheet | undefined, free: boolean, check =
         'Fill all five spots before recording another play.',
       );
       const prev = lines[e.player]?.pts ?? 0;
-      const side = record(lines, active, e, free);
+      const side = record(lines, active, e, free, game.basket ?? 2);
       running[side] += (lines[e.player].pts ?? 0) - prev;
     }
     timeline.push([...running]);
@@ -210,7 +213,8 @@ export function box(game: Game, sheet: Sheet | undefined, free: boolean, check =
         l.fta = 0;
       }
       if (l.oreb != null && l.dreb != null) l.reb = l.oreb + l.dreb;
-      if (l.fgm != null && l.tpm != null && l.ftm != null) l.pts = l.fgm * 2 + l.tpm + l.ftm;
+      if (l.fgm != null && l.tpm != null && l.ftm != null)
+        l.pts = l.fgm * (game.basket ?? 2) + l.tpm + l.ftm;
       if (check) {
         validateLine(l);
         requireRule(

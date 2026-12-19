@@ -23,3 +23,23 @@ app-player-editor {
     gap: 6px;
   }
 }
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 7px;
+  max-height: 23dvh;
+  overflow-y: auto;
+  padding: 3px;
+}
+.numbers button {
+  background: var(--raised);
+  min-height: 44px;
+  border-radius: 9px;
+}
+.numbers button[aria-pressed='true'] {
+  background: var(--orange);
+  color: #151515;
+}
+.numbers button:disabled {
+  text-decoration: line-through;
+}

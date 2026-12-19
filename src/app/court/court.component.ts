@@ -1,14 +1,30 @@
-import { Component, inject, computed, signal } from '@angular/core';
+import { DevicePreferences } from '../device-preferences';
+import { PlayerFace } from '../player-face/player-face.component';
+import { TeamJersey } from '../team-jersey/team-jersey.component';
+import { SportIcon } from '../sport-icon/sport-icon.component';
+import { liveScore, points } from './live-score';
+import type { CourtEvent, ScoreMode } from '../pickup.types';
+import type { CourtSheet } from './court.types';
+import {
+  Component,
+  inject,
+  computed,
+  signal,
+  ElementRef,
+  viewChild,
+  DestroyRef,
+  HostListener,
+} from '@angular/core';
 import { Pickup, display, readScore } from '../pickup.service';
 import { SIDES, EMPTY_TEAMS } from '../pickup.constants';
-import { ProfileBadge } from '../profile-badge/profile-badge.component';
+
 import { waiting, select } from './rotation';
 import { lineup } from '../scorebook/box-score';
 import { evaluator } from './balance';
 import { ratings } from '../leaders/standings';
 @Component({
   selector: 'app-court',
-  imports: [ProfileBadge],
+  imports: [SportIcon, PlayerFace, TeamJersey],
   templateUrl: './court.component.html',
   styleUrl: './court.component.scss',
 })
@@ -30,7 +46,69 @@ export class Court {
       .some((id) => id < 0),
   );
 
+  protected readonly device = inject(DevicePreferences);
+  protected readonly slots = Array.from({ length: 10 }, (_, i) => i);
   protected readonly action = signal(0);
+  protected readonly visible = signal(false);
+  protected readonly sheet = signal<CourtSheet>('Game actions');
+  protected readonly mode = computed(() => this.n()?.active?.tracker?.mode ?? 'Quick');
+  protected readonly tracker = computed(() => this.n()?.active?.tracker);
+  protected readonly basket = computed(() => this.tracker()?.basket ?? this.setupBasket());
+  protected readonly tracked = computed(() => this.mode() !== 'Quick');
+  protected readonly score = computed(() => liveScore(this.tracker()));
+  protected readonly reached = computed(() => Math.max(...this.score()) >= 17);
+  protected readonly gameNumber = computed(() =>
+    String((this.n()?.games.length ?? 0) + 1).padStart(2, '0'),
+  );
+  protected readonly next = computed(
+    () => this.queue().findIndex((s) => s.id === this.device.me()) + 1,
+  );
+  protected readonly recent = computed(() =>
+    this.p
+      .league()
+      .nights.filter((n) => n.games.length)
+      .at(-1),
+  );
+  protected readonly controls = computed(
+    () =>
+      this.p.can('teams', 'result', 'closeNight', 'openNight') ||
+      (!!this.n()?.active && (this.canScore() || this.p.can('finish'))),
+  );
+  protected readonly canScore = computed(
+    () =>
+      this.tracked() &&
+      (this.mode() === 'Advanced'
+        ? this.p.can('recordStats')
+        : this.p.can('recordStats', 'finish')),
+  );
+  protected readonly liveStats = computed(() => {
+    const events = this.tracker()?.events ?? [];
+    return [...new Set([...this.teams().flat(), ...events.map((e) => e.player ?? 0)])]
+      .filter((id) => id > 0)
+      .map((id) => {
+        const plays = events.filter((e) => e.player === id);
+        return {
+          id,
+          pts: plays.reduce((n, e) => n + points(e, this.basket()), 0),
+          reb: plays.filter((e) => e.kind === 'rebound').length,
+          ast: plays.filter((e) => e.kind === 'assist').length,
+        };
+      });
+  });
+  protected readonly setupMode = signal(this.device.mode());
+  protected readonly setupBasket = signal<1 | 2>(2);
+  protected readonly modes: ScoreMode[] = ['Quick', 'Live', 'Advanced'];
+  protected readonly statActions = [
+    ['rebound', 'Rebound'],
+    ['assist', 'Assist'],
+    ['steal', 'Steal'],
+    ['block', 'Block'],
+    ['turnover', 'Turnover'],
+    ['foul', 'Foul'],
+  ] as const;
+  protected readonly points = points;
+  private readonly modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
+
   protected readonly review = computed(() => {
     const n = this.n();
     if (!n?.proposal || !this.p.can('teams')) return null;
@@ -42,6 +120,83 @@ export class Court {
     };
   });
   private wake?: WakeLockSentinel;
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      void this.wake?.release();
+    });
+  }
+  @HostListener('document:fullscreenchange')
+  protected fullscreenChanged() {
+    if (!document.fullscreenElement) {
+      this.p.screen.set(false);
+      void this.wake?.release();
+    }
+  }
+  protected open(name: CourtSheet, id = 0) {
+    this.visible.set(true);
+    this.sheet.set(name);
+    this.action.set(id);
+    const d = this.modal().nativeElement;
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+  }
+  protected close() {
+    this.modal().nativeElement.close();
+    this.action.set(0);
+  }
+  protected short(id: number) {
+    const parts = this.p.name(id).trim().split(/\s+/);
+    return parts[0] + (parts.length > 1 ? ' ' + parts.at(-1)![0] + '.' : '');
+  }
+  protected async swap(id: number) {
+    const a = this.action(),
+      first = this.teams()[0];
+    if (!a || first.includes(a) === first.includes(id)) {
+      this.action.set(id === a ? 0 : id);
+      return;
+    }
+    if (
+      await this.p.send({
+        type: 'swap',
+        a: first.includes(a) ? a : id,
+        b: first.includes(a) ? id : a,
+      })
+    ) {
+      this.action.set(0);
+    }
+  }
+  protected async start() {
+    if (
+      await this.p.send(
+        { type: 'start', mode: this.setupMode(), basket: this.setupBasket() },
+        'Game started',
+      )
+    ) {
+      this.device.setMode(this.setupMode());
+      this.close();
+    }
+  }
+  protected async record(kind: CourtEvent['kind'], team?: number) {
+    const id = this.action();
+    const side = team ?? (this.teams()[0].includes(id) ? 0 : 1);
+    const event = {
+      kind,
+      side,
+      substitutions: this.n()?.active?.changes.length,
+      player: this.mode() === 'Advanced' ? id : undefined,
+    };
+    if (await this.p.send({ type: 'score', event })) {
+      this.device.feedback();
+      if (this.reached() && this.p.can('finish')) this.open('End game');
+    }
+  }
+  protected async correct(direction: 'undo' | 'redo') {
+    if (await this.p.send({ type: 'correctPlay', direction })) {
+      if (this.reached() && this.p.can('finish')) this.open('End game');
+      else this.open('Score game');
+    }
+  }
+
   protected async screen() {
     if (this.p.screen()) {
       this.p.screen.set(false);
@@ -58,25 +213,32 @@ export class Court {
     return this.p.tonight().find((x) => x.id === id)?.gp ?? 0;
   }
   protected mark(id: number) {
-    if (this.p.can('teams') && this.n()?.active && !this.p.screen()) this.action.set(id);
+    if (id < 0 && this.p.can('teams') && this.n()?.active && !this.p.screen())
+      this.open('Substitution', id);
     else if (id > 0 && !this.p.screen()) this.p.visit(id);
   }
-  protected async result(winner: number, a: string, b: string) {
-    if (await this.p.send({ type: 'finish', winner, score: readScore(a, b) }, 'Result saved'))
-      this.action.set(0);
+  protected async result(winner: number, a = '', b = '') {
+    if (
+      await this.p.send(
+        { type: 'finish', winner, score: this.tracked() ? this.score() : readScore(a, b) },
+        'Result saved',
+      )
+    )
+      this.close();
   }
-  protected async replace(id: number, type: string, a: string, b: string) {
-    if (await this.p.send({ type, id, score: readScore(a, b) }, 'Court updated'))
-      this.action.set(0);
+  protected async replace(type: string, a: string, b: string) {
+    if (await this.p.send({ type, id: this.action(), score: readScore(a, b) }, 'Court updated'))
+      this.close();
   }
-  protected confirm(type: string) {
+  protected async confirm(type: string) {
     if (
       confirm(
         type === 'undo'
           ? 'Reopen the last game and restore its queue?'
-          : 'Cancel this game and discard its changes?',
-      )
+          : 'Cancel this game and discard the plays?',
+      ) &&
+      (await this.p.send({ type }))
     )
-      void this.p.send({ type });
+      this.close();
   }
 }

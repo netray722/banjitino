@@ -66,6 +66,7 @@ export const DEFAULT_ROLES: AccessRole[] = [
       'publishStats',
     ],
   },
+  { id: 'scorekeeper', name: 'Scorekeeper', permissions: ['recordStats', 'editStats'] },
   { id: 'kiosk', name: 'Kiosk', permissions: KIOSK_ACTIONS },
   { id: 'public', name: 'Public', permissions: [] },
 ];

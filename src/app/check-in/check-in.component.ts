@@ -21,9 +21,27 @@ export class CheckIn {
   protected readonly editing = signal(0);
   protected readonly showingArchive = signal(false);
   protected readonly numbers = computed(() => availableNumbers(this.p.activePlayers()));
+  protected readonly chosen = signal('');
+  protected readonly status = signal('All');
+  protected readonly allNumbers = computed(() =>
+    this.numbers().some((n) => n >= 100)
+      ? this.numbers()
+      : Array.from({ length: 100 }, (_, i) => i),
+  );
   protected readonly players = computed(() =>
     this.p
       .activePlayers()
+      .filter(
+        (v) =>
+          !this.p.night() ||
+          this.status() === 'All' ||
+          this.checked().has(v.id) === (this.status() === 'Here'),
+      )
+      .sort(
+        (a, b) =>
+          Number(this.checked().has(a.id)) - Number(this.checked().has(b.id)) ||
+          a.name.localeCompare(b.name),
+      )
       .filter((v) =>
         (v.name + ' ' + this.p.label(v.id))
           .toLowerCase()
@@ -51,7 +69,10 @@ export class CheckIn {
       )
     ) {
       node.reset();
+      this.chosen.set('');
       this.search.set('');
+      this.status.set('All');
+      node.closest('details')?.removeAttribute('open');
     }
   }
   protected toggle(id: number) {

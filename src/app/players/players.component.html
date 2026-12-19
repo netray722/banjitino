@@ -1,17 +1,51 @@
 <div class="stack">
   <div class="row">
     <h1>Players</h1>
+    @if (!profile() && p.attendance()) {
+      <a class="btn" href="#check-in">Check in</a>
+    }
     @if (profile()) {
-      <button (click)="p.focusPlayer.set(0)">← Directory</button>
+      <button (click)="p.focusPlayer.set(0); mode.set('Season')">← Directory</button>
     }
   </div>
   @if (profile(); as v) {
-    <section class="panel stack">
-      <div class="row">
-        <app-profile-badge [id]="v.id" />
-        <p>{{ v.name }}</p>
+    <section class="card pad identity">
+      <pf-face [id]="v.id" [photo]="v.photo" />
+      <div>
+        <small>#{{ v.jersey ?? v.id }} · {{ v.positions.join(' · ') || 'Player' }}</small>
+        <h1>{{ p.name(v.id) }}</h1>
+        @if (v.nickname) {
+          <p>{{ v.name }}</p>
+        }
       </div>
+      @if (!v.archived) {
+        <button class="btn" (click)="device.identify(device.me() === v.id ? 0 : v.id)">
+          {{ device.me() === v.id ? 'My profile · Unlink' : "That's me" }}
+        </button>
+      }
     </section>
+  } @else {
+    <div class="panel stack">
+      <input
+        type="search"
+        placeholder="Find a player"
+        aria-label="Find a player"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+      <div class="directory">
+        @for (v of filtered(); track v.id) {
+          <button (click)="viewPlayer(v.id)">
+            <app-profile-badge [id]="v.id" />
+            @if (device.me() === v.id) {
+              <em>You</em>
+            }
+          </button>
+        } @empty {
+          <p>No matching players.</p>
+        }
+      </div>
+    </div>
   }
   <div class="actions">
     @for (view of ['Tonight', 'Season', 'Career', 'Game log']; track view) {
@@ -34,40 +68,62 @@
       <h2>Player stats</h2>
       <app-statistics [rows]="rows()" />
     </div>
-    <input
-      placeholder="Find a player"
-      aria-label="Find a player"
-      [value]="query()"
-      (input)="query.set($any($event.target).value)"
-    />
-    <div class="directory">
-      @for (v of filtered(); track v.id) {
-        <button (click)="p.focusPlayer.set(v.id)"><app-profile-badge [id]="v.id" /> ↗</button>
-      } @empty {
-        <p>No matching players.</p>
-      }
-    </div>
   } @else if (row(); as r) {
     @if (mode() !== 'Game log') {
       <div class="panel stack">
-        <h2>{{ mode() }} stats</h2>
-        <app-statistics [rows]="[r]" />
-        <h3>Personal bests</h3>
-        <div class="actions">
-          @for (item of records(r); track item.title) {
-            <span class="tag">{{ item.title }} {{ display(item.value) }}</span>
-          }
+        <div class="grid">
+          <div>
+            <small>PPG</small>
+            <h2>{{ display(r.averages.pts) }}</h2>
+          </div>
+          <div>
+            <small>RPG</small>
+            <h2>{{ display(r.averages.reb) }}</h2>
+          </div>
+          <div>
+            <small>APG</small>
+            <h2>{{ display(r.averages.ast) }}</h2>
+          </div>
+          <div>
+            <small>Win rate</small>
+            <h2>{{ display(r.gp ? r.wins / r.gp : undefined, true) }}</h2>
+          </div>
+          <div>
+            <small>Games</small>
+            <h2>{{ r.gp }}</h2>
+          </div>
+          <div>
+            <small>FG%</small>
+            <h2>{{ display(r.advanced['FG%'], true) }}</h2>
+          </div>
         </div>
-        <h3>Last ten · points</h3>
+      </div>
+      <div class="panel stack">
+        <h2>Last 10 games · Points</h2>
         <div class="trend">
           @for (g of r.games.slice(-10); track g.game) {
             <div>
-              <b>{{ g.stats.pts ?? '—' }}</b><i [style.height.px]="(g.stats.pts ?? 0) * 4 + 3"></i
+              <b>{{ g.stats.pts ?? '—' }}</b><i
+                [class.won]="g.won"
+                [style.height.px]="g.stats.pts == null ? 0 : g.stats.pts * 6 + 3"
+              ></i
               >{{ g.won ? 'W' : 'L' }}
             </div>
           }
         </div>
       </div>
+      <details>
+        <summary>{{ mode() }} stats</summary>
+        <app-statistics [rows]="[r]" />
+      </details>
+      <details>
+        <summary>Personal bests</summary>
+        <div class="actions">
+          @for (item of records(r); track item.title) {
+            <span class="tag">{{ item.title }} {{ display(item.value) }}</span>
+          }
+        </div>
+      </details>
       <div class="cols">
         @for (kind of ['teammates', 'rivals']; track kind) {
           <div class="panel stack">

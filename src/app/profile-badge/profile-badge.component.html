@@ -1,9 +1,5 @@
 @if (player(); as person) {
-  @if (person.photo) {
-    <img [src]="'/api/pickup?photo=' + person.photo" alt="" width="36" height="36" />
-  } @else {
-    <span>{{ person.name.slice(0, 1) }}</span>
-  }
+  <pf-face [id]="person.id" [photo]="person.photo" />
   <div>
     <strong>{{ person.nickname || person.name }}</strong><small
       >{{ person.archived ? 'Archived' : '#' + (person.jersey ?? person.id) }}
