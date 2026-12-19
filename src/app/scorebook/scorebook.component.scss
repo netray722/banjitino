@@ -38,8 +38,9 @@ td span {
 .single td:first-child {
   width: 100%;
 }
+
 @media (max-width: 850px) {
   .toolbar {
-    bottom: 80px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }

@@ -19,15 +19,23 @@ summary b,
   color: var(--soft);
 }
 details:first-child {
-  background: linear-gradient(110deg, #31261e, #191b1f);
+  background: linear-gradient(110deg, var(--tint), var(--panel));
   border-color: #805438;
 }
 @media (max-width: 540px) {
   summary {
     gap: 7px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    app-profile-badge {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+    b {
+      font-size: 24px;
+    }
   }
   .status {
-    font-size: 10px;
+    font-size: 12px;
   }
 }

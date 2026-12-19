@@ -11,6 +11,13 @@ export function authorize(
   const need = (key: Permission) =>
     requireRule(permissions.includes(key), 'This action is not permitted for your role.');
   switch (command.type) {
+    case 'score':
+    case 'correctPlay': {
+      const tracking = league.nights.find((n) => !n.closed)?.active?.tracker;
+      if (tracking?.mode === 'Advanced') need('recordStats');
+      else if (!permissions.includes('recordStats')) need('finish');
+      return;
+    }
     case 'register':
       need('register');
       if (command.checkIn) need('checkIn');

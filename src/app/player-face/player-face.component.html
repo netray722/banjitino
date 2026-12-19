@@ -1,0 +1,46 @@
+@if (photo()) {
+  <img alt="" [src]="'/api/pickup?photo=' + photo()" />
+} @else {
+  @let i = id() - 1;
+  <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <rect width="64" height="64" [attr.fill]="backgrounds[i % 16]" />
+    <g [attr.fill]="skin[i % 16]">
+      <path d="M0 67Q6 54 19 52L24 48V36H40V48L45 52Q59 54 64 67" />
+      <path d="M24 42V48Q30 56 40 46V42Z" fill="#1d0b01" opacity=".35" />
+      <ellipse cx="17" cy="32" rx="4" ry="6" />
+      <ellipse cx="47" cy="32" rx="4" ry="6" />
+      <path d="M16 28Q14 10 32 10T48 28L46 38Q44 45 35 49H29Q20 45 18 38Z" />
+    </g>
+    <path
+      fill="#3a170a"
+      opacity=".15"
+      d="M32 12Q48 12 47 29L45 38L38 46L31 49L36 37L31 36L33 30Z"
+    />
+    <path [attr.d]="hair[i % 5]" [attr.fill]="i % 7 === 4 ? '#68402a' : '#211c1d'" />
+    @if (i % 4 === 0 || i % 5 === 2) {
+      <path
+        d="M17 30L22 38L29 36H36L43 38L47 30L46 40L37 50H27L18 40Z"
+        fill="#291b18"
+        opacity=".88"
+      />
+    }
+    <path
+      d="M21 27l7 1m8 0 7-1"
+      fill="none"
+      stroke="#332018"
+      stroke-width="2.3"
+      stroke-linecap="round"
+    />
+    <path d="M23 31h4m10 0h4" stroke="#20181a" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M32 30l-1 5h3" fill="none" stroke="#451a0b" stroke-opacity=".54" stroke-width="1.6" />
+    <path d="M27 39q5 5 10 0Z" fill="#fff" />
+    <path
+      d="M8 65L13 54L21 51Q31 65 43 51L52 54L58 65Z"
+      [attr.fill]="i < 5 ? '#fafafa' : '#25272c'"
+    />
+    <path d="M21 51Q31 65 43 51" stroke="#ee6d30" stroke-width="2.5" fill="none" />
+    @if (i % 6 === 5 || i === 2) {
+      <path d="M14 20Q32 16 50 20" stroke="#f2f2ec" stroke-width="5" fill="none" />
+    }
+  </svg>
+}

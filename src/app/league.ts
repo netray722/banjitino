@@ -1,3 +1,4 @@
+import { liveScore, recordPlay, liveDraft } from './court/live-score';
 import { hasGameHistory } from './players/player-history';
 import { assignLegacyNumbers, jerseyNumber } from './jersey-numbers';
 import type { Permission } from './organizer/access.types';
@@ -337,11 +338,36 @@ export function apply(
       switch (a.type) {
         case 'start':
           start(n);
+          n.active!.tracker = {
+            mode: a.mode ?? 'Quick',
+            basket: a.basket ?? 2,
+            events: [],
+            undone: [],
+          };
           return l;
-        case 'finish':
+        case 'score':
+        case 'correctPlay':
+          recordPlay(n.active, a.type === 'score' ? a.event : a.direction, n.free);
+          return l;
+        case 'finish': {
+          const live = n.active,
+            tracker = live?.tracker;
+          const tracked = tracker && tracker.mode !== 'Quick';
+          const score = tracked ? liveScore(tracker) : a.score;
+          requireRule(
+            !tracked || !a.score || score!.every((v, i) => a.score![i] === v),
+            'Refresh and review the current score.',
+          );
           remember(n);
-          finish(l, n, a.winner, a.score);
+          finish(l, n, a.winner, score);
+          const game = n.games.at(-1)!;
+          if (tracker?.basket === 1) game.basket = 1;
+          if (tracker?.mode === 'Advanced' && live) {
+            game.draft = liveDraft(live);
+            box(game, game.draft, n.free, true);
+          }
           return l;
+        }
         case 'rebalance':
           prepare(l, n, true);
           return l;
@@ -383,7 +409,19 @@ export function apply(
                 a.id > 0,
               'Invalid checkout.',
             );
-          substitute(n, a.id, a.type === 'checkout', role === 'admin' ? a.score : undefined);
+          const tracker = n.active?.tracker;
+          const count = n.active?.changes.length;
+          substitute(
+            n,
+            a.id,
+            a.type === 'checkout',
+            tracker && tracker.mode !== 'Quick'
+              ? liveScore(tracker)
+              : role === 'admin'
+                ? a.score
+                : undefined,
+          );
+          if (tracker && count !== n.active?.changes.length) tracker.undone = [];
           break;
       }
     }

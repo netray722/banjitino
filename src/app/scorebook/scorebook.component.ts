@@ -91,6 +91,7 @@ export class Scorebook implements OnInit {
         three: 'Made shot',
         miss2: 'Miss',
         miss3: 'Miss',
+        block: 'Block',
         assist: 'Assist',
         rebound: 'Rebound',
         steal: 'Steal',
@@ -193,6 +194,10 @@ export class Scorebook implements OnInit {
         break;
       case 'Miss':
       case 'Block':
+        if (action === 'Block' && !other) {
+          e = { kind: 'block', player: id };
+          break;
+        }
         e = {
           kind: three ? 'miss3' : 'miss2',
           player: action === 'Block' ? other! : id,
@@ -247,7 +252,9 @@ export class Scorebook implements OnInit {
     const ids = [e.other, e.blocker, e.rebound, e.foul].filter((v) => v != null);
     return [
       this.p.name(e.player),
-      EVENTS[e.kind],
+      this.game().basket === 1
+        ? EVENTS[e.kind].replace('2', '1').replace('3', '2')
+        : EVENTS[e.kind],
       ...ids.map((v) => this.p.name(v)),
       e.score?.join('–'),
       e.attempts ? (e.made ?? 0) + '/' + e.attempts + ' FT' : '',

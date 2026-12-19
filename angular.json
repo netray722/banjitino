@@ -63,17 +63,6 @@
             }
           },
           "configurations": {
-            "preview": {
-              "browser": "src/preview.ts",
-              "tsConfig": "tsconfig.preview.json",
-              "index": "src/app/preview/index.html",
-              "baseHref": "./",
-              "styles": ["src/app/preview/preview.scss"],
-              "assets": [],
-              "outputPath": { "base": "dist/cloudflare/pickup-five-preview", "browser": "" },
-              "outputHashing": "all",
-              "optimization": { "styles": { "inlineCritical": false } }
-            },
             "production": {
               "budgets": [
                 {

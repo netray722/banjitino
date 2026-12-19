@@ -2,7 +2,7 @@
   <div class="row">
     <div>
       <div class="eyebrow">{{ season()?.end ? 'Final standings' : 'Season standings' }}</div>
-      <h1>MVP race</h1>
+      <h1>{{ metric() === 'mvp' ? 'MVP race' : 'Leaders' }}</h1>
     </div>
     <select aria-label="Season" (change)="selected.set(+$any($event.target).value); night.set(0)">
       @for (s of p.league().seasons; track s.id) {
@@ -10,70 +10,113 @@
       }
     </select>
   </div>
-  <p>Qualify with five complete games, 30% attendance and 60% complete box scores.</p>
-  <details>
-    <summary>How MVP scores work</summary>
-    <p>
-      Rank each category against qualified players. Ties share their percentile. Weight production
-      40%, adjusted wins 25%, effective shooting 15%, plus/minus 10% and participation 10%. An
-      unavailable category is redistributed. Missing player data in a measured category receives 50.
-    </p>
-    <p>
-      Production per game = PTS + 1.2 REB + 1.5 AST + 2 STL + 2 BLK − 1.5 TOV − 0.5 per missed field
-      goal or free throw.
-    </p>
-    <p>
-      Adjusted wins = (wins + 5) ÷ (games + 10). Participation averages attendance percentage and
-      total games percentile. Shooting credits an extra half make for each three.
-    </p>
-  </details>
-  <div class="stack">
-    @for (r of rows(); track r.id) {
-      <details>
-        <summary>
-          <span class="position">{{ r.eligible ? '#' + r.rank : '—' }}</span>
-          <app-profile-badge [id]="r.id" /><span class="status">{{
-            r.eligible ? r.wins + 'W · ' + (r.gp - r.wins) + 'L' : 'Provisional'
-          }}</span>
-          @if (r.movement) {
-            <small
-              >{{ r.movement > 0 ? '↑' : '↓'
-              }}{{ r.movement > 0 ? r.movement : -r.movement }}</small
-            >
-          }
-          <b>{{ display(r.mvp) }}</b>
-        </summary>
-        <p>{{ r.complete }}/{{ r.gp }} complete · {{ display(r.attendance, true) }} attendance</p>
-        <div class="scroll">
-          <table>
-            <tr>
-              <th>Category</th>
-              <th>Input</th>
-              <th>Percentile</th>
-              <th>Weight</th>
-              <th>Points</th>
-            </tr>
-            @for (c of categories; track c; let i = $index) {
-              <tr>
-                <td>{{ c }}</td>
-                <td>
-                  {{
-                    r.raw[i] == null ? 'Insufficient data' : display(r.raw[i]!, i === 1 || i === 2)
-                  }}
-                </td>
-                <td>{{ display(r.percentiles[i]) }}</td>
-                <td>{{ display(r.weights[i]) }}%</td>
-                <td>{{ display((r.weights[i] * r.percentiles[i]) / 100) }}</td>
-              </tr>
-            }
-          </table>
-        </div>
-        <button class="text" (click)="p.visit(r.id)">Open profile →</button>
-      </details>
-    } @empty {
-      <p class="panel">The race starts with the first recorded game.</p>
+  <div class="segments">
+    @for (m of metrics; track m[0]) {
+      <button
+        [class.on]="metric() === m[0]"
+        [attr.aria-pressed]="metric() === m[0]"
+        (click)="metric.set(m[0])"
+      >
+        {{ m[1] }}
+      </button>
     }
   </div>
+  @if (metric() !== 'mvp') {
+    <div class="panel">
+      <div class="row">
+        <h2>
+          {{
+            metric() === 'wins'
+              ? 'Win rate'
+              : metric() === 'pts'
+                ? 'Points'
+                : metric() === 'reb'
+                  ? 'Rebounds'
+                  : 'Assists'
+          }}
+        </h2>
+        <small>{{ metric() === 'wins' ? 'Season' : 'Per game' }}</small>
+      </div>
+      @for (item of sorted(); track item.id) {
+        <button class="player" (click)="p.visit(item.id)">
+          <span class="order">{{ $index + 1 }}</span><app-profile-badge [id]="item.id" /><b
+            class="push"
+            >{{ display(item.value, metric() === 'wins') }}</b
+          >
+        </button>
+      } @empty {
+        <p>No published results for this category yet.</p>
+      }
+    </div>
+  } @else {
+    <p>Qualify with five complete games, 30% attendance and 60% complete box scores.</p>
+    <details>
+      <summary>How MVP scores work</summary>
+      <p>
+        Rank each category against qualified players. Ties share their percentile. Weight production
+        40%, adjusted wins 25%, effective shooting 15%, plus/minus 10% and participation 10%. An
+        unavailable category is redistributed. Missing player data in a measured category receives
+        50.
+      </p>
+      <p>
+        Production per game = PTS + 1.2 REB + 1.5 AST + 2 STL + 2 BLK − 1.5 TOV − 0.5 per missed
+        field goal or free throw.
+      </p>
+      <p>
+        Adjusted wins = (wins + 5) ÷ (games + 10). Participation averages attendance percentage and
+        total games percentile. Shooting credits an extra half make for each three.
+      </p>
+    </details>
+    <div class="stack">
+      @for (r of rows(); track r.id) {
+        <details>
+          <summary>
+            <span class="position">{{ r.eligible ? '#' + r.rank : '—' }}</span>
+            <app-profile-badge [id]="r.id" /><span class="status">{{
+              r.eligible ? r.wins + 'W · ' + (r.gp - r.wins) + 'L' : 'Provisional'
+            }}</span>
+            @if (r.movement) {
+              <small
+                >{{ r.movement > 0 ? '↑' : '↓'
+                }}{{ r.movement > 0 ? r.movement : -r.movement }}</small
+              >
+            }
+            <b>{{ display(r.mvp) }}</b>
+          </summary>
+          <p>{{ r.complete }}/{{ r.gp }} complete · {{ display(r.attendance, true) }} attendance</p>
+          <div class="scroll">
+            <table>
+              <tr>
+                <th>Category</th>
+                <th>Input</th>
+                <th>Percentile</th>
+                <th>Weight</th>
+                <th>Points</th>
+              </tr>
+              @for (c of categories; track c; let i = $index) {
+                <tr>
+                  <td>{{ c }}</td>
+                  <td>
+                    {{
+                      r.raw[i] == null
+                        ? 'Insufficient data'
+                        : display(r.raw[i]!, i === 1 || i === 2)
+                    }}
+                  </td>
+                  <td>{{ display(r.percentiles[i]) }}</td>
+                  <td>{{ display(r.weights[i]) }}%</td>
+                  <td>{{ display((r.weights[i] * r.percentiles[i]) / 100) }}</td>
+                </tr>
+              }
+            </table>
+          </div>
+          <button class="text" (click)="p.visit(r.id)">Open profile →</button>
+        </details>
+      } @empty {
+        <p class="panel">The race starts with the first recorded game.</p>
+      }
+    </div>
+  }
   <div class="row">
     <h2>Awards</h2>
     <select aria-label="Award period" (change)="night.set(+$any($event.target).value)">

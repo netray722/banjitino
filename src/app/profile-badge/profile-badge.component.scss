@@ -8,18 +8,7 @@
 div {
   min-width: 0;
 }
-span,
-img {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #86869330;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  text-transform: uppercase;
-}
+
 strong,
 small {
   display: block;
@@ -28,7 +17,7 @@ small {
   text-overflow: ellipsis;
 }
 small {
-  font-size: 11px;
+  font-size: 12px;
   color: inherit;
   opacity: 0.76;
 }

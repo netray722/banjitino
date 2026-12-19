@@ -146,7 +146,7 @@
                         ? 'Stolen by'
                         : 'Shooter'
                 }}
-                <select name="other" [required]="a === 'Block' || shooting()">
+                <select name="other" [required]="shooting()">
                   <option value="">None / unknown</option>
                   @for (id of opponents(); track id) {
                     <option
@@ -167,9 +167,9 @@
             ) {
               <label
                 >Shot<select name="shot">
-                  <option value="2">2 PT</option>
+                  <option value="2">{{ game().basket ?? 2 }} PT</option>
                   <option value="3" [selected]="old?.kind === 'three' || old?.kind === 'miss3'">
-                    3 PT
+                    {{ (game().basket ?? 2) + 1 }} PT
                   </option>
                 </select></label
               >

@@ -17,6 +17,7 @@ const play = z.object({
     'miss2',
     'miss3',
     'assist',
+    'block',
     'rebound',
     'steal',
     'turnover',
@@ -57,7 +58,35 @@ const player = z.object({
     .regex(/^[a-f0-9-]{36}$/)
     .optional(),
 });
+
+const basket = z.union([z.literal(1), z.literal(2)]);
+const mode = z.enum(['Quick', 'Live', 'Advanced']);
+const courtEvent = z.object({
+  side,
+  kind: z.enum([
+    'two',
+    'three',
+    'miss2',
+    'miss3',
+    'assist',
+    'steal',
+    'rebound',
+    'block',
+    'turnover',
+    'foul',
+    'free',
+  ]),
+  player: id.optional(),
+  substitutions: number,
+});
+const tracker = z.object({
+  mode,
+  basket,
+  events: z.array(courtEvent).max(1000),
+  undone: z.array(courtEvent).max(1000),
+});
 const game = z.object({
+  basket: basket.optional(),
   id,
   teams,
   changes,
@@ -79,6 +108,7 @@ const rotation = z.object({
     .object({
       teams,
       changes,
+      tracker: tracker.optional(),
       original: spots,
       out: ids,
       protected: spots,
@@ -173,7 +203,10 @@ export const action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('minimums'), minimums }),
   z.object({ type: z.literal('restore'), data: backup }),
   z.object({ type: z.enum(['checkIn', 'checkout', 'sub']), id: z.int(), score }),
-  z.object({ type: z.enum(['closeNight', 'start', 'cancel', 'undo', 'rebalance']) }),
+  z.object({ type: z.enum(['closeNight', 'cancel', 'undo', 'rebalance']) }),
+  z.object({ type: z.literal('start'), mode: mode.optional(), basket: basket.optional() }),
+  z.object({ type: z.literal('score'), event: courtEvent }),
+  z.object({ type: z.literal('correctPlay'), direction: z.enum(['undo', 'redo']) }),
   z.object({ type: z.literal('swap'), a: id, b: id }),
   z.object({ type: z.literal('finish'), winner: side, score }),
 ]);

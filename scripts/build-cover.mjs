@@ -2,6 +2,10 @@ import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const dir = 'dist/cloudflare/pickup-five';
 await copyFile('index.html', 'dist/cloudflare/index.html');
+await writeFile(
+  'dist/cloudflare/_redirects',
+  '/pickup-five-preview/ /pickup-five/ 302\n/pickup-five-preview /pickup-five/ 302\n',
+);
 const files = (await readdir(dir, { recursive: true, withFileTypes: true })).filter(
   (entry) => entry.isFile() && entry.name !== 'sw.js' && !entry.name.endsWith('.txt'),
 );

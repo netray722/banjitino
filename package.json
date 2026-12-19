@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "ng build && node scripts/build-cover.mjs && ng build --configuration preview",
-    "preview:pickup": "ng build --configuration preview && node scripts/build-pickup-preview.mjs",
+    "build": "ng build && node scripts/build-cover.mjs",
     "db:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc && wrangler d1 migrations apply PICKUP --local --config wrangler.local.jsonc",
     "start": "npm run build && npm run db:local && wrangler pages dev dist/cloudflare --d1 DB --d1 PICKUP --r2 PHOTOS",
     "test": "ng test --watch=false && tsc --noEmit -p tsconfig.functions.json"

@@ -1,87 +1,129 @@
-@if (!p.screen()) {
-  <aside>
-    <a class="brand" href="#court"
-      ><img src="mark.svg" alt="" width="40" height="40" /> PICKUP <em>FIVE</em></a
-    >
-    @if (p.role() !== 'kiosk') {
-      <nav>
-        @for (item of nav; track item[0]) {
-          <a [href]="'#' + item[0]" [attr.aria-current]="p.page() === item[0] ? 'page' : null"
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item[1]" /></svg
-            >{{ item[0] }}</a
+<div
+  class="shell"
+  [class.light]="device.light()"
+  [class.large]="device.large()"
+  [class.dense]="device.compact()"
+  [class.still]="device.still()"
+  [class.tv]="p.screen()"
+>
+  <header class="mast">
+    <div class="wrap row">
+      <button class="brand" aria-label="Pickup Five home" (click)="navigate('Court')">
+        <svg viewBox="0 0 75 55" fill="currentColor" aria-hidden="true">
+          <path
+            d="M26 3H74L70 14H36L33 24Q70 12 65 34Q60 58 12 50L16 39Q48 45 51 33Q53 26 33 33H16Z"
+          />
+          <path d="M4 27H14L12 33H0ZM10 16H19L17 22H6ZM16 5H23L21 11H12Z" />
+        </svg>
+        <span>PICKUP <i>FIVE</i></span>
+      </button>
+
+      @if (p.screen()) {
+        <button class="btn" (click)="p.screen.set(false); exitDisplay()">Exit display</button>
+      } @else if (p.role() !== 'kiosk') {
+        <nav aria-label="Primary">
+          @for (t of nav; track t) {
+            <button
+              [attr.aria-current]="p.page() === t.toLowerCase() ? 'page' : null"
+              (click)="navigate(t)"
+            >
+              <pf-icon [name]="t" />{{ t }}
+            </button>
+          }
+        </nav>
+        <div class="tools">
+          <button
+            class="icon"
+            [attr.aria-label]="device.light() ? 'Use dark theme' : 'Use light theme'"
+            (click)="device.setTheme(device.light() ? 'Dark' : 'Light')"
           >
-        }
-      </nav>
-    }
-    <div class="status">
-      <span class="dot" [class.lit]="p.online()"></span
-      >{{
-        p.loading()
-          ? 'Connecting'
-          : p.online()
-            ? p.role() === 'public'
-              ? 'Connected'
-              : p.roleName()
-            : 'Offline'
-      }}
-    </div>
-  </aside>
-}
-<main [class.full]="p.screen()">
-  @if (!p.online() && !p.loading()) {
-    <p class="notice">Offline · Showing cached public information. Changes are disabled.</p>
-  }
-  @if (p.error()) {
-    <button class="toast warning" role="alert" (click)="p.error.set('')">{{ p.error() }} ×</button>
-  }
-  @if (p.message()) {
-    <div class="toast" role="status">{{ p.message() }}</div>
-  }
-  @if (p.loading()) {
-    <p>Loading court…</p>
-  } @else if (p.role() === 'kiosk') {
-    <div class="row">
-      <h1>Check in</h1>
-      <button (click)="unlocking.set(!unlocking())">Unlock</button>
-    </div>
-    @if (unlocking()) {
-      <app-organizer />
-    }
-    @if (p.attendance()) {
-      <app-check-in />
-    } @else {
-      <p>Check-in access is disabled.</p>
-    }
-  } @else {
-    @switch (p.screen() ? 'court' : p.page()) {
-      @case ('history') {
-        <app-history />
-      }
-      @case ('players') {
-        <app-players />
-      }
-      @case ('leaders') {
-        <app-leaders />
-      }
-      @case ('check-in') {
-        <div class="stack">
-          <div class="row">
-            <h1>Check in</h1>
-            <a href="#court" class="button">Back to court</a>
-          </div>
-          @if (p.attendance()) {
-            <app-check-in />
+            <pf-icon [name]="device.light() ? 'moon' : 'sun'" />
+          </button>
+          @if (me(); as v) {
+            <button class="account" aria-label="My profile" (click)="p.visit(v.id)">
+              @if (v.photo) {
+                <img [src]="'/api/pickup?photo=' + v.photo" alt="" />
+              } @else {
+                <pf-face [id]="v.id" />
+              }
+            </button>
           } @else {
-            <a href="#settings">Sign in to check in</a>
+            <button class="icon" aria-label="Choose profile" (click)="navigate('Players')">
+              <pf-icon name="Players" />
+            </button>
           }
         </div>
       }
-      @case ('settings') {
+    </div>
+  </header>
+  <main
+    class="wrap"
+    [class.interior]="!p.screen() && (p.page() !== 'court' || p.role() === 'kiosk')"
+  >
+    @if (!p.online() && !p.loading()) {
+      <p class="notice">Offline · Showing cached public information. Changes are disabled.</p>
+    }
+    @if (p.error()) {
+      <button class="toast warning" role="alert" (click)="p.error.set('')">
+        {{ p.error() }} ×
+      </button>
+    }
+    @if (p.message()) {
+      <div class="toast" role="status">{{ p.message() }}</div>
+    }
+    @if (p.loading()) {
+      <p>Loading court…</p>
+    } @else if (p.role() === 'kiosk') {
+      <div class="row">
+        <h1>Check in</h1>
+        <button (click)="unlocking.set(!unlocking())">Unlock</button>
+      </div>
+      @if (unlocking()) {
         <app-organizer />
       }
-      @default {
-        <app-court />
+      @if (p.attendance()) {
+        <app-check-in />
+      } @else {
+        <p>Check-in access is disabled.</p>
+      }
+    } @else {
+      @switch (p.screen() ? 'court' : p.page()) {
+        @case ('history') {
+          <app-history />
+        }
+        @case ('players') {
+          <app-players />
+        }
+        @case ('leaders') {
+          <app-leaders />
+        }
+        @case ('check-in') {
+          <div class="stack">
+            <div class="row">
+              <h1>Check in</h1>
+              <a href="#court" class="button">Back to court</a>
+            </div>
+            @if (p.attendance()) {
+              <app-check-in />
+            } @else {
+              <a href="#settings">Sign in to check in</a>
+            }
+          </div>
+        }
+        @case ('settings') {
+          <app-organizer />
+        }
+        @default {
+          <app-court />
+        }
       }
     }
-  }
-</main>
+
+    @if (!p.screen() && p.role() !== 'kiosk') {
+      <footer>
+        <span>{{ p.online() ? p.roleName() : 'Offline' }}</span><b></b
+        ><a href="#settings">Settings</a>
+      </footer>
+    }
+  </main>
+</div>

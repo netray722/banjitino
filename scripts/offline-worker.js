@@ -1,6 +1,11 @@
 const name = 'pickup-five-__VERSION__';
 self.addEventListener('install', (event) =>
-  event.waitUntil(caches.open(name).then((cache) => cache.addAll(__ASSETS__))),
+  event.waitUntil(
+    caches
+      .open(name)
+      .then((cache) => cache.addAll(__ASSETS__))
+      .then(() => self.skipWaiting()),
+  ),
 );
 self.addEventListener('activate', (event) =>
   event.waitUntil(

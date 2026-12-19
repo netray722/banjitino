@@ -39,6 +39,23 @@ export function describeChange(league: League, a: Command) {
       return 'Corrected game ' + a['id'] + ' · ' + result();
     case 'sheet':
       return (a['publish'] ? 'Published stats' : 'Saved draft') + ' for game ' + a['id'];
+    case 'score': {
+      const e = night?.active?.tracker?.events.at(-1);
+      return (
+        'Recorded ' +
+        e?.kind +
+        ' for ' +
+        (e?.player
+          ? league.players.find((p) => p.id === e.player)?.name
+          : e?.side
+            ? 'Black'
+            : 'White') +
+        ' on ' +
+        night?.name
+      );
+    }
+    case 'correctPlay':
+      return (a['direction'] === 'undo' ? 'Undid' : 'Redid') + ' play on ' + night?.name;
     case 'finish':
       return 'Recorded game ' + night?.games.at(-1)?.id + ' · ' + result();
     case 'backfill':

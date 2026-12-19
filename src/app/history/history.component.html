@@ -25,10 +25,15 @@
       <section class="panel stack">
         <div class="row">
           <h2>{{ n.name }}</h2>
-          <span class="tag">{{ n.games.length }} games</span>
+          <span class="tag"
+            >{{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}</span
+          >
         </div>
         <p>{{ n.date }} · {{ n.attendance.length }} players</p>
-        <app-statistics [rows]="rows()" />
+        <details>
+          <summary>Night statistics</summary>
+          <app-statistics [rows]="rows()" />
+        </details>
       </section>
       @if (n.closed && p.can('result')) {
         <details>
@@ -62,90 +67,101 @@
       }
       @for (item of games(); track item.g.id) {
         @let g = item.g;
-        <section class="panel stack">
-          <div class="row">
-            <div>
-              <div class="eyebrow">
-                Game {{ item.num }} ·
-                {{
-                  g.draft
-                    ? 'Draft'
-                    : g.published
-                      ? g.published.complete
-                        ? 'Complete'
-                        : 'Partial'
-                      : 'Awaiting stats'
-                }}
+        <details class="game">
+          <summary>
+            <small>Game {{ item.num }}</small
+            ><strong [class.won]="g.winner === 0">White</strong
+            ><b>{{ g.score?.join(' – ') ?? 'vs' }}</b
+            ><strong [class.won]="g.winner === 1">Black</strong><span aria-hidden="true">⌄</span
+            ><small class="outcome">{{ sides[g.winner] }} won{{ g.draft ? ' · Draft' : '' }}</small>
+          </summary>
+          <div class="stack">
+            <div class="row">
+              <div>
+                <div class="eyebrow">
+                  Game {{ item.num }} ·
+                  {{
+                    g.draft
+                      ? 'Draft'
+                      : g.published
+                        ? g.published.complete
+                          ? 'Complete'
+                          : 'Partial'
+                        : 'Awaiting stats'
+                  }}
+                </div>
+                <h2>{{ sides[g.winner] }} won {{ g.score?.join(' – ') }}</h2>
               </div>
-              <h2>{{ sides[g.winner] }} won {{ g.score?.join(' – ') }}</h2>
-            </div>
-            @if (p.canRecord(g)) {
-              <button class="primary" (click)="edit(g.id)">
-                {{ g.published || g.draft ? 'Edit stats' : 'Record stats' }}
-              </button>
-            } @else if (g.draft && p.can('publishStats')) {
-              <button class="primary" (click)="edit(g.id)">Review draft</button>
-            }
-          </div>
-          @for (team of item.all; track $index; let i = $index) {
-            <div>
-              <h3>{{ sides[i] }}</h3>
-              @if (g.published) {
-                <div class="scroll">
-                  <table>
-                    <tr>
-                      <th>Player</th>
-                      @for (k of keys; track k) {
-                        <th>{{ labels[k] }}</th>
-                      }
-                      <th>FG%</th>
-                      <th>3P%</th>
-                      <th>FT%</th>
-                      <th>eFG%</th>
-                    </tr>
-                    @for (id of team; track id) {
-                      <tr>
-                        <td>
-                          <button class="text" (click)="p.visit(id)">{{ p.name(id) }}</button>
-                        </td>
-                        @for (k of keys; track k) {
-                          <td>{{ item.lines[id][k] ?? '—' }}</td>
-                        }
-                        @for (v of shooting(item.lines[id]); track $index) {
-                          <td>{{ display(v, true) }}</td>
-                        }
-                      </tr>
-                    }
-                  </table>
-                </div>
-              } @else {
-                <div class="actions">
-                  @for (id of team; track id) {
-                    <button class="text" (click)="p.visit(id)">{{ p.name(id) }}</button>
-                  }
-                </div>
+              @if (p.canRecord(g)) {
+                <button class="primary" (click)="edit(g.id)">
+                  {{ g.published || g.draft ? 'Edit stats' : 'Record stats' }}
+                </button>
+              } @else if (g.draft && p.can('publishStats')) {
+                <button class="primary" (click)="edit(g.id)">Review draft</button>
               }
             </div>
-          }
-          @if (p.can('result')) {
-            <details>
-              <summary>Correct result</summary>
-              <div class="pair">
-                <label
-                  >Winner<select #winner>
-                    <option value="0">White</option>
-                    <option value="1" [selected]="g.winner === 1">Black</option>
-                  </select></label
-                >
-                <label>White<input type="number" #w [value]="g.score?.[0] ?? ''" /></label>
-                <label>Black<input type="number" #b [value]="g.score?.[1] ?? ''" /></label>
-                <button (click)="correct(g, winner.value, w.value, b.value)">
-                  Apply correction
-                </button>
+            @for (team of item.all; track $index; let i = $index) {
+              <div>
+                <h3>{{ sides[i] }}</h3>
+                @if (g.published) {
+                  <div class="scroll">
+                    <table>
+                      <tr>
+                        <th>Player</th>
+                        @for (k of keys; track k) {
+                          <th>{{ labels[k] }}</th>
+                        }
+                        <th>FG%</th>
+                        <th>3P%</th>
+                        <th>FT%</th>
+                        <th>eFG%</th>
+                      </tr>
+                      @for (id of team; track id) {
+                        <tr>
+                          <td>
+                            <button class="text" (click)="p.visit(id)">{{ p.name(id) }}</button>
+                          </td>
+                          @for (k of keys; track k) {
+                            <td>{{ item.lines[id][k] ?? '—' }}</td>
+                          }
+                          @for (v of shooting(item.lines[id]); track $index) {
+                            <td>{{ display(v, true) }}</td>
+                          }
+                        </tr>
+                      }
+                    </table>
+                  </div>
+                } @else {
+                  <div class="actions">
+                    @for (id of team; track id) {
+                      <button class="text" (click)="p.visit(id)">{{ p.name(id) }}</button>
+                    }
+                  </div>
+                }
               </div>
-            </details>
-          }
-        </section>
+            }
+            @if (p.can('result')) {
+              <details>
+                <summary>Correct result</summary>
+                <div class="pair">
+                  <label
+                    >Winner<select #winner>
+                      <option value="0">White</option>
+                      <option value="1" [selected]="g.winner === 1">Black</option>
+                    </select></label
+                  >
+                  <label>White<input type="number" #w [value]="g.score?.[0] ?? ''" /></label>
+                  <label>Black<input type="number" #b [value]="g.score?.[1] ?? ''" /></label>
+                  <button (click)="correct(g, winner.value, w.value, b.value)">
+                    Apply correction
+                  </button>
+                </div>
+              </details>
+            }
+          </div>
+        </details>
+      } @empty {
+        <p class="panel">Results will appear here after the first game.</p>
       }
     } @else {
       <p class="panel">No basketball nights recorded for this season.</p>

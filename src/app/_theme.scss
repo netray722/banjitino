@@ -1,20 +1,20 @@
 @font-face {
   font-family: Inter;
-  src: url('../../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+  src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
     format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: 'Barlow Condensed';
-  src: url('../../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2')
+  src: url('../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2')
     format('woff2');
   font-weight: 800;
   font-display: swap;
 }
 @font-face {
   font-family: 'Barlow Condensed';
-  src: url('../../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2')
+  src: url('../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2')
     format('woff2');
   font-weight: 800;
   font-style: italic;
@@ -488,42 +488,4 @@ dialog::backdrop {
 .still * {
   animation: none !important;
   transition: none !important;
-}
-
-.phone-preview {
-  min-height: 100dvh;
-  display: grid;
-  justify-content: center;
-  align-content: center;
-  gap: 18px;
-  background: radial-gradient(ellipse at top, #343236, #101114 80%);
-}
-.phone-preview iframe {
-  display: block;
-  border: 0;
-  width: min(390px, 100vw);
-  height: min(844px, calc(100dvh - 84px));
-  border-radius: 24px;
-  box-shadow:
-    0 0 0 6px #08080a,
-    0 0 0 7px #505056,
-    0 18px 45px #0007;
-}
-.phone-preview a {
-  font:
-    600 14px Inter,
-    sans-serif;
-  color: #ff905e;
-  text-align: center;
-  padding: 6px;
-}
-@media (max-width: 430px) {
-  .phone-preview iframe {
-    height: 100dvh;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  .phone-preview a {
-    display: none;
-  }
 }
