@@ -26,13 +26,17 @@ To change the live message after setup, update the row with `id = 1` in the `cov
 
 ## Pickup Five
 
-Run the site with Node 24.15 or newer in the 24.x line. Keep the owner password outside Git in a local `.dev.vars` file. Use a unique random value for `PICKUP_PASSWORD`. The app has no default login. The owner can grant separate organizer passwords to registered players and revoke their sessions from **Organizer → Organizer access**.
+Run the site with Node 24.15 or newer in the 24.x line. Keep the owner password outside Git in a local `.dev.vars` file. Use a unique random value for `PICKUP_PASSWORD`. The app has no default login. The owner can issue individual passwords, assign one role per player and revoke sessions in **Settings → Roles & permissions**. Existing organizers become Admins when migration 0003 runs.
 
 1. Run `npm ci`, then `npm start`. This builds both pages, applies both local D1 migrations and starts the Pages emulator.
-2. Open `/pickup-five/` at the printed local address. Choose **Organizer**, unlock the device, create a season and open a night.
-3. Register players or check in returning players. **Lock to check-in** limits that session to the shared registration and attendance screen. Unlock again to manage the court.
+2. Open `/pickup-five/` at the printed local address. Sign in under **Settings**, then create a season and open a night under **Seasons & games**.
+3. Register under **Settings → Players**. Choose a free jersey number or let the app assign one. Use **Register only** or **Register & check in** during an open night. Returning players can check in from **Court** on an authorized device. **Lock to check-in** limits that session to the shared registration and attendance screen. Unlock again to manage the court.
 4. With ten players, review lineups under **Court**, start play and tap a player to substitute. A winner is enough to record the game. Scores can follow later.
 5. Use **History → Record stats** to review events or edit totals. **Full play-by-play recorded** treats missing core counts as zeros. For incomplete information leave it off and publish partial stats. Unknown values stay out of averages.
+
+**Settings → Players** is the only profile management screen. Players can choose 0–99, expanding to 100–999 when needed. Legacy IDs from 0–99 become jersey numbers when available. A jersey change leaves each player's game history intact. Before deleting, finish the game, check the player out and have the owner revoke any individual password. Deleting a player with game history archives them and releases the number. Restore them under **Archived players** with an available number. Players without game history are permanently removed.
+
+Admins initially manage all basketball records. Organizers run attendance, games and statistics. The owner can customize these roles and create additional ones. Reassign players before deleting a custom role. Kiosks are limited to registration and attendance, subject to the permissions of the person who locked the device. Public visitors have read-only access. Only the owner manages passwords and roles, restores backups and views **Settings → Activity log**. Role changes apply to the next request with no new login.
 
 The public court checks the server every 3.5 seconds. Only public data is cached for offline viewing. Organizer and kiosk sessions last 12 hours. Sign out after a night. The app uses optimistic revision checks to reject stale writes. It saves a versioned league snapshot in chunks in D1. This is designed for one group and court. As history grows, monitor snapshot size and write costs.
 
@@ -44,4 +48,4 @@ The `PICKUP` binding in `wrangler.jsonc` connects production to the dedicated `p
 
 Apply pending basketball migrations from `pickup-migrations/` with `npx wrangler d1 migrations apply PICKUP --env production --remote`. Keep the original `DB` entry and root migrations intact. Use separate bindings for any remote preview that needs live data.
 
-The owner can restore a validated JSON backup from **Organizer → Export & restore**. Backups contain basketball records, private ratings, drafts and photo references. Store them privately. R2 photo files and organizer access grants are separate from the JSON. Review existing grants when restoring a different roster.
+The owner can restore a validated JSON backup from **Settings → Backup & export**. Backups contain basketball records, private ratings, drafts and photo references. Store them privately. R2 photo files, roles, passwords and activity logs are separate from the JSON. Review existing grants when restoring a different roster.

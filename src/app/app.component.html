@@ -21,7 +21,7 @@
           : p.online()
             ? p.role() === 'public'
               ? 'Connected'
-              : p.role()
+              : p.roleName()
             : 'Offline'
       }}
     </div>
@@ -47,7 +47,11 @@
     @if (unlocking()) {
       <app-organizer />
     }
-    <app-check-in />
+    @if (p.attendance()) {
+      <app-check-in />
+    } @else {
+      <p>Check-in access is disabled.</p>
+    }
   } @else {
     @switch (p.screen() ? 'court' : p.page()) {
       @case ('history') {
@@ -59,7 +63,20 @@
       @case ('leaders') {
         <app-leaders />
       }
-      @case ('organizer') {
+      @case ('check-in') {
+        <div class="stack">
+          <div class="row">
+            <h1>Check in</h1>
+            <a href="#court" class="button">Back to court</a>
+          </div>
+          @if (p.attendance()) {
+            <app-check-in />
+          } @else {
+            <a href="#settings">Sign in to check in</a>
+          }
+        </div>
+      }
+      @case ('settings') {
         <app-organizer />
       }
       @default {

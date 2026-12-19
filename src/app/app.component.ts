@@ -27,7 +27,7 @@ export class App {
     ],
     ['leaders', 'M7 3h10v6a5 6 0 1 1-10 0z M7 5H3q0 7 5 7 M17 5h4q0 7-5 7 M12 15v5 M7 21h10'],
     [
-      'organizer',
+      'settings',
       'M4 7h4m4 0h8 M4 17h9m4 0h3 M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
     ],
   ];

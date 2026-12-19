@@ -1,4 +1,4 @@
-@if (p.admin() && selected(); as game) {
+@if (selected(); as game) {
   <app-scorebook [game]="game" [night]="night()!" (close)="edit(0)" />
 } @else {
   <div class="stack">
@@ -30,7 +30,7 @@
         <p>{{ n.date }} · {{ n.attendance.length }} players</p>
         <app-statistics [rows]="rows()" />
       </section>
-      @if (n.closed && p.admin()) {
+      @if (n.closed && p.can('result')) {
         <details>
           <summary>＋ Add a past game</summary>
           <form #past (submit)="$event.preventDefault(); add(n, past)" class="stack">
@@ -41,7 +41,7 @@
                   @for (i of [1, 2, 3, 4, 5]; track i) {
                     <select required [attr.aria-label]="side + ' ' + i" [name]="side">
                       <option value="">Player {{ i }}</option>
-                      @for (v of p.league().players; track v.id) {
+                      @for (v of p.activePlayers(); track v.id) {
                         <option [value]="v.id">{{ p.label(v.id) }}</option>
                       }
                     </select>
@@ -79,8 +79,12 @@
               </div>
               <h2>{{ sides[g.winner] }} won {{ g.score?.join(' – ') }}</h2>
             </div>
-            @if (p.admin()) {
-              <button class="primary" (click)="edit(g.id)">Record stats</button>
+            @if (p.canRecord(g)) {
+              <button class="primary" (click)="edit(g.id)">
+                {{ g.published || g.draft ? 'Edit stats' : 'Record stats' }}
+              </button>
+            } @else if (g.draft && p.can('publishStats')) {
+              <button class="primary" (click)="edit(g.id)">Review draft</button>
             }
           </div>
           @for (team of item.all; track $index; let i = $index) {
@@ -123,7 +127,7 @@
               }
             </div>
           }
-          @if (p.admin()) {
+          @if (p.can('result')) {
             <details>
               <summary>Correct result</summary>
               <div class="pair">

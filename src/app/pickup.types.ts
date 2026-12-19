@@ -1,8 +1,11 @@
+import type { AccessRole, SettingsAccess } from './organizer/access.types';
 export type Side = 0 | 1;
 export type Teams = [number[], number[]];
 export type Score = [number, number];
 export type Role = 'public' | 'kiosk' | 'admin';
 export interface Player {
+  jersey?: number;
+  archived?: boolean;
   id: number;
   name: string;
   nickname?: string;
@@ -130,6 +133,10 @@ export interface League {
 }
 export interface Snapshot {
   owner?: boolean;
+  canLock?: boolean;
+  access?: AccessRole;
+  settings?: SettingsAccess;
+  subject?: number;
   league: League;
   role: Role;
   revision: number;

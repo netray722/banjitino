@@ -1,8 +1,9 @@
+import type { Activity, Permission } from './organizer/access.types';
 import { Service, computed, signal, inject, DestroyRef } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, timer } from 'rxjs';
-import type { Command, Snapshot, Score } from './pickup.types';
+import type { Game, League, Command, Snapshot, Score } from './pickup.types';
 import { EMPTY } from './pickup.constants';
 import { board } from './leaders/standings';
 @Service()
@@ -15,12 +16,21 @@ export class Pickup {
   readonly busy = signal(false);
   readonly message = signal('');
   readonly error = signal('');
-  readonly page = signal(location.hash.slice(1) || 'court');
+  readonly route = signal(location.hash.slice(1) || 'court');
+  readonly page = computed(() =>
+    this.route() === 'organizer' ? 'settings' : this.route().split('/')[0],
+  );
+  readonly section = computed(() => this.route().split('/')[1]);
   readonly screen = signal(false);
   readonly league = computed(() => this.state().league);
   readonly role = computed(() => this.state().role);
   readonly admin = computed(() => this.role() === 'admin' && this.online());
   readonly owner = computed(() => this.admin() && !!this.state().owner);
+  readonly roleName = computed(() => this.state().access?.name ?? 'Public');
+  readonly settings = computed(() => this.state().settings);
+  readonly canLock = computed(() => this.admin() && !!this.state().canLock);
+  readonly activePlayers = computed(() => this.league().players.filter((p) => !p.archived));
+  readonly attendance = computed(() => this.can('checkIn', 'checkout', 'register'));
   readonly season = computed(() => this.league().seasons.at(-1));
   readonly night = computed(() => this.league().nights.find((n) => !n.closed));
   readonly directory = computed(() => new Map(this.league().players.map((p) => [p.id, p])));
@@ -33,7 +43,7 @@ export class Pickup {
   private refreshing = false;
   constructor() {
     const change = () => {
-      this.page.set(location.hash.slice(1) || 'court');
+      this.route.set(location.hash.slice(1) || 'court');
       this.editing.set(0);
       window.scrollTo(0, 0);
     };
@@ -43,6 +53,12 @@ export class Pickup {
       .pipe(takeUntilDestroyed())
       .subscribe(() => void this.refresh());
   }
+  can(...actions: Permission[]) {
+    return this.online() && actions.some((a) => this.state().access?.permissions.includes(a));
+  }
+  canRecord(game: Game) {
+    return this.can(game.published || game.draft ? 'editStats' : 'recordStats');
+  }
   player(id: number) {
     return this.directory().get(id);
   }
@@ -51,7 +67,8 @@ export class Pickup {
     return p?.nickname || p?.name || 'Open spot';
   }
   label(id: number) {
-    return '#' + String(id).padStart(3, '0') + ' ' + this.name(id);
+    const p = this.player(id);
+    return (p?.archived ? 'Archived · ' : '#' + (p?.jersey ?? id) + ' ') + this.name(id);
   }
   visit(id: number) {
     this.focusPlayer.set(id);
@@ -81,7 +98,7 @@ export class Pickup {
     try {
       const reply = await firstValueFrom(
         this.http.get<Snapshot | null>(this.api, {
-          params: { role: s.role, since: force ? -1 : s.revision },
+          params: { role: s.role, subject: s.subject ?? '', since: force ? -1 : s.revision },
           timeout: 9000,
         }),
       );
@@ -106,7 +123,7 @@ export class Pickup {
       this.refreshing = false;
     }
   }
-  async send(data: Command, msg = '') {
+  async send(data: Command, msg = '', onKey?: (key: string) => void) {
     if (this.busy() || !this.online()) return false;
     this.busy.set(true);
     this.error.set('');
@@ -114,14 +131,17 @@ export class Pickup {
     ++this.request;
     try {
       const reply = await firstValueFrom(
-        this.http.post<Snapshot>(
+        this.http.post<Snapshot & { key?: string }>(
           this.api,
           { ...data, revision: this.state().revision },
           { timeout: 20000 },
         ),
       );
-      if (reply.league) this.accept(reply);
-      else {
+      if (reply.league) {
+        const { key, ...snapshot } = reply;
+        this.accept(snapshot);
+        if (key) onKey?.(key);
+      } else {
         this.state.set({ league: EMPTY, revision: -1, role: reply.role });
         this.editing.set(0);
         await this.refresh(true);
@@ -145,12 +165,13 @@ export class Pickup {
       this.busy.set(false);
     }
   }
-  async organizers() {
-    return firstValueFrom(this.http.get<number[]>(this.api + '?access'));
+  async activity(before?: number) {
+    return firstValueFrom(
+      this.http.get<Activity[]>(this.api + '?activity&before=' + (before ?? '')),
+    );
   }
-  async access(id: number, grant: boolean) {
-    const payload = { id, revision: this.state().revision, type: grant ? 'grant' : 'revoke' };
-    return (await firstValueFrom(this.http.post<{ key: string }>(this.api, payload))).key;
+  async backup() {
+    return firstValueFrom(this.http.get<League>(this.api + '?backup'));
   }
   async upload(file: File) {
     const image = await createImageBitmap(file);

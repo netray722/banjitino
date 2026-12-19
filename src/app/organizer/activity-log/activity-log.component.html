@@ -1,0 +1,22 @@
+<section class="panel stack">
+  <div class="row">
+    <h2>Activity log</h2>
+    <button [disabled]="loading()" (click)="load()">Refresh</button>
+  </div>
+  <div class="list">
+    @for (entry of entries(); track entry.id) {
+      <article class="item">
+        <div>
+          <strong>{{ entry.actor }}</strong>
+          <p>{{ entry.summary }}</p>
+        </div>
+        <small>{{ entry.time | date: 'medium' }}</small>
+      </article>
+    } @empty {
+      <p>{{ loading() ? 'Loading activity…' : 'No changes recorded yet.' }}</p>
+    }
+  </div>
+  @if (more()) {
+    <button [disabled]="loading()" (click)="load(true)">Show older changes</button>
+  }
+</section>

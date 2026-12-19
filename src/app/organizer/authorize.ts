@@ -1,0 +1,52 @@
+import type { League } from '../pickup.types';
+import type { action } from '../league-schema';
+import type { Permission } from './access.types';
+import { requireRule } from '../scorebook/box-score';
+
+export function authorize(
+  league: League,
+  command: ReturnType<typeof action.parse>,
+  permissions: Permission[],
+) {
+  const need = (key: Permission) =>
+    requireRule(permissions.includes(key), 'This action is not permitted for your role.');
+  switch (command.type) {
+    case 'register':
+      need('register');
+      if (command.checkIn) need('checkIn');
+      return;
+    case 'night':
+      need(command.historical ? 'result' : 'openNight');
+      return;
+    case 'swap':
+    case 'start':
+    case 'cancel':
+    case 'sub':
+    case 'rebalance':
+      need('teams');
+      return;
+    case 'backfill':
+    case 'undo':
+      need('result');
+      return;
+    case 'season':
+    case 'closeSeason':
+    case 'archive':
+      need('seasons');
+      return;
+    case 'sheet': {
+      const g = league.nights.flatMap((n) => n.games).find((g) => g.id === command.id);
+      if (command.publish) need('publishStats');
+      if (command.publish && g?.draft && JSON.stringify(g.draft) === JSON.stringify(command.sheet))
+        return;
+      need(g?.draft || g?.published ? 'editStats' : 'recordStats');
+      return;
+    }
+    // Only the owner can submit a restore through the API.
+    case 'restore':
+      need('export');
+      return;
+    default:
+      need(command.type);
+  }
+}

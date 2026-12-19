@@ -2,3 +2,24 @@
   display: block;
   min-width: 0;
 }
+.item {
+  flex-wrap: wrap;
+}
+.actions {
+  gap: 8px;
+}
+.item .actions {
+  margin-left: auto;
+}
+app-player-editor {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .item app-profile-badge {
+    flex: 1 1 125px;
+  }
+  .item .actions {
+    gap: 6px;
+  }
+}

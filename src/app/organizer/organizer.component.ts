@@ -1,3 +1,5 @@
+import { RoleSettings } from './role-settings/role-settings.component';
+import { ActivityLog } from './activity-log/activity-log.component';
 import { Component, inject, computed, signal } from '@angular/core';
 import { Pickup, download } from '../pickup.service';
 import { form, FormField } from '@angular/forms/signals';
@@ -6,40 +8,35 @@ import { KEYS, LABELS, SIDES } from '../pickup.constants';
 import { board } from '../leaders/standings';
 @Component({
   selector: 'app-organizer',
-  imports: [CheckIn, FormField],
+  imports: [CheckIn, FormField, RoleSettings, ActivityLog],
   templateUrl: './organizer.component.html',
   styleUrl: './organizer.component.scss',
 })
 export class Organizer {
   protected readonly p = inject(Pickup);
 
-  protected readonly authorized = signal<number[]>([]);
-  protected readonly key = signal('');
-  protected async refreshAccess() {
-    if (!this.p.owner()) return;
-    try {
-      this.authorized.set(await this.p.organizers());
-    } catch {
-      this.p.error.set('Unable to load organizer permissions.');
-    }
-  }
-  protected async permission(id: number, grant: boolean) {
-    if (
-      !confirm(
-        (grant ? 'Issue a new organizer password for ' : 'Revoke organizer access for ') +
-          this.p.label(id) +
-          '?',
-      )
-    )
-      return;
-    this.key.set('');
-    try {
-      this.key.set(await this.p.access(id, grant));
-      await this.refreshAccess();
-    } catch {
-      this.p.error.set('Could not change access. Refresh and retry.');
-    }
-  }
+  protected readonly sections = computed(() =>
+    [
+      {
+        key: 'players',
+        title: 'Players',
+        show:
+          this.p.attendance() || this.p.can('profile', 'deletePlayer', 'merge', 'restorePlayer'),
+      },
+      {
+        key: 'games',
+        title: 'Seasons & games',
+        show: this.p.can('seasons', 'openNight', 'closeNight', 'result'),
+      },
+      { key: 'roles', title: 'Roles & permissions', show: this.p.owner() },
+      { key: 'league', title: 'League preferences', show: this.p.can('minimums') },
+      { key: 'backup', title: 'Backup & export', show: this.p.can('export') },
+      { key: 'activity', title: 'Activity log', show: this.p.owner() },
+    ].filter((item) => item.show),
+  );
+  protected readonly tab = computed(
+    () => this.sections().find((s) => s.key === this.p.section())?.key ?? this.sections()[0]?.key,
+  );
   private readonly loginData = signal({ password: '' });
   protected readonly auth = form(this.loginData);
   protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
@@ -56,7 +53,8 @@ export class Organizer {
   protected async login() {
     const password = this.loginData().password;
     this.loginData.set({ password: '' });
-    await this.p.send({ type: 'login', password });
+    if ((await this.p.send({ type: 'login', password })) && this.p.role() === 'admin')
+      location.hash = 'settings';
   }
   protected async create(form: HTMLFormElement, historical: boolean) {
     const f = new FormData(form);
@@ -90,8 +88,12 @@ export class Organizer {
     if (confirm('Merge these players permanently?'))
       void this.p.send({ type: 'merge', id, duplicate }, 'Merged');
   }
-  protected backup() {
-    download('pickup-five-' + this.today + '.json', JSON.stringify(this.p.league()));
+  protected async backup() {
+    try {
+      download('pickup-five-' + this.today + '.json', JSON.stringify(await this.p.backup()));
+    } catch {
+      this.p.error.set('Could not export backup. Refresh and retry.');
+    }
   }
   protected async restore(file?: File) {
     if (

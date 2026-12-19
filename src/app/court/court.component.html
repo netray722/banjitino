@@ -9,6 +9,9 @@
         <span class="tag live">{{
           paused() ? 'Paused' : night.active ? '● Live' : night.proposal ? 'Up next' : 'Check-in'
         }}</span>
+        @if (!p.screen() && p.can('checkIn', 'checkout')) {
+          <a class="button primary" href="#check-in">Check in</a>
+        }
         <button (click)="screen()">{{ p.screen() ? 'Exit display' : '⛶ Display' }}</button>
       </div>
     </div>
@@ -50,9 +53,9 @@
               </div>
             }
           </div>
-          @if (p.admin() && !p.screen()) {
+          @if (!p.screen()) {
             @if (night.active) {
-              @if (action() && teams().flat().includes(action())) {
+              @if (p.can('teams') && action() && teams().flat().includes(action())) {
                 <div class="panel stack">
                   <div class="row">
                     <h3>{{ p.name(action()) }}</h3>
@@ -76,7 +79,7 @@
                     <button class="primary" (click)="replace(action(), 'sub', a.value, b.value)">
                       {{ action() > 0 ? 'Sub out' : 'Refill' }}
                     </button>
-                    @if (action() > 0) {
+                    @if (action() > 0 && p.can('checkout')) {
                       <button (click)="replace(action(), 'checkout', a.value, b.value)">
                         Check out
                       </button>
@@ -84,32 +87,46 @@
                   </div>
                 </div>
               }
-              <div class="panel stack">
-                <div class="row">
-                  <h3>Record result</h3>
-                  <button class="text danger" (click)="confirm('cancel')">Cancel game</button>
+              @if (p.can('teams', 'finish')) {
+                <div class="panel stack">
+                  <div class="row">
+                    <h3>{{ p.can('finish') ? 'Record result' : 'Game controls' }}</h3>
+                    @if (p.can('teams')) {
+                      <button class="text danger" (click)="confirm('cancel')">Cancel game</button>
+                    }
+                  </div>
+                  @if (p.can('teams')) {
+                    <p>
+                      {{
+                        paused()
+                          ? 'Game paused. Tap the open spot to refill, or record a result.'
+                          : 'Tap a player to substitute. Final score is optional.'
+                      }}
+                    </p>
+                  }
+                  @if (p.can('finish')) {
+                    <div class="actions">
+                      <input
+                        #w
+                        type="number"
+                        min="0"
+                        placeholder="White"
+                        aria-label="White score"
+                      /><input
+                        #b
+                        type="number"
+                        min="0"
+                        placeholder="Black"
+                        aria-label="Black score"
+                      />
+                    </div>
+                    <div class="actions">
+                      <button class="white" (click)="result(0, w.value, b.value)">White wins</button
+                      ><button (click)="result(1, w.value, b.value)">Black wins</button>
+                    </div>
+                  }
                 </div>
-                <p>
-                  {{
-                    paused()
-                      ? 'Game paused. Tap the open spot to refill, or record a result.'
-                      : 'Tap a player to substitute. Final score is optional.'
-                  }}
-                </p>
-                <div class="actions">
-                  <input
-                    #w
-                    type="number"
-                    min="0"
-                    placeholder="White"
-                    aria-label="White score"
-                  /><input #b type="number" min="0" placeholder="Black" aria-label="Black score" />
-                </div>
-                <div class="actions">
-                  <button class="white" (click)="result(0, w.value, b.value)">White wins</button
-                  ><button (click)="result(1, w.value, b.value)">Black wins</button>
-                </div>
-              </div>
+              }
             } @else if (review(); as r) {
               <div class="panel stack">
                 <div class="row">
@@ -151,12 +168,9 @@
             <p>Check in at the organizer’s device to join the queue.</p>
           </div>
         }
-        @if (p.admin() && !p.screen()) {
+        @if (p.can('result') && !p.screen() && night.undo) {
           <div class="row">
-            <a class="button" href="#organizer">Manage check-in</a>
-            @if (night.undo) {
-              <button class="text" (click)="confirm('undo')">Undo result</button>
-            }
+            <button class="text" (click)="confirm('undo')">Undo result</button>
           </div>
         }
       </div>
@@ -218,16 +232,24 @@
           When a night opens, check in courtside. Follow the lineups and your place in the queue
           right here.
         </p>
-        <a class="button primary" href="#organizer"
-          >{{ p.admin() ? 'Open a night' : 'Organizer sign-in' }} ↗</a
-        >
+        <div class="actions">
+          @if (!p.admin()) {
+            <a class="button primary" href="#settings">Sign in ↗</a>
+          }
+          @if (p.can('checkIn')) {
+            <button disabled>Check in</button>
+          }
+          @if (p.can('openNight')) {
+            <a class="button primary" href="#settings/games">Open night ↗</a>
+          }
+        </div>
       </div>
     </section>
     <h2>Tonight’s rotation</h2>
     <div class="guides">
       @for (
         item of [
-          ['Check in', 'Tap your name on the organizer’s device. First games get priority.'],
+          ['Check in', 'Choose Check in on the organizer’s device. First games get priority.'],
           ['Get ready', 'Watch for your name in the next five. Teams update automatically.'],
           [
             'Win & stay',
