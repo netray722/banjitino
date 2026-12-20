@@ -21,6 +21,11 @@
         </select></label
       >
     </div>
+    @if (p.can('manageHistory')) {
+      @for (key of [night()?.id ?? season() ?? 0]; track key) {
+        <app-history-controls [season]="current()" [night]="night()" />
+      }
+    }
     @if (night(); as n) {
       <section class="panel stack">
         <div class="row">
@@ -35,51 +40,46 @@
           <app-statistics [rows]="rows()" />
         </details>
       </section>
-      @if (n.closed && p.can('result')) {
-        <details>
-          <summary>＋ Add a past game</summary>
-          <form #past (submit)="$event.preventDefault(); add(n, past)" class="stack">
-            <div class="cols">
-              @for (side of sides; track side) {
-                <div class="stack">
-                  <h3>{{ side }}</h3>
-                  @for (i of [1, 2, 3, 4, 5]; track i) {
-                    <select required [attr.aria-label]="side + ' ' + i" [name]="side">
-                      <option value="">Player {{ i }}</option>
-                      @for (v of p.activePlayers(); track v.id) {
-                        <option [value]="v.id">{{ p.label(v.id) }}</option>
-                      }
-                    </select>
-                  }
-                  <label>Score<input type="number" min="0" [name]="side + 'Score'" /></label>
-                </div>
-              }
-            </div>
-            <label
-              >Winner<select name="winner">
-                <option value="0">White</option>
-                <option value="1">Black</option>
-              </select></label
-            >
-            <button class="primary">Add game</button>
-          </form>
-        </details>
-      }
       @for (item of games(); track item.g.id) {
         @let g = item.g;
-        <details class="game">
+        <details
+          class="game"
+          (dragover)="dragged() && $event.preventDefault()"
+          (drop)="drop(item.num - 1)"
+        >
           <summary>
-            <small>Game {{ item.num }}</small
+            <small
+              [draggable]="n.closed && p.can('manageHistory')"
+              [attr.title]="
+                n.closed && p.can('manageHistory')
+                  ? 'Drag to reorder or use the game number in the Game menu'
+                  : null
+              "
+              (dragstart)="dragged.set(g)"
+              (dragend)="dragged.set(undefined)"
+            >
+              @if (n.closed && p.can('manageHistory')) {
+                ⠿
+              }
+              Game {{ item.num }}</small
             ><strong [class.won]="g.winner === 0">White</strong
             ><b>{{ g.score?.join(' – ') ?? 'vs' }}</b
             ><strong [class.won]="g.winner === 1">Black</strong><span aria-hidden="true">⌄</span
-            ><small class="outcome">{{ sides[g.winner] }} won{{ g.draft ? ' · Draft' : '' }}</small>
+            ><small class="outcome">
+              @if (g.name) {
+                {{ g.name }} ·
+              }
+              {{ sides[g.winner] }} won{{ g.draft ? ' · Draft' : '' }}</small
+            >
           </summary>
           <div class="stack">
             <div class="row">
               <div>
                 <div class="eyebrow">
                   Game {{ item.num }} ·
+                  @if (g.name) {
+                    {{ g.name }} ·
+                  }
                   {{
                     g.draft
                       ? 'Draft'
@@ -100,6 +100,9 @@
                 <button class="primary" (click)="edit(g.id)">Review draft</button>
               }
             </div>
+            @if (p.can('manageHistory')) {
+              <app-history-controls [game]="g" [night]="n" [season]="current()" />
+            }
             @for (team of item.all; track $index; let i = $index) {
               <div>
                 <h3>{{ sides[i] }}</h3>
@@ -129,6 +132,14 @@
                           }
                         </tr>
                       }
+                      <tfoot
+                        appTeamTotal
+                        [team]="team"
+                        [lines]="item.lines"
+                        [keys]="keys"
+                        [side]="i"
+                        [score]="g.score"
+                      ></tfoot>
                     </table>
                   </div>
                 } @else {

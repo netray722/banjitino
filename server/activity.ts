@@ -1,5 +1,20 @@
+import { trashId, trashLabel } from '../src/app/history/history-records';
 import type { League, Command } from '../src/app/pickup.types';
 import { SIDES } from '../src/app/pickup.constants';
+
+export function historyTarget(league: League, id: number) {
+  const item = league.trash?.find((t) => trashId(t) === id);
+  if (item) return trashLabel(item);
+  const season = league.seasons.find((s) => s.id === id);
+  if (season) return season.name + ' (' + season.start + ' – ' + (season.end ?? 'ongoing') + ')';
+  const n = league.nights.find((n) => n.id === id || n.games.some((g) => g.id === id));
+  if (!n) return 'ID ' + id;
+  const night =
+    n.name + ' ' + n.date + ' in ' + league.seasons.find((s) => s.id === n.season)?.name;
+  if (n.id === id) return night;
+  const index = n.games.findIndex((g) => g.id === id);
+  return 'Game ' + (index + 1) + ' ' + (n.games[index].name ?? '') + ' on ' + night;
+}
 
 export function describeChange(league: League, a: Command) {
   const night = league.nights.find((n) => !n.closed);
@@ -9,7 +24,20 @@ export function describeChange(league: League, a: Command) {
     SIDES[Number(a['winner'])] +
     ' won' +
     (Array.isArray(a['score']) ? ' ' + a['score'].join('–') : '');
+  const id = Number(a['id']);
   switch (a.type) {
+    case 'pastSeason':
+      return 'Added past season ' + historyTarget(league, league.serial);
+    case 'editSeason':
+    case 'editNight':
+    case 'editGame':
+      return 'Updated ' + a['previous'] + ' → ' + historyTarget(league, id) + ' (ID ' + id + ')';
+    case 'removeHistory':
+      return 'Moved ' + a['previous'] + ' to Trash (ID ' + id + ')';
+    case 'restoreHistory':
+      return 'Restored ' + historyTarget(league, id) + ' (ID ' + id + ')';
+    case 'purgeHistory':
+      return 'Permanently deleted ' + a['previous'] + ' (ID ' + id + ')';
     case 'profile':
       return (
         'Updated ' +
@@ -37,8 +65,28 @@ export function describeChange(league: League, a: Command) {
       return 'Checked out ' + who;
     case 'result':
       return 'Corrected game ' + a['id'] + ' · ' + result();
-    case 'sheet':
-      return (a['publish'] ? 'Published stats' : 'Saved draft') + ' for game ' + a['id'];
+    case 'sheet': {
+      const game = league.nights.flatMap((n) => n.games).find((g) => g.id === id);
+      const sheet = a['publish'] ? game?.published : game?.draft;
+      const roster = sheet?.roster;
+      const teams = roster
+        ? SIDES.map(
+            (name, i) =>
+              name +
+              ' ' +
+              roster.starters[i].join(', ') +
+              ' (subs ' +
+              (roster.subs[i].join(', ') || 'none') +
+              ')',
+          ).join(' · ')
+        : '';
+      return (
+        (a['publish'] ? 'Published stats' : 'Saved draft') +
+        ' for game ' +
+        id +
+        (teams ? ' · Roster IDs · ' + teams : '')
+      );
+    }
     case 'score': {
       const e = night?.active?.tracker?.events.at(-1);
       return (
@@ -59,7 +107,7 @@ export function describeChange(league: League, a: Command) {
     case 'finish':
       return 'Recorded game ' + night?.games.at(-1)?.id + ' · ' + result();
     case 'backfill':
-      return 'Added past game to night ' + a['id'] + ' · ' + result();
+      return 'Added ' + historyTarget(league, league.serial) + ' · ' + result();
     case 'night':
       return 'Added night ' + league.nights.at(-1)?.name;
     case 'season':

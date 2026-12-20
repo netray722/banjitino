@@ -1,0 +1,11 @@
+:host {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.panel {
+  overflow-wrap: anywhere;
+}
+.danger {
+  margin-inline-start: auto;
+}

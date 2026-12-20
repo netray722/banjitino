@@ -42,7 +42,7 @@ describe('Court rotation', () => {
     send('checkIn', { id: winner });
     expect(waiting(n).at(-1)).toMatchObject({ id: winner, played: 1 });
   });
-  it('qualifies complete records and protects a closed season archive', () => {
+  it('qualifies complete records and refreshes a closed season archive after corrections', () => {
     const { l, n, send, play } = setup(10);
     for (let i = 0; i < 5; i++) {
       play(0);
@@ -63,7 +63,7 @@ describe('Court rotation', () => {
     const archived = l.seasons[0].archive!;
     expect(archived.every((r) => r.eligible && Number.isFinite(r.mvp))).toBe(true);
     send('result', { id: n.games[0].id, winner: 1, score: [0, 3] });
-    expect(l.seasons[0].archive).toEqual(archived);
+    expect(l.seasons[0].archive).not.toEqual(archived);
     send('archive', { id: 1 });
     expect(l.seasons[0].archive!.some((r) => r.eligible)).toBe(false);
   });

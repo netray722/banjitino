@@ -4,10 +4,13 @@ import { OnInit } from '@angular/core';
 import { KEYS, CORE, LABELS, SIDES, BLANK } from '../pickup.constants';
 import { ACTIONS, SHORTCUTS, EVENTS } from './scorebook.constants';
 import type { Game, Sheet, Play, Night, Key } from '../pickup.types';
-import { box, lineup, shooting } from './box-score';
+import { TeamTotal } from './team-total/team-total.component';
+import { RosterEditor } from './roster-editor/roster-editor.component';
+import { initialRoster, preview } from './roster';
+import { lineup, shooting } from './box-score';
 @Component({
   selector: 'app-scorebook',
-  imports: [],
+  imports: [RosterEditor, TeamTotal],
   templateUrl: './scorebook.component.html',
   styleUrl: './scorebook.component.scss',
   host: { '(window:keydown)': 'key($event)' },
@@ -20,14 +23,41 @@ export class Scorebook implements OnInit {
   readonly night = input.required<Night>();
   readonly close = output<void>();
   protected readonly sheet = signal<Sheet>(structuredClone(BLANK));
-  protected readonly result = computed(() => box(this.game(), this.sheet(), this.night().free));
+  protected readonly free = computed(() => this.game().free ?? this.night().free);
+  private readonly review = computed(() => preview(this.game(), this.sheet(), this.free()));
+  protected readonly result = computed(() => this.review().result);
+  protected readonly issues = computed(() => this.review().issues);
+  protected readonly incomplete = computed(() =>
+    this.sheet().roster?.starters.some((t) => !t.length),
+  );
+  protected readonly starters = computed(
+    () => this.sheet().roster?.starters ?? this.game().roster?.starters ?? this.game().teams,
+  );
   protected readonly events = computed(() => this.sheet().events);
+  protected readonly timeline = computed(() => {
+    const issues = this.issues();
+    const scores = this.result().timeline;
+    let valid = 0;
+    return this.events()
+      .map((event, index) => ({
+        index,
+        event,
+        warning: issues.has(index),
+        status: issues.get(index) ?? scores[valid++].join('–'),
+      }))
+      .reverse();
+  });
   protected readonly cursor = signal(-1);
   protected readonly index = computed(() =>
     this.cursor() < 0 ? this.events().length : this.cursor(),
   );
   protected readonly active = computed(() =>
-    lineup(this.game().teams, this.events().slice(0, this.index())),
+    lineup(
+      this.starters(),
+      this.events()
+        .slice(0, this.index())
+        .filter((_, i) => !this.issues().has(i)),
+    ),
   );
   protected readonly edit = signal(false);
   protected readonly existing = computed(() =>
@@ -58,8 +88,9 @@ export class Scorebook implements OnInit {
   protected readonly titles = EVENTS;
   protected readonly shortcuts = Object.entries(SHORTCUTS);
   protected readonly keys = computed(() =>
-    KEYS.filter((k) => k !== 'pm' && (this.night().free || !['ftm', 'fta'].includes(k))),
+    KEYS.filter((k) => k !== 'pm' && (this.free() || !['ftm', 'fta'].includes(k))),
   );
+  protected readonly reportKeys = computed<Key[]>(() => [...this.keys(), 'pm']);
   protected readonly changed = signal(false);
   private readonly undoStack: Sheet[] = [];
   private baseline = '';
@@ -70,7 +101,11 @@ export class Scorebook implements OnInit {
   private load() {
     const g = this.game();
     this.baseline = JSON.stringify(g);
-    this.sheet.set(structuredClone(g.draft ?? g.published ?? { ...BLANK, events: g.changes }));
+    const sheet = structuredClone(
+      g.draft ?? g.published ?? { ...BLANK, events: g.roster ? [] : g.changes },
+    );
+    if (this.p.canRecord(g)) sheet.roster = initialRoster(g, sheet);
+    this.sheet.set(sheet);
   }
   protected back() {
     if (!this.changed() || confirm('Leave without saving these edits?')) this.close.emit();
@@ -125,7 +160,10 @@ export class Scorebook implements OnInit {
       return;
     }
     if (this.mode() !== 'Play-by-play') return;
-    if (/^\d$/.test(k)) this.player.set(this.active().flat()[(Number(k) + 9) % 10]);
+    if (/^\d$/.test(k)) {
+      const player = this.active().flat()[(Number(k) + 9) % 10];
+      if (player) this.player.set(player);
+    }
     if (SHORTCUTS[k]) this.choose(SHORTCUTS[k]);
   }
   protected gridKey(e: KeyboardEvent) {
@@ -144,13 +182,19 @@ export class Scorebook implements OnInit {
       next.select();
     }
   }
-  private update(next: Sheet) {
+  protected editRoster(next: Sheet) {
+    this.update(next, true);
+    this.jump();
+    this.single.set(0);
+  }
+  private update(next: Sheet, rosterEdit = false) {
     if (next.events !== this.sheet().events) next.acknowledged = false;
-    try {
-      box(this.game(), next, this.night().free);
-    } catch (e) {
-      this.p.error.set((e as Error).message);
-      return false;
+    if (!rosterEdit && next.events !== this.sheet().events) {
+      const issues = preview(this.game(), next, this.free()).issues;
+      if (issues.size > this.issues().size) {
+        this.p.error.set(issues.values().next().value ?? 'Review the lineup.');
+        return false;
+      }
     }
     this.undoStack.push(this.sheet());
     this.sheet.set(next);
@@ -241,6 +285,14 @@ export class Scorebook implements OnInit {
     }
     const next = structuredClone(this.sheet());
     const i = this.index();
+    if (
+      e.kind === 'sub' &&
+      e.other &&
+      next.roster &&
+      ![...next.roster.starters.flat(), ...next.roster.subs.flat()].includes(e.other)
+    ) {
+      next.roster.subs[this.side()].push(e.other);
+    }
     next.events.splice(i, this.edit() ? 1 : 0, e);
     if (this.update(next)) {
       this.jump(i + 1 < next.events.length ? i + 1 : -1);
@@ -307,6 +359,12 @@ export class Scorebook implements OnInit {
     this.update({ ...this.sheet(), [key]: value });
   }
   protected async save(publish: boolean, complete = false) {
+    if (this.incomplete() || this.issues().size) {
+      this.p.error.set(
+        'Choose a starter for each team and resolve highlighted plays before saving.',
+      );
+      return;
+    }
     if (this.stale()) {
       this.p.error.set('This game changed on another device. Reopen it to review.');
       return;

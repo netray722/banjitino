@@ -23,7 +23,7 @@ export function authorize(
       if (command.checkIn) need('checkIn');
       return;
     case 'night':
-      need(command.historical ? 'result' : 'openNight');
+      need(command.historical ? 'manageHistory' : 'openNight');
       return;
     case 'swap':
     case 'start':
@@ -33,6 +33,15 @@ export function authorize(
       need('teams');
       return;
     case 'backfill':
+    case 'pastSeason':
+    case 'editSeason':
+    case 'editNight':
+    case 'editGame':
+    case 'removeHistory':
+    case 'restoreHistory':
+    case 'purgeHistory':
+      need('manageHistory');
+      return;
     case 'undo':
       need('result');
       return;

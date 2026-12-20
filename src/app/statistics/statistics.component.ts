@@ -1,22 +1,48 @@
-import { Component, inject, computed, signal, input } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Pickup, display } from '../pickup.service';
-import { KEYS, LABELS } from '../pickup.constants';
 import type { BoardRow } from '../pickup.types';
+import { STATISTICS_MODES } from './statistics.constants';
+import { nextSort, sortStatistics, statColumns } from './statistics-sort';
+import type { StatColumn, StatisticsMode, StatSort } from './statistics.types';
+
 @Component({
   selector: 'app-statistics',
-  imports: [],
   templateUrl: './statistics.component.html',
   styleUrl: './statistics.component.scss',
 })
 export class Statistics {
   protected readonly p = inject(Pickup);
-  protected readonly display = display;
-
   readonly rows = input<BoardRow[]>([]);
-  protected readonly keys = KEYS;
-  protected readonly labels = LABELS;
-  protected readonly mode = signal('Per game');
-  protected readonly advanced = computed(() =>
-    Object.keys(this.rows()[0]?.advanced ?? {}).filter((k) => !k.endsWith('attempts')),
+  readonly summary = input(false);
+
+  protected readonly modes = STATISTICS_MODES;
+  protected readonly mode = signal<StatisticsMode>('Per game');
+  protected readonly columns = computed(() => {
+    const advanced =
+      this.mode() === 'Advanced'
+        ? Object.keys(this.rows()[0]?.advanced ?? {}).filter((k) => !k.endsWith('attempts'))
+        : [];
+    return statColumns(this.mode(), advanced);
+  });
+  protected readonly sort = linkedSignal<StatColumn[], StatSort | undefined>({
+    source: this.columns,
+    computation: (columns, previous) => {
+      const current = previous?.value;
+      return columns.some((c) => c.label === current?.label) ? current : undefined;
+    },
+  });
+  protected readonly sortedRows = computed(() =>
+    sortStatistics(this.rows(), this.columns(), this.sort(), (id) => this.p.name(id)),
   );
+
+  protected sortBy(column: StatColumn) {
+    this.sort.update((current) => nextSort(current, column));
+  }
+
+  protected cell(row: BoardRow, column: StatColumn) {
+    if (column.label === 'W–L') return row.wins + '–' + (row.gp - row.wins);
+    if (column.stat && this.mode() === 'Coverage')
+      return (row.coverage[column.stat] ?? 0) + '/' + row.gp;
+    return display(column.value?.(row), column.label.endsWith('%'));
+  }
 }

@@ -1,0 +1,95 @@
+<div class="stack">
+  @for (sideName of sides; track sideName; let i = $index) {
+    <section>
+      <div class="row">
+        <h3>{{ sideName }}</h3>
+        <small
+          >{{ roster().starters[i].length }}
+          {{ roster().starters[i].length === 1 ? 'starter' : 'starters' }} ·
+          {{ roster().subs[i].length }} {{ roster().subs[i].length === 1 ? 'sub' : 'subs' }}</small
+        >
+      </div>
+      @for (groupName of groups; track groupName) {
+        @for (id of roster()[groupName][i]; track id) {
+          <div class="member">
+            <strong>{{ p.label(id) }}</strong>
+            <div class="actions">
+              <button
+                type="button"
+                class="text"
+                [attr.aria-label]="
+                  (groupName === 'starters' ? 'Move to substitutes · ' : 'Make starter · ') +
+                  p.label(id)
+                "
+                (click)="change(id, id, i, groupName === 'starters' ? 'subs' : 'starters')"
+              >
+                {{ groupName === 'starters' ? 'Starter' : 'Sub' }} ⇄
+              </button>
+              <button type="button" class="text" (click)="change(id, id, 1 - i, groupName)">
+                Move to {{ sides[1 - i] }}
+              </button>
+              <button type="button" class="text" (click)="pick(i, groupName, id); query.focus()">
+                Replace
+              </button>
+              <button type="button" class="text danger" (click)="change(id, 0, i, groupName)">
+                Remove
+              </button>
+            </div>
+          </div>
+        }
+      }
+      <div class="actions">
+        <button
+          type="button"
+          [class.selected]="!replacing() && side() === i && group() === 'starters'"
+          (click)="pick(i, 'starters'); query.focus()"
+        >
+          ＋ {{ sideName }} starter
+        </button>
+        <button
+          type="button"
+          [class.selected]="!replacing() && side() === i && group() === 'subs'"
+          (click)="pick(i, 'subs'); query.focus()"
+        >
+          ＋ {{ sideName }} sub
+        </button>
+      </div>
+    </section>
+  }
+  <div class="stack picker">
+    <div class="row">
+      <strong>{{
+        replacing()
+          ? 'Replace ' + p.name(replacing())
+          : 'Add ' + sides[side()] + ' ' + (group() === 'subs' ? 'sub' : 'starter')
+      }}</strong>
+      @if (replacing()) {
+        <button type="button" class="text" (click)="pick(side(), group())">
+          Cancel replacement
+        </button>
+      }
+    </div>
+    <input
+      #query
+      type="search"
+      aria-label="Search all players"
+      placeholder="Search by name or number"
+      maxlength="60"
+      [value]="search()"
+      (input)="search.set(query.value)"
+      (keydown.enter)="$event.preventDefault()"
+    />
+    <div class="actions results">
+      @for (v of options(); track v.id) {
+        <button type="button" (click)="select(v.id)">{{ p.label(v.id) }}</button>
+      } @empty {
+        <small>No matching players available.</small>
+      }
+    </div>
+    @if (p.can('register') && search().trim()) {
+      <button type="button" [disabled]="p.busy()" (click)="create()">
+        ＋ Create player “{{ search().trim() }}”
+      </button>
+    }
+  </div>
+</div>

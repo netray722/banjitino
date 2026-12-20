@@ -7,6 +7,7 @@ import { Pickup, download } from '../pickup.service';
 import { form, FormField } from '@angular/forms/signals';
 import { CheckIn } from '../check-in/check-in.component';
 import { KEYS, LABELS, SIDES } from '../pickup.constants';
+import { box } from '../scorebook/box-score';
 import { board } from '../leaders/standings';
 @Component({
   selector: 'app-organizer',
@@ -29,7 +30,7 @@ export class Organizer {
       {
         key: 'games',
         title: 'Seasons & games',
-        show: this.p.can('seasons', 'openNight', 'closeNight', 'result'),
+        show: this.p.can('seasons', 'openNight', 'closeNight', 'manageHistory'),
       },
       { key: 'roles', title: 'Roles & permissions', show: this.p.owner() },
       { key: 'league', title: 'League preferences', show: this.p.can('minimums') },
@@ -120,8 +121,10 @@ export class Organizer {
               n.games.map((g, i) => [
                 l.seasons.find((s) => s.id === n.season)?.name,
                 n.date,
-                i + 1,
-                ...g.teams.map((t) => t.map((id) => this.p.label(id)).join(' / ')),
+                g.name ? i + 1 + ' · ' + g.name : i + 1,
+                ...box(g, g.published, n.free).all.map((t) =>
+                  t.map((id) => this.p.label(id)).join(' / '),
+                ),
                 SIDES[g.winner],
                 g.score?.[0],
                 g.score?.[1],

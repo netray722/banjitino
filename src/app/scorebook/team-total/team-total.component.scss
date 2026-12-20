@@ -1,0 +1,32 @@
+:host tr {
+  border-top: 2px solid var(--accent);
+  background: var(--tint);
+  font-weight: 750;
+}
+:host tr th {
+  color: var(--accent);
+  background: var(--panel);
+  font-size: inherit;
+}
+small,
+span {
+  display: block;
+  font-size: 11px;
+  color: var(--soft);
+  font-weight: 600;
+  text-transform: none;
+}
+.compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+}
+.compact th {
+  width: 100%;
+}
+.compact td {
+  min-width: 60px;
+  padding: 6px;
+  text-align: left;
+}

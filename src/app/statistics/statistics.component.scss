@@ -1,4 +1,62 @@
 :host {
   display: block;
   min-width: 0;
+  --rank-width: 42px;
+}
+.ranked th {
+  padding: 0;
+}
+.ranked .rank {
+  min-width: var(--rank-width);
+  width: var(--rank-width);
+  max-width: var(--rank-width);
+  padding: 0 4px;
+  text-align: center;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.ranked .player-name {
+  position: sticky;
+  left: var(--rank-width);
+  z-index: 1;
+  background: var(--panel);
+  text-align: left;
+  box-shadow: 1px 0 var(--line);
+}
+.ranked td.player-name button {
+  display: block;
+  max-width: clamp(86px, 25vw, 180px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.sort.link {
+  min-width: 44px;
+  width: 100%;
+  justify-content: flex-end;
+  padding: 0 10px;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  outline-offset: -3px;
+}
+.player-name .sort {
+  justify-content: flex-start;
+}
+.sort span {
+  opacity: 0.55;
+  font-size: 14px;
+}
+.sort:hover,
+.sort:focus-visible {
+  color: var(--fg);
+  background: var(--hover);
+}
+th[aria-sort] .sort {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: inset 0 -2px var(--accent);
+}
+th[aria-sort] span {
+  opacity: 1;
 }

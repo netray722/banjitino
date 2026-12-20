@@ -270,7 +270,11 @@
     <div class="results">
       @for (r of past.games.slice(-3).reverse(); track r.id) {
         <button class="card row" (click)="p.showNight(past.id)">
-          <small>Game {{ past.games.length - $index }}</small
+          <small
+            >Game {{ past.games.length - $index }}
+            @if (r.name) {
+              · {{ r.name }}
+            }</small
           ><strong>{{ r.score?.join(' – ') ?? 'Final' }}</strong
           ><span>{{ sides[r.winner] }} won</span>
         </button>

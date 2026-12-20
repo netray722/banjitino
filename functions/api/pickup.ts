@@ -1,4 +1,4 @@
-import { describeChange } from '../../server/activity';
+import { describeChange, historyTarget } from '../../server/activity';
 import { assignLegacyNumbers } from '../../src/app/jersey-numbers';
 import { DEFAULT_ROLES } from '../../src/app/organizer/access.constants';
 import type { AccessRole, Assignment } from '../../src/app/organizer/access.types';
@@ -97,6 +97,11 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
   const roles: AccessRole[] = session.roles
     ? JSON.parse(session.roles)
     : structuredClone(DEFAULT_ROLES);
+  // Roles saved before history management lack this permission even on the immutable owner.
+  if (!roles.find((r) => r.id === 'owner')?.permissions.includes('manageHistory')) {
+    for (const r of roles)
+      if (r.id === 'owner' || r.id === 'admin') r.permissions.push('manageHistory');
+  }
   let organizer = session.organizer;
   const assigned = roles.find((r) => r.id === (organizer === 0 ? 'owner' : session.assigned));
   let role: Role = assigned && session.role ? session.role : 'public';
@@ -229,7 +234,7 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
     response({ error: 'Another device made a change. Review the updated court and retry.' }, 409);
   if (data.revision !== revision || session.revision !== revision) return stale();
   const managing = ['grant', 'assign', 'revoke', 'saveRole', 'deleteRole'].includes(data.type);
-  if ((managing || data.type === 'restore') && !owner)
+  if ((managing || data.type === 'restore' || data.type === 'purgeHistory') && !owner)
     return response({ error: 'Owner access required.' }, 403);
   const key = crypto.randomUUID();
   const actor =
@@ -257,7 +262,17 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
     if (removed && (await assignments()).some((a) => a.player === removed))
       return response({ error: 'Ask the owner to revoke this player’s access first.' }, 400);
     const nightId = league.nights.find((n) => !n.closed)?.id;
-    const updated = apply(league, data, role, access.permissions);
+    const previous = [
+      'editSeason',
+      'editNight',
+      'editGame',
+      'removeHistory',
+      'restoreHistory',
+      'purgeHistory',
+    ].includes(data.type)
+      ? historyTarget(league, Number(data.id))
+      : undefined;
+    const updated = apply(league, data, role, access.permissions, owner);
     if (data.type === 'restore') {
       const grants = await assignments();
       if (
@@ -279,7 +294,7 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
     const summary =
       data.type === 'deletePlayer' && target
         ? (target.archived ? 'Archived ' : 'Deleted ') + target.name + ' (ID ' + target.id + ')'
-        : describeChange(updated, { ...data, nightId });
+        : describeChange(updated, { ...data, nightId, previous });
     if (!(await persist(db, updated, revision, key, [], actor, summary))) return stale();
     return response(await snapshot(updated, revision + 1));
   } catch (e) {

@@ -6,6 +6,13 @@ const name = z.string().trim().min(1).max(60);
 const date = z.iso.date();
 const side = z.union([z.literal(0), z.literal(1)]);
 const ids = z.array(id);
+const starters = z
+  .tuple([ids.min(1), ids.min(1)])
+  .refine((t) => new Set(t.flat()).size === t.flat().length);
+const roster = z.object({ starters, subs: z.tuple([ids, ids]) }).refine((r) => {
+  const players = [...r.starters.flat(), ...r.subs.flat()];
+  return new Set(players).size === players.length;
+});
 const teams = z
   .tuple([ids.length(5), ids.length(5)])
   .refine((t) => new Set(t.flat()).size === 10, 'Choose ten distinct players.');
@@ -40,6 +47,7 @@ const play = z.object({
 const changes = z.array(play.refine((p) => p.kind === 'sub'));
 const line = z.partialRecord(z.enum(KEYS.filter((k) => k !== 'pm')), number);
 const sheet = z.object({
+  roster: roster.optional(),
   events: z.array(play),
   totals: z.record(z.string().regex(/^[1-9]\d*$/), line),
   complete: z.boolean(),
@@ -86,9 +94,12 @@ const tracker = z.object({
   undone: z.array(courtEvent).max(1000),
 });
 const game = z.object({
+  name: name.optional(),
+  free: z.boolean().optional(),
+  roster: roster.optional(),
   basket: basket.optional(),
   id,
-  teams,
+  teams: starters,
   changes,
   winner: side,
   score,
@@ -164,17 +175,25 @@ const archived = z.object({
     }),
   ),
 });
+const season = z.object({
+  id,
+  name,
+  start: date,
+  end: date.optional(),
+  archive: z.array(archived).optional(),
+});
 export const backup = z.object({
   players: z.array(player.extend({ id, archived: z.boolean().optional() })),
-  seasons: z.array(
-    z.object({
-      id,
-      name,
-      start: date,
-      end: date.optional(),
-      archive: z.array(archived).optional(),
-    }),
-  ),
+  seasons: z.array(season),
+  trash: z
+    .array(
+      z.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('season'), season, nights: z.array(night) }),
+        z.object({ kind: z.literal('night'), night }),
+        z.object({ kind: z.literal('game'), game, parent: id, index: number }),
+      ]),
+    )
+    .optional(),
   nights: z.array(night),
   serial: number,
   minimums,
@@ -197,7 +216,28 @@ export const action = z.discriminatedUnion('type', [
     season: id,
     historical: z.boolean(),
   }),
-  z.object({ type: z.literal('backfill'), id, teams, winner: side, score }),
+  z.object({
+    type: z.literal('backfill'),
+    id,
+    teams: starters,
+    subs: z.tuple([ids, ids]).optional(),
+    name: name.optional(),
+    winner: side,
+    score,
+  }),
+  z.object({ type: z.literal('pastSeason'), name, start: date, end: date }),
+  z.object({ type: z.literal('editSeason'), id, name, start: date, end: date.optional() }),
+  z.object({ type: z.literal('editNight'), id, name, date, season: id }),
+  z.object({
+    type: z.literal('editGame'),
+    id,
+    name: name.optional(),
+    night: id,
+    index: number.optional(),
+  }),
+  z.object({ type: z.literal('removeHistory'), id }),
+  z.object({ type: z.literal('restoreHistory'), id }),
+  z.object({ type: z.literal('purgeHistory'), id }),
   z.object({ type: z.literal('result'), id, winner: side, score }),
   z.object({ type: z.literal('sheet'), id, sheet, publish: z.boolean() }),
   z.object({ type: z.literal('minimums'), minimums }),

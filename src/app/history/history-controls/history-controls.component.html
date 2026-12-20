@@ -1,0 +1,180 @@
+@let s = season(); @let n = night(); @let g = game(); @let f = form();
+<div class="actions">
+  @if (g) {
+    <button [attr.aria-expanded]="f === 'editGame'" (click)="toggle('editGame')">⋯ Game</button>
+  } @else {
+    <button class="primary" [attr.aria-expanded]="f === 'add'" (click)="toggle('add')">
+      ＋ Add
+    </button>
+    @if (s) {
+      <button [attr.aria-expanded]="f === 'editSeason'" (click)="toggle('editSeason')">
+        ⋯ Season
+      </button>
+    }
+    @if (n) {
+      <button [attr.aria-expanded]="f === 'editNight'" (click)="toggle('editNight')">
+        ⋯ Night
+      </button>
+    }
+    @if (trash().length) {
+      <button class="text" (click)="toggle('trash')">Trash ({{ trash().length }})</button>
+    }
+  }
+</div>
+@if (f === 'add') {
+  <div class="actions panel">
+    <button (click)="toggle('season')">Add past season</button>
+    @if (s) {
+      <button (click)="toggle('night')">Add past night</button>
+    }
+    @if (n?.closed) {
+      <button (click)="toggle('game')">Add past game</button>
+    } @else if (n) {
+      <small>Close this night before adding past games.</small>
+    }
+  </div>
+} @else if (f === 'trash') {
+  <section class="panel stack">
+    <h2>Trash</h2>
+    @for (item of trash(); track trashId(item)) {
+      <div class="row">
+        <div>
+          <small class="eyebrow">{{ item.kind }}</small>
+          <div>{{ trashLabel(item) }}</div>
+        </div>
+        <div class="actions">
+          <button (click)="recover(item)">Restore</button>
+          @if (p.owner()) {
+            <button class="text danger" (click)="purge(item)">Delete forever</button>
+          }
+        </div>
+      </div>
+    }
+  </section>
+} @else if (f) {
+  <form #editor class="panel stack" (submit)="$event.preventDefault(); submit(editor)">
+    @switch (f) {
+      @case ('season') {
+        <h2>Add past season</h2>
+      }
+      @case ('night') {
+        <h2>Add night to {{ s?.name }}</h2>
+      }
+      @case ('game') {
+        <h2>Add game to {{ n?.name }}</h2>
+      }
+      @case ('editSeason') {
+        <h2>Edit season</h2>
+      }
+      @case ('editNight') {
+        <h2>Edit night</h2>
+      }
+      @case ('editGame') {
+        <h2>Edit Game {{ position() + 1 }}</h2>
+      }
+    }
+    @if (f === 'season' || f === 'editSeason') {
+      @let editing = f === 'editSeason';
+      <label
+        >Season name<input required maxlength="60" name="name" [value]="editing ? s?.name : ''"
+      /></label>
+      <div class="pair">
+        <label
+          >Start date<input required type="date" name="start" [value]="editing ? s?.start : ''"
+        /></label>
+        @if (!editing || s?.end) {
+          <label
+            >End date<input required type="date" name="end" [value]="editing ? s?.end : ''"
+          /></label>
+        }
+      </div>
+    }
+    @if (f === 'night' || f === 'editNight') {
+      @let editing = f === 'editNight';
+      <label
+        >Night name<input required maxlength="60" name="name" [value]="editing ? n?.name : ''"
+      /></label>
+      <div class="pair">
+        @if (!editing || n?.closed) {
+          <label
+            >Date<input required type="date" name="date" [value]="editing ? n?.date : ''"
+          /></label>
+        }
+        @if (editing && n?.closed) {
+          <label
+            >Season<select name="season">
+              @for (v of seasons(); track v.id) {
+                <option [value]="v.id" [selected]="v.id === s?.id">{{ v.name }}</option>
+              }
+            </select></label
+          >
+        }
+      </div>
+      @if (!editing) {
+        <label><input type="checkbox" name="free" /> Enable free throws</label>
+      }
+    }
+    @if (f === 'game' || f === 'editGame') {
+      <label
+        >Game title (optional)<input
+          maxlength="60"
+          name="name"
+          [value]="g?.name ?? ''"
+          placeholder="Overtime Classic"
+      /></label>
+      @if (g && n?.closed) {
+        <div class="pair">
+          <label
+            >Night<select name="night" (change)="destination.set(+$any($event.target).value)">
+              @for (season of seasons(); track season.id) {
+                <optgroup [label]="season.name">
+                  @for (v of nights(); track v.id) {
+                    @if (v.season === season.id) {
+                      <option [value]="v.id" [selected]="v.id === n?.id">
+                        {{ v.date }} · {{ v.name }}
+                      </option>
+                    }
+                  }
+                </optgroup>
+              }
+            </select></label
+          >
+          <label
+            >Game number<input
+              type="number"
+              name="index"
+              min="1"
+              [max]="n?.games?.length"
+              [value]="position() + 1"
+              [disabled]="destination() !== n?.id"
+          /></label>
+        </div>
+        <small
+          >Moving to another night adds this game at the end and keeps its scoring rules.</small
+        >
+      } @else if (!g) {
+        <app-roster-editor [sheet]="sheet()" (changed)="sheet.set($event)" />
+        <div class="pair">
+          @for (side of sides; track side) {
+            <label>{{ side }} score<input type="number" min="0" [name]="side" /></label>
+          }
+          <label
+            >Winner<select name="winner">
+              <option value="0">White</option>
+              <option value="1">Black</option>
+            </select></label
+          >
+        </div>
+      }
+    }
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="p.busy()">Save</button>
+      <button type="button" (click)="form.set('')">Cancel</button>
+      @if (
+        (f === 'editSeason' && s?.end) || ((f === 'editGame' || f === 'editNight') && n?.closed)
+      ) {
+        <button class="text danger" type="button" (click)="remove()">Move to trash</button>
+      }
+    </div>
+  </form>
+}
