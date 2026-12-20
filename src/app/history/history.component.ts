@@ -1,14 +1,16 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { Pickup, display, readScore } from '../pickup.service';
+import { HistoryControls } from './history-controls/history-controls.component';
+import { TeamTotal } from '../scorebook/team-total/team-total.component';
 import { Scorebook } from '../scorebook/scorebook.component';
 import { Statistics } from '../statistics/statistics.component';
 import { board } from '../leaders/standings';
 import { KEYS, LABELS, SIDES } from '../pickup.constants';
 import { box, shooting } from '../scorebook/box-score';
-import type { Game, Night } from '../pickup.types';
+import type { Game } from '../pickup.types';
 @Component({
   selector: 'app-history',
-  imports: [Scorebook, Statistics],
+  imports: [TeamTotal, Scorebook, Statistics, HistoryControls],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
@@ -16,7 +18,11 @@ export class History {
   protected readonly p = inject(Pickup);
   protected readonly display = display;
 
-  protected readonly season = computed(() => this.p.selectedSeason() || this.p.season()?.id);
+  protected readonly current = computed(
+    () => this.p.league().seasons.find((s) => s.id === this.p.selectedSeason()) ?? this.p.season(),
+  );
+  protected readonly season = computed(() => this.current()?.id);
+  protected readonly dragged = signal<Game | undefined>(undefined);
   protected readonly nights = computed(() =>
     this.p
       .league()
@@ -48,19 +54,15 @@ export class History {
     this.p.selectedSeason.set(id);
     this.p.selectedNight.set(0);
   }
-  protected add(n: Night, node: HTMLFormElement) {
-    const f = new FormData(node);
-    const teams = this.sides.map((side) => f.getAll(side).map(Number));
-    void this.p.send(
-      {
-        type: 'backfill',
-        id: n.id,
-        teams,
-        winner: Number(f.get('winner')),
-        score: readScore(String(f.get('WhiteScore')), String(f.get('BlackScore'))),
-      },
-      'Game added',
-    );
+  protected drop(index: number) {
+    const g = this.dragged(),
+      n = this.night();
+    this.dragged.set(undefined);
+    if (g && n?.closed && n.games.includes(g) && n.games[index] !== g)
+      void this.p.send(
+        { type: 'editGame', id: g.id, name: g.name, night: n.id, index },
+        'Games reordered',
+      );
   }
   protected correct(g: Game, winner: string, a: string, b: string) {
     if (confirm('Update the official result? Published stats return to draft for review.'))

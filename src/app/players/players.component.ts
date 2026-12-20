@@ -54,6 +54,8 @@ export class Players {
   }
   protected gameTitle(id: number, g: number) {
     const n = this.p.league().nights.find((n) => n.id === id)!;
-    return n.date + ' · G' + (n.games.findIndex((v) => v.id === g) + 1);
+    const index = n.games.findIndex((v) => v.id === g);
+    const title = n.games[index]?.name;
+    return n.date + ' · G' + (index + 1) + (title ? ' · ' + title : '');
   }
 }

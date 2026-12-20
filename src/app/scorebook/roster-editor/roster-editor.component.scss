@@ -1,0 +1,27 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.member,
+.picker {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.member .actions {
+  gap: 4px;
+}
+.results {
+  max-height: 210px;
+  overflow: auto;
+}
+section > .actions {
+  margin-top: 10px;
+}

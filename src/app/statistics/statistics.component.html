@@ -1,64 +1,66 @@
 <div class="stack">
   <div class="actions">
-    @for (m of ['Per game', 'Totals', 'Advanced', 'Coverage']; track m) {
-      <button [class.selected]="mode() === m" (click)="mode.set(m)">{{ m }}</button>
+    @for (m of modes; track m) {
+      <button
+        [class.selected]="mode() === m"
+        [attr.aria-pressed]="mode() === m"
+        (click)="mode.set(m)"
+      >
+        {{ m }}
+      </button>
     }
   </div>
   <div class="scroll">
-    <table>
+    <table [class.ranked]="!summary()">
       <thead>
         <tr>
-          <th>Player</th>
-          <th>GP</th>
-          <th>W–L</th>
-          <th>Win%</th>
-          <th>Loss%</th>
-          @if (mode() === 'Advanced') {
-            @for (k of advanced(); track k) {
-              <th>{{ k }}</th>
-            }
-          } @else {
-            @for (k of keys; track k) {
-              <th>{{ labels[k] }}</th>
-            }
-            <th>FG%</th>
-            <th>3P%</th>
-            <th>FT%</th>
+          @if (!summary()) {
+            <th class="rank" scope="col" aria-label="Row rank">#</th>
+          }
+          @for (column of columns(); track column.label) {
+            @let direction = sort()?.label === column.label ? sort()?.direction : null;
+            <th scope="col" [class.player-name]="$first" [attr.aria-sort]="direction">
+              @if (summary()) {
+                {{ column.label }}
+              } @else {
+                <button class="link sort" type="button" (click)="sortBy(column)">
+                  {{ column.label }}
+                  <span aria-hidden="true">{{
+                    direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'
+                  }}</span>
+                </button>
+              }
+            </th>
           }
         </tr>
       </thead>
       <tbody>
-        @for (r of rows(); track r.id) {
+        @for (r of sortedRows(); track r.id) {
           <tr>
-            <td>
-              <button class="text" (click)="p.visit(r.id)">{{ p.name(r.id) }}</button>
-            </td>
-            <td>{{ r.gp }}</td>
-            <td>{{ r.wins }}–{{ r.gp - r.wins }}</td>
-            <td>{{ display(r.wins / r.gp, true) }}</td>
-            <td>{{ display(1 - r.wins / r.gp, true) }}</td>
-            @if (mode() === 'Advanced') {
-              @for (k of advanced(); track k) {
-                <td>{{ display(r.advanced[k], k.endsWith('%')) }}</td>
-              }
-            } @else {
-              @for (k of keys; track k) {
-                <td [title]="(r.coverage[k] || 0) + ' of ' + r.gp + ' games'">
-                  {{
-                    mode() === 'Coverage'
-                      ? (r.coverage[k] || 0) + '/' + r.gp
-                      : display(mode() === 'Totals' ? r.totals[k] : r.averages[k])
-                  }}
+            @if (!summary()) {
+              <td class="rank">{{ $index + 1 }}</td>
+            }
+            @for (column of columns(); track column.label) {
+              @if ($first) {
+                <td class="player-name">
+                  <button class="text" [title]="p.name(r.id)" (click)="p.visit(r.id)">
+                    {{ p.name(r.id) }}
+                  </button>
                 </td>
-              }
-              @for (k of ['FG%', '3P%', 'FT%']; track k) {
-                <td>{{ display(r.advanced[k], true) }}</td>
+              } @else {
+                <td
+                  [title]="
+                    column.stat ? (r.coverage[column.stat] ?? 0) + ' of ' + r.gp + ' games' : ''
+                  "
+                >
+                  {{ cell(r, column) }}
+                </td>
               }
             }
           </tr>
         } @empty {
           <tr>
-            <td>No games yet</td>
+            <td [attr.colspan]="columns().length + (summary() ? 0 : 1)">No games yet</td>
           </tr>
         }
       </tbody>

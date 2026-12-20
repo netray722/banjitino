@@ -66,7 +66,12 @@ export interface Play {
   attempts?: number;
   note?: string;
 }
+export interface Roster {
+  starters: Teams;
+  subs: Teams;
+}
 export interface Sheet {
+  roster?: Roster;
   events: Play[];
   totals: Lines;
   complete: boolean;
@@ -99,6 +104,9 @@ export interface ScoreTracker {
   undone: CourtEvent[];
 }
 export interface Game {
+  name?: string;
+  free?: boolean;
+  roster?: Roster;
   basket?: 1 | 2;
   id: number;
   teams: Teams;
@@ -151,7 +159,12 @@ export interface Season {
   end?: string;
   archive?: BoardRow[];
 }
+export type TrashItem =
+  | { kind: 'season'; season: Season; nights: Night[] }
+  | { kind: 'night'; night: Night }
+  | { kind: 'game'; game: Game; parent: number; index: number };
 export interface League {
+  trash?: TrashItem[];
   players: Player[];
   seasons: Season[];
   nights: Night[];

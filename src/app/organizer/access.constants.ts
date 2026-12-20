@@ -40,6 +40,7 @@ export const PERMISSION_GROUPS = [
     name: 'League',
     actions: [
       ['seasons', 'Manage seasons'],
+      ['manageHistory', 'Manage history'],
       ['minimums', 'Configure awards'],
       ['export', 'Export data'],
     ],

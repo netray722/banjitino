@@ -16,6 +16,19 @@ td input {
 td span {
   display: none;
 }
+.last-play {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  gap: 8px;
+}
+.last-play .actions {
+  margin-top: 0;
+}
+.timeline .row > div:first-child,
+.last-play > div:first-child {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
 .toolbar {
   position: sticky;
   bottom: 8px;

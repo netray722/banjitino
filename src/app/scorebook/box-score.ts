@@ -154,9 +154,24 @@ export function validateLine(line: Line) {
   );
 }
 export function box(game: Game, sheet: Sheet | undefined, free: boolean, check = false) {
-  const events = sheet?.events ?? game.changes;
-  const all = participants(game.teams, events);
-  const active = structuredClone(game.teams);
+  free = game.free ?? free;
+  const roster = sheet?.roster ?? game.roster;
+  const events = sheet?.events ?? (roster ? [] : game.changes);
+  const starters = roster?.starters ?? game.teams;
+  if (sheet?.roster) {
+    const players = [...starters.flat(), ...sheet.roster.subs.flat()];
+    for (const e of events)
+      if (e.kind === 'sub' && e.other)
+        requireRule(players.includes(e.other), 'Choose a substitute on the roster.');
+  }
+  const all = participants(starters, events);
+  roster?.subs.forEach((team, side) => {
+    for (const id of team) {
+      requireRule(!all[1 - side].includes(id), 'Players cannot switch teams during a game.');
+      if (!all[side].includes(id)) all[side].push(id);
+    }
+  });
+  const active = structuredClone(starters);
   const lines: Lines = {};
   const invalid = new Set<number>();
   const running: Score = [0, 0],
@@ -188,7 +203,7 @@ export function box(game: Game, sheet: Sheet | undefined, free: boolean, check =
     } else {
       requireRule(
         active.flat().every((id) => id > 0),
-        'Fill all five spots before recording another play.',
+        'Fill all open spots before recording another play.',
       );
       const prev = lines[e.player]?.pts ?? 0;
       const side = record(lines, active, e, free, game.basket ?? 2);
@@ -247,7 +262,7 @@ export function box(game: Game, sheet: Sheet | undefined, free: boolean, check =
     if (invalid.has(id)) {
       if (
         final &&
-        game.teams.flat().includes(id) &&
+        starters.flat().includes(id) &&
         !events.some((e) => e.kind === 'sub' && e.player === id)
       ) {
         l.pm = (all[0].includes(id) ? 1 : -1) * (final[0] - final[1]);
@@ -269,6 +284,16 @@ export function publish(game: Game, sheet: Sheet, free: boolean) {
       'Acknowledge the score difference before publishing.',
     );
     if (sheet.fullLog && !game.score) game.score = result.score;
+  }
+  if (sheet.roster || game.roster) {
+    const starters = sheet.roster?.starters ?? game.roster!.starters;
+    game.roster = {
+      starters,
+      subs: [
+        result.all[0].filter((id) => !starters[0].includes(id)),
+        result.all[1].filter((id) => !starters[1].includes(id)),
+      ],
+    };
   }
   game.published = sheet;
   delete game.draft;

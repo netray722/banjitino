@@ -67,6 +67,7 @@ export class Court {
     this.p
       .league()
       .nights.filter((n) => n.games.length)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
       .at(-1),
   );
   protected readonly controls = computed(

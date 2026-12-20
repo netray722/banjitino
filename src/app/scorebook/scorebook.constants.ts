@@ -1,3 +1,10 @@
+export const SHOOTING_COLUMNS = [
+  { label: 'FG%', keys: ['fgm', 'fga'] },
+  { label: '3P%', keys: ['tpm', 'tpa'] },
+  { label: 'FT%', keys: ['ftm', 'fta'] },
+  { label: 'eFG%', keys: ['fgm', 'tpm', 'fga'] },
+] as const;
+
 export const ACTIONS = [
   'Made shot',
   'Miss',

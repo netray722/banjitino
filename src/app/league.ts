@@ -1,5 +1,13 @@
 import { liveScore, recordPlay, liveDraft } from './court/live-score';
-import { hasGameHistory } from './players/player-history';
+import {
+  changeHistory,
+  checkDate,
+  deletedGames,
+  deletedNights,
+  refreshArchive,
+  restoreItem,
+} from './history/history-records';
+import { hasGameHistory, gameIncludes } from './players/player-history';
 import { assignLegacyNumbers, jerseyNumber } from './jersey-numbers';
 import type { Permission } from './organizer/access.types';
 import { PERMISSIONS, KIOSK_ACTIONS } from './organizer/access.constants';
@@ -21,6 +29,9 @@ import {
 
 export function publicLeague(source: League, permissions: Permission[] = []) {
   const copy = structuredClone(source);
+  if (!permissions.includes('manageHistory')) delete copy.trash;
+  if (!permissions.some((k) => k === 'recordStats' || k === 'editStats' || k === 'publishStats'))
+    for (const g of (copy.trash ?? []).flatMap(deletedGames)) delete g.draft;
   if (!permissions.includes('profile') && !permissions.includes('teams'))
     for (const p of copy.players) delete p.rating;
   for (const n of copy.nights) {
@@ -31,6 +42,12 @@ export function publicLeague(source: League, permissions: Permission[] = []) {
   return copy;
 }
 function validate(l: League) {
+  if (l.trash?.length) {
+    const expanded = structuredClone(l);
+    while (expanded.trash?.length) restoreItem(expanded, expanded.trash.at(-1)!);
+    validate(expanded);
+    return;
+  }
   const ids = l.players.map((p) => p.id);
   const keys = [
     ...ids,
@@ -48,6 +65,7 @@ function validate(l: League) {
   for (const n of l.nights) {
     const season = l.seasons.find((s) => s.id === n.season);
     requireRule(season && (!season.end || n.closed), 'Invalid season.');
+    checkDate(season, n.date);
     const members = [...n.spots, ...n.departed].map((p) => p.id);
     requireRule(
       members.every((id) => n.attendance.includes(id)) &&
@@ -72,6 +90,12 @@ function validate(l: League) {
         'Invalid proposed lineup.',
       );
     for (const g of n.games) {
+      requireRule(
+        participants(g.teams, g.changes)
+          .flat()
+          .every((id) => ids.includes(id)),
+        'Unknown player in original lineup.',
+      );
       requireRule(!g.score || g.score[g.winner] > g.score[1 - g.winner], 'Invalid game result.');
       for (const sheet of [undefined, g.draft, g.published]) {
         const { all } = box(g, sheet, n.free, sheet !== undefined);
@@ -86,6 +110,14 @@ function validate(l: League) {
 }
 function merge(l: League, id: number, dup: number) {
   requireRule(
+    !l.trash?.some(
+      (t) =>
+        deletedNights(t).some((n) => n.attendance.includes(dup)) ||
+        deletedGames(t).some((g) => gameIncludes(g, dup)),
+    ),
+    'Restore removed history involving this player before merging.',
+  );
+  requireRule(
     id !== dup && [id, dup].every((v) => l.players.some((p) => p.id === v)),
     'Choose two players.',
   );
@@ -95,13 +127,14 @@ function merge(l: League, id: number, dup: number) {
     requireRule(!n.active || !n.attendance.includes(dup), 'Finish this game before merging.');
     requireRule(!n.spots.some((p) => p.id === dup), 'Check the duplicate out before merging.');
     for (const g of n.games) {
-      const players = participants(g.teams, g.changes).flat();
-      for (const s of [g.published, g.draft])
-        if (s) players.push(...participants(g.teams, s.events).flat());
       requireRule(
-        !(players.includes(dup) && players.includes(id)),
+        !(gameIncludes(g, dup) && gameIncludes(g, id)),
         'Both profiles appear in the same game.',
       );
+      for (const roster of [g.roster, g.draft?.roster, g.published?.roster])
+        if (roster)
+          for (const team of [...roster.starters, ...roster.subs])
+            team.forEach((v, i) => (team[i] = map(v)));
       for (const team of g.teams) team.forEach((v, i) => (team[i] = map(v)));
       for (const e of [...g.changes, ...(g.published?.events ?? []), ...(g.draft?.events ?? [])]) {
         e.player = e.player === -dup ? -id : map(e.player);
@@ -146,7 +179,10 @@ function removePlayer(l: League, p: Player) {
     night?.undo?.departed.some((s) => s.id === p.id)
   )
     delete night.undo;
-  if (hasGameHistory(l, p.id)) {
+  if (
+    hasGameHistory(l, p.id) ||
+    l.trash?.some((t) => deletedNights(t).some((n) => n.attendance.includes(p.id)))
+  ) {
     p.archived = true;
     return;
   }
@@ -171,11 +207,13 @@ export function apply(
     : role === 'kiosk'
       ? KIOSK_ACTIONS
       : [],
+  owner = false,
 ) {
   const parsed = action.safeParse(raw);
   requireRule(parsed.success, 'Check the form values, dates and required fields.');
   const a = parsed.data;
   authorize(l, a, permissions);
+  if (a.type === 'purgeHistory') requireRule(owner, 'Owner access required.');
   const night = l.nights.find((n) => !n.closed);
   const player = (id: number) => {
     const p = l.players.find((p) => p.id === id);
@@ -191,6 +229,15 @@ export function apply(
     l.previous[n.season] = seasonBoard(l, n.season).map((r) => r.id);
   }
   switch (a.type) {
+    case 'pastSeason':
+    case 'editSeason':
+    case 'editNight':
+    case 'editGame':
+    case 'removeHistory':
+    case 'restoreHistory':
+    case 'purgeHistory':
+      changeHistory(l, a);
+      return l;
     case 'restore':
       assignLegacyNumbers(a.data.players);
       validate(a.data);
@@ -253,6 +300,8 @@ export function apply(
           !s.end && a.date >= s.start && night?.season !== s.id,
           'Close the active night and check the end date.',
         );
+        for (const n of [...l.nights, ...(l.trash ?? []).flatMap(deletedNights)])
+          if (n.season === s.id) checkDate({ ...s, end: a.date }, n.date);
         s.end = a.date;
       }
       requireRule(s.end, 'Close the season first.');
@@ -262,6 +311,7 @@ export function apply(
     case 'night': {
       const s = season(a.season);
       requireRule(a.historical || (!s.end && !night), 'Only one night can be open.');
+      checkDate(s, a.date);
       l.nights.push({
         id: ++l.serial,
         name: a.name,
@@ -277,6 +327,7 @@ export function apply(
         stay: [],
         color: 0,
       });
+      refreshArchive(l, s.id);
       return l;
     }
     case 'minimums':
@@ -290,17 +341,22 @@ export function apply(
         'Score disagrees with winner.',
       );
       remember(n);
-      for (const id of a.teams.flat()) {
+      const all = [...a.teams.flat(), ...(a.subs?.flat() ?? [])];
+      requireRule(new Set(all).size === all.length, 'Choose distinct players.');
+      for (const id of all) {
         player(id);
         if (!n.attendance.includes(id)) n.attendance.push(id);
       }
       n.games.push({
+        name: a.name,
+        roster: a.subs ? { starters: a.teams, subs: a.subs } : undefined,
         id: ++l.serial,
         teams: a.teams,
         winner: a.winner,
         score: a.score,
         changes: [],
       });
+      refreshArchive(l, n.season);
       return l;
     }
     case 'result':
@@ -330,6 +386,7 @@ export function apply(
           for (const id of all.flat()) if (!n.attendance.includes(id)) n.attendance.push(id);
         } else g.draft = a.sheet;
       }
+      if (a.type === 'result' || a.publish) refreshArchive(l, n.season);
       return l;
     }
     default: {

@@ -25,6 +25,15 @@ describe('Scorebook', () => {
     await fixture.whenStable();
   });
 
+  it('shows read-only team totals with no assumed margin when reviewing a draft', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const totals = el.querySelectorAll('tfoot');
+    expect(totals.length).toBe(2);
+    expect(totals[0].querySelector('th')?.textContent).toContain('Total');
+    expect(totals[0].querySelector('td')?.textContent.trim()).toBe('—');
+    expect(totals[0].querySelector('td:nth-last-child(5)')?.textContent.trim()).toBe('—');
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

@@ -1,7 +1,13 @@
 <div class="stack">
   <div class="row">
     <button class="text" (click)="back()">← History</button
-    ><span class="tag">{{ night().name }} · {{ sides[game().winner] }} won</span>
+    ><span class="tag"
+      >{{ night().name }} ·
+      @if (game().name) {
+        {{ game().name }} ·
+      }
+      {{ sides[game().winner] }} won</span
+    >
   </div>
   <div class="panel row">
     <div>
@@ -19,29 +25,63 @@
   @if (!p.canRecord(game())) {
     <section class="panel stack">
       <h2>Review draft</h2>
-      @for (team of result().all; track $index) {
+      @for (team of result().all; track $index; let i = $index) {
         <h3>{{ sides[$index] }}</h3>
         <div class="scroll">
           <table>
             <tr>
               <th>Player</th>
-              @for (k of keys(); track k) {
+              @for (k of reportKeys(); track k) {
                 <th>{{ labels[k] }}</th>
               }
+              <th>FG%</th>
+              <th>3P%</th>
+              <th>FT%</th>
+              <th>eFG%</th>
             </tr>
             @for (id of team; track id) {
               <tr>
                 <td>{{ p.name(id) }}</td>
-                @for (k of keys(); track k) {
+                @for (k of reportKeys(); track k) {
                   <td>{{ result().lines[id][k] ?? '—' }}</td>
+                }
+                @for (v of percentages(result().lines[id]); track $index) {
+                  <td>{{ display(v, true) }}</td>
                 }
               </tr>
             }
+            <tfoot
+              appTeamTotal
+              [team]="team"
+              [lines]="result().lines"
+              [keys]="reportKeys()"
+              [score]="game().score"
+              [side]="i"
+            ></tfoot>
           </table>
         </div>
       }
     </section>
   } @else {
+    <details>
+      <summary>Edit roster</summary>
+      <p class="muted">
+        Starters begin on court. Add substitutes here for box scores, or use a substitution in
+        Play-by-play to bring them on court. Changes become official when published.
+      </p>
+      <app-roster-editor [sheet]="sheet()" (changed)="editRoster($event)" />
+    </details>
+    @if (incomplete()) {
+      <p class="notice">Choose at least one starter for each team to record stats.</p>
+    }
+    @if (issues().size) {
+      <div class="notice" role="alert">
+        {{ issues().size }} linked play(s) need review. They are excluded from the preview.
+        <button (click)="mode.set('Play-by-play'); jump(issues().keys().next().value, true)">
+          Review first conflict
+        </button>
+      </div>
+    }
     @if (result().mismatch || result().conflict) {
       <div class="notice">
         Check score totals.
@@ -83,7 +123,11 @@
               <div class="actions">
                 @for (id of team; track id) {
                   <button [class.selected]="picked() === id" (click)="player.set(id)">
-                    {{ (i * 5 + $index + 1) % 10 }} · {{ p.name(id) }}
+                    @let pos = (i ? active()[0].length : 0) + $index + 1;
+                    @if (pos <= 10) {
+                      {{ pos % 10 }} ·
+                    }
+                    {{ p.name(id) }}
                   </button>
                 }
               </div>
@@ -92,7 +136,7 @@
         </div>
         <div class="actions">
           @for (a of allActions; track a) {
-            @if (a !== 'Free throws' || night().free) {
+            @if (a !== 'Free throws' || free()) {
               <button [class.selected]="action() === a" (click)="choose(a)">{{ a }}</button>
             }
           }
@@ -204,7 +248,7 @@
                 </select></label
               >
             }
-            @if (night().free && (a === 'Free throws' || shooting())) {
+            @if (free() && (a === 'Free throws' || shooting())) {
               <label
                 >FT made<input type="number" name="made" min="0" [value]="old?.made ?? 0" /></label
               ><label
@@ -219,8 +263,10 @@
               <label
                 >Replacement<select name="other">
                   <option value="">Open spot</option>
-                  @for (v of p.activePlayers(); track v.id) {
-                    @if (!active().flat().includes(v.id)) {
+                  @for (v of p.league().players; track v.id) {
+                    @if (
+                      !active().flat().includes(v.id) && !result().all[1 - side()].includes(v.id)
+                    ) {
                       <option [value]="v.id" [selected]="old?.other === v.id">
                         {{ p.label(v.id) }}
                       </option>
@@ -244,7 +290,7 @@
             }
           </div>
           <div class="actions">
-            <button class="primary">
+            <button class="primary" [disabled]="incomplete()">
               {{
                 edit()
                   ? 'Update event'
@@ -258,19 +304,33 @@
             }
           </div>
         </form>
-      </section>
-      <section class="panel stack">
-        <h2>Timeline</h2>
-        @for (e of events(); track $index; let i = $index) {
-          <div class="row">
-            <div>
-              <small>#{{ i + 1 }} · {{ result().timeline[i].join('–') }}</small>
-              <div>{{ describe(e) }}</div>
+        @if (timeline()[0]; as latest) {
+          <div class="row last-play" [class.notice]="latest.warning">
+            <div aria-live="polite">
+              <small class="eyebrow"
+                >Last play · #{{ latest.index + 1 }} · {{ latest.status }}</small
+              >
+              <div>{{ describe(latest.event) }}</div>
             </div>
             <div class="actions">
-              <button class="text" (click)="jump(i)">Insert before</button
-              ><button class="text" (click)="jump(i, true)">Edit</button
-              ><button class="text danger" (click)="remove(i)">Remove</button>
+              <button class="text" (click)="jump(latest.index, true)">Edit</button>
+              <button class="text danger" (click)="remove(latest.index)">Remove</button>
+            </div>
+          </div>
+        }
+      </section>
+      <section class="panel stack timeline">
+        <h2>Timeline</h2>
+        @for (play of timeline(); track play.index) {
+          <div class="row" [class.notice]="play.warning">
+            <div>
+              <small>#{{ play.index + 1 }} · {{ play.status }}</small>
+              <div>{{ describe(play.event) }}</div>
+            </div>
+            <div class="actions">
+              <button class="text" (click)="jump(play.index)">Insert before</button>
+              <button class="text" (click)="jump(play.index, true)">Edit</button>
+              <button class="text danger" (click)="remove(play.index)">Remove</button>
             </div>
           </div>
         } @empty {
@@ -284,7 +344,7 @@
       </p>
       <div class="row">
         <select aria-label="Filter player" (change)="single.set(+$any($event.target).value)">
-          <option value="0">All players</option>
+          <option value="0" [selected]="!single()">All players</option>
           @for (id of result().all.flat(); track id) {
             <option [value]="id" [selected]="single() === id">{{ p.label(id) }}</option>
           }
@@ -343,6 +403,15 @@
                     }
                   }
                 </tbody>
+                <tfoot
+                  appTeamTotal
+                  [team]="team"
+                  [lines]="result().lines"
+                  [keys]="reportKeys()"
+                  [score]="game().score"
+                  [side]="i"
+                  [compact]="!!single()"
+                ></tfoot>
               </table>
             </div>
           </div>
@@ -352,10 +421,18 @@
   }
   <div class="actions toolbar">
     @if (p.canRecord(game())) {
-      <button (click)="save(false)">Save draft</button>
+      <button [disabled]="incomplete() || issues().size" (click)="save(false)">Save draft</button>
       @if (p.can('publishStats')) {
-        <button (click)="save(true)">Publish partial</button>
-        <button class="primary" (click)="save(true, true)">Publish complete</button>
+        <button [disabled]="incomplete() || issues().size" (click)="save(true)">
+          Publish partial
+        </button>
+        <button
+          class="primary"
+          [disabled]="incomplete() || issues().size"
+          (click)="save(true, true)"
+        >
+          Publish complete
+        </button>
       }
     } @else if (p.can('publishStats') && game().draft) {
       <button class="primary" [disabled]="changed()" (click)="save(true, sheet().complete)">

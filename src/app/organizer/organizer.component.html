@@ -176,7 +176,7 @@
         @if (!active() && !p.can('seasons')) {
           <p>Ask a season manager to create a season before opening a night.</p>
         }
-        @if (p.can('result') && p.league().seasons.length) {
+        @if (p.can('manageHistory') && p.league().seasons.length) {
           <details>
             <summary>Backfill a past night</summary>
             <form class="stack" #past (submit)="$event.preventDefault(); create(past, true)">
