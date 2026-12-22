@@ -1,3 +1,5 @@
+import { SectionMemory } from '../../navigation/section-memory.directive';
+import { ChoiceSegments } from '../../navigation/choice-segments.component';
 import { PlayerFace } from '../../player-face/player-face.component';
 import { ProgressChart } from '../progress-chart/progress-chart.component';
 import { Component, computed, inject, signal, input } from '@angular/core';
@@ -7,7 +9,7 @@ import { Reviews } from '../reviews/reviews.component';
 import type { Key } from '../../pickup.types';
 @Component({
   selector: 'app-my-progress',
-  imports: [ProgressChart, PlayerFace, Reviews],
+  imports: [SectionMemory, ChoiceSegments, ProgressChart, PlayerFace, Reviews],
   templateUrl: './my-progress.component.html',
   styleUrl: './my-progress.component.scss',
 })

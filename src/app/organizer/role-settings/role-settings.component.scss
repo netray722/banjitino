@@ -1,6 +1,6 @@
 .groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(222px, 100%), 1fr));
   gap: 12px;
 }
 fieldset {
@@ -15,7 +15,7 @@ legend {
   color: var(--soft);
 }
 fieldset label {
-  min-height: 38px;
+  min-height: 44px;
   cursor: pointer;
 }
 .item {
@@ -27,4 +27,20 @@ fieldset label {
 }
 button {
   overflow-wrap: anywhere;
+}
+fieldset label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+fieldset label small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 450;
+}
+fieldset label:has(:disabled) {
+  cursor: default;
+  color: var(--soft);
+}
+fieldset label:hover:not(:has(:disabled)) {
+  color: var(--fg);
 }

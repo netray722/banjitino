@@ -6,6 +6,11 @@
   [class.still]="device.still()"
   [class.tv]="!p.locked() && p.screen()"
 >
+  @if (!p.locked()) {
+    @for (context of [stack.context()]; track context) {
+      <pf-choice-menu />
+    }
+  }
   @if (p.preview()) {
     <div class="preview" role="status">
       Viewing as Player · Read only
@@ -63,11 +68,13 @@
               @if (p.subject() && p.can('ownStats')) {
                 <button (click)="navigate('My Progress')">My Progress</button>
               }
-              <button (click)="navigate('Profile')">My profile</button>
+              <button (click)="navigate('Profile')">My Profile</button>
               @if (p.owner() && p.subject()) {
-                <button [disabled]="p.busy()" (click)="p.togglePreview()">Preview as Player</button>
+                <button data-leave [disabled]="p.busy()" (click)="p.togglePreview()">
+                  Preview as Player
+                </button>
               }
-              <button [disabled]="p.preview()" (click)="p.send({ type: 'logout' })">
+              <button data-leave [disabled]="p.preview()" (click)="p.send({ type: 'logout' })">
                 Sign out
               </button>
             </div>
@@ -75,87 +82,105 @@
         }
       </div>
     </header>
-    <main
-      class="wrap"
-      [class.interior]="!p.screen() && (p.page() !== 'court' || p.role() === 'kiosk')"
-    >
-      @if (p.error()) {
-        <button class="toast warning" role="alert" (click)="p.error.set('')">
-          {{ p.error() }} ×
-        </button>
-      }
-      @if (p.message()) {
-        <div class="toast" role="status">{{ p.message() }}</div>
-      }
-      @if (p.loading()) {
-        <p>Loading court…</p>
-      } @else if (p.role() === 'kiosk') {
-        <div class="row">
-          <h1>Check in</h1>
-          <button (click)="unlocking.set(!unlocking())">Unlock</button>
-        </div>
-        @if (unlocking()) {
-          <app-organizer />
+    @for (context of [stack.context()]; track context) {
+      <main
+        class="wrap"
+        [class.interior]="!p.screen() && (p.page() !== 'court' || p.role() === 'kiosk')"
+      >
+        @if (p.error()) {
+          <button class="toast warning" role="alert" (click)="p.error.set('')">
+            {{ p.error() }} ×
+          </button>
         }
-        @if (p.attendance()) {
-          <app-check-in />
-        } @else {
-          <p>Check-in access is disabled.</p>
+        @if (p.message()) {
+          <div class="toast" role="status">{{ p.message() }}</div>
         }
-      } @else {
-        @switch (view()) {
-          @case ('history') {
-            @if (p.admin() && p.can('lineups')) {
-              @defer (on immediate) {
-                <app-history />
-              } @placeholder {
-                <p>Loading history…</p>
-              }
-            } @else {
-              <app-my-progress [history]="true" />
-            }
-          }
-          @case ('players') {
-            <app-players />
-          }
-          @case ('profile') {
-            <app-member-profile />
-          }
-          @case ('check-in') {
-            <div class="stack">
-              <div class="row">
-                <h1>Check in</h1>
-                <a href="#court" class="button">Back to court</a>
-              </div>
-              @if (p.attendance()) {
-                <app-check-in />
-              } @else {
-                <a href="#settings">Sign in to check in</a>
-              }
-            </div>
-          }
-          @case ('settings') {
+        @if (p.loading()) {
+          <p>Loading court…</p>
+        } @else if (p.role() === 'kiosk') {
+          <div class="row">
+            <h1>Check in</h1>
+            <button (click)="unlocking.set(!unlocking())">Unlock</button>
+          </div>
+          @if (unlocking()) {
             <app-organizer />
           }
-          @default {
-            @if (p.can('court') || p.admin()) {
-              <app-court />
-            } @else {
-              <app-member-profile />
+          @if (p.attendance()) {
+            @defer (on immediate) {
+              <app-check-in />
+            } @placeholder {
+              <p>Loading check-in…</p>
+            }
+          } @else {
+            <p>Check-in access is disabled.</p>
+          }
+        } @else {
+          @switch (view()) {
+            @case ('history') {
+              @if (p.admin() && p.can('lineups')) {
+                @defer (on immediate) {
+                  <app-history />
+                } @placeholder {
+                  <p>Loading history…</p>
+                }
+              } @else {
+                <app-my-progress [history]="true" />
+              }
+            }
+            @case ('players') {
+              <app-players />
+            }
+            @case ('profile') {
+              @defer (on immediate) {
+                <app-member-profile />
+              } @placeholder {
+                <p>Loading profile…</p>
+              }
+            }
+            @case ('check-in') {
+              <div class="stack">
+                <div class="row">
+                  <h1>Check in</h1>
+                  <button class="pf-back" (click)="p.backTo('court')">← Back to Court</button>
+                </div>
+                @if (p.attendance()) {
+                  @defer (on immediate) {
+                    <app-check-in />
+                  } @placeholder {
+                    <p>Loading check-in…</p>
+                  }
+                } @else {
+                  <a href="#settings">Sign in to check in</a>
+                }
+              </div>
+            }
+            @case ('settings') {
+              <app-organizer />
+            }
+            @default {
+              @if (p.can('court') || p.admin()) {
+                <app-court />
+              } @else {
+                @defer (on immediate) {
+                  <app-member-profile />
+                } @placeholder {
+                  <p>Loading profile…</p>
+                }
+              }
             }
           }
         }
-      }
 
-      @if (!p.screen() && p.role() !== 'kiosk') {
-        <footer>
-          <span>{{ p.online() ? p.roleName() : 'Offline' }}</span><b></b
-          ><a href="#profile">Profile</a>
-          @if (p.admin()) {
-            <a href="#settings">Settings</a>
-          }
-        </footer>
-      }
-    </main>
+        @if (!p.screen() && p.role() !== 'kiosk') {
+          <footer>
+            <span>{{ p.online() ? p.roleName() : 'Offline' }}</span><b></b
+            ><a href="#profile">Profile</a>
+            @if (p.admin()) {
+              <a href="#settings">Settings</a>
+            }
+          </footer>
+        }
+      </main>
+    }
   }
 </div>

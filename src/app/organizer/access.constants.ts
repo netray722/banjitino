@@ -15,8 +15,8 @@ export const PERMISSION_GROUPS = [
     actions: [
       ['court', 'Live court'],
       ['history', 'Shared results'],
-      ['viewRankings', 'View rankings and awards (requires all individual statistics)'],
       ['allStats', 'All individual statistics'],
+      ['viewRankings', 'View rankings and awards'],
       ['lineups', 'Historical lineups'],
       ['attendance', 'Attendance history'],
       ['ratings', 'Ability ratings'],

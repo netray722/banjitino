@@ -11,7 +11,7 @@
 }
 .game > summary {
   display: grid;
-  grid-template-columns: auto 1fr auto 1fr auto;
+  grid-template-columns: auto 1fr auto 1fr;
   align-items: center;
   gap: 4px;
   text-align: center;
@@ -26,9 +26,7 @@
   grid-column: 2/5;
   font-weight: 500;
 }
-.game[open] summary > span {
-  transform: rotate(180deg);
-}
+
 @media (max-width: 550px) {
   .pair label {
     flex-basis: 100%;

@@ -1,3 +1,4 @@
+import { visibleAvatar, readAppearance } from './appearance';
 import { assignLegacyNumbers } from '../src/app/jersey-numbers';
 import type { League } from '../src/app/pickup.types';
 import { EMPTY } from '../src/app/pickup.constants';
@@ -173,13 +174,26 @@ export async function snapshot(c: Context, league: League) {
     const avatars = new Map(
       (
         await db
-          .prepare("SELECT player,avatar FROM members WHERE status!='pending'")
-          .all<{ player: number; avatar: number }>()
-      ).results.map((m) => [m.player, m.avatar]),
+          .prepare("SELECT player,appearance FROM members WHERE status!='pending'")
+          .all<{ player: number; appearance: string | null }>()
+      ).results.map((m) => [m.player, readAppearance(m.appearance)]),
     );
     for (const player of view.players) {
       delete player.photo;
-      player.avatar = avatars.get(player.id);
+      delete player.avatar;
+      delete player.card;
+      const look = avatars.get(player.id);
+      if (look) {
+        player.avatar = visibleAvatar(look, player.nickname || player.name);
+        player.card = look.card;
+        if (
+          membership &&
+          player.id === subject &&
+          can('ownProfile') &&
+          !c.request.headers.has('X-Pickup-Preview')
+        )
+          membership.appearance = look;
+      }
     }
   }
   return {

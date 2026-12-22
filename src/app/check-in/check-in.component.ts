@@ -1,3 +1,6 @@
+import { DraftGuard } from '../navigation/draft-guard.directive';
+import { BackStack } from '../navigation/back-stack';
+import { SectionMemory } from '../navigation/section-memory.directive';
 import { Component, inject, computed, signal, input } from '@angular/core';
 import { Pickup } from '../pickup.service';
 import { ProfileBadge } from '../profile-badge/profile-badge.component';
@@ -9,12 +12,13 @@ import { hasGameHistory } from '../players/player-history';
 
 @Component({
   selector: 'app-check-in',
-  imports: [ProfileBadge, PlayerEditor],
+  imports: [DraftGuard, SectionMemory, ProfileBadge, PlayerEditor],
   templateUrl: './check-in.component.html',
   styleUrl: './check-in.component.scss',
 })
 export class CheckIn {
   protected readonly p = inject(Pickup);
+  private readonly stack = inject(BackStack);
   readonly management = input(false);
   protected readonly roles = POSITIONS;
   protected readonly search = signal('');
@@ -33,6 +37,7 @@ export class CheckIn {
       .activePlayers()
       .filter(
         (v) =>
+          v.id === this.editing() ||
           !this.p.night() ||
           this.status() === 'All' ||
           this.checked().has(v.id) === (this.status() === 'Here'),
@@ -42,15 +47,25 @@ export class CheckIn {
           Number(this.checked().has(a.id)) - Number(this.checked().has(b.id)) ||
           a.name.localeCompare(b.name),
       )
-      .filter((v) =>
-        (v.name + ' ' + this.p.label(v.id))
-          .toLowerCase()
-          .includes(this.search().trim().toLowerCase()),
+      .filter(
+        (v) =>
+          v.id === this.editing() ||
+          (v.name + ' ' + this.p.label(v.id))
+            .toLowerCase()
+            .includes(this.search().trim().toLowerCase()),
       ),
   );
   protected readonly archived = computed(() => this.p.league().players.filter((p) => p.archived));
   protected readonly checked = computed(() => new Set(this.p.night()?.spots.map((v) => v.id)));
-  protected async register(node: HTMLFormElement, event: SubmitEvent) {
+  protected editPlayer(id: number) {
+    const next = this.editing() === id ? 0 : id;
+    if (this.stack.discardDrafts()) this.editing.set(next);
+  }
+  protected chooseNumber(field: HTMLSelectElement, value: string) {
+    field.value = value;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  protected async register(node: HTMLFormElement, event: SubmitEvent, guard: DraftGuard) {
     const f = new FormData(node);
     const checkIn = event.submitter?.getAttribute('value') === 'checkIn';
     if (
@@ -69,6 +84,7 @@ export class CheckIn {
       )
     ) {
       node.reset();
+      guard.saved();
       this.chosen.set('');
       this.search.set('');
       this.status.set('All');

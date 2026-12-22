@@ -20,7 +20,7 @@
         </div>
         @for (g of n.games; track g.id) {
           @let me = byGame().get(g.id);
-          <details>
+          <details pfRemember="my-progress-1" [attr.data-section]="'result-' + g.id">
             <summary>
               Game {{ g.number }} · {{ g.score?.join(' – ') ?? 'Final' }} ·
               {{ sides[g.winner] }} won
@@ -132,7 +132,7 @@
         </div>
       }
       @if (!other() || p.can('attendance')) {
-        <details>
+        <details pfRemember="my-progress-2">
           <summary>Attendance</summary>
           <div class="actions">
             @for (date of attendance(); track $index) {
@@ -148,7 +148,11 @@
     @if (section() === 'Game Log') {
       <h2>Game log</h2>
       @for (g of games(); track g.id) {
-        <details [open]="p.section() === g.id.toString()">
+        <details
+          pfRemember="my-progress-3"
+          [attr.data-section]="'progress-' + g.id"
+          [open]="p.section() === g.id.toString()"
+        >
           <summary>
             {{ g.date }} · Game {{ g.id }} · {{ g.won ? 'Win' : 'Loss' }} {{ g.score?.join(' – ') }}
           </summary>
@@ -172,14 +176,14 @@
                 <h3>Request a correction</h3>
                 <div class="pair">
                   <label
-                    >Statistic<select #stat aria-label="Statistic">
+                    >Statistic<select #pfChoice1 #stat aria-label="Statistic">
                       @for (k of keys; track k) {
                         @if (k !== 'pm') {
                           <option [value]="k">{{ labels[k] }}</option>
                         }
-                      }
-                    </select></label
-                  >
+                      }</select
+                    ><pf-segments [field]="pfChoice1"
+                  /></label>
                   <label
                     >Correct value<input required #value type="number" min="0" max="999"
                   /></label>

@@ -1,58 +1,96 @@
 <fieldset [disabled]="p.preview()" class="preview-guard">
   <div class="stack">
     <div class="row">
-      <h1>Profile</h1>
-      <button (click)="p.send({ type: 'logout' })">Sign out</button>
+      <h1>My Profile</h1>
+      <button data-signout (click)="p.send({ type: 'logout' })">Sign out</button>
     </div>
     @let m = p.member();
     @if (player(); as v) {
-      <section class="panel stack">
-        <div class="identity">
-          <pf-face [id]="v.id" [avatar]="v.avatar" />
-          <div>
-            <h2>{{ p.label(v.id) }}</h2>
-            <small>{{ m?.email }}</small>
-          </div>
-        </div>
-        @if (p.can('ownProfile')) {
-          <form class="stack" #editForm (submit)="$event.preventDefault(); edit(editForm)">
+      @let allowed = p.can('ownProfile') && !p.preview();
+      <pf-player-card [player]="card()!" [self]="true">
+        @if (allowed) {
+          <button
+            type="button"
+            portrait
+            [disabled]="p.busy()"
+            class="edit-avatar"
+            aria-label="Change avatar"
+            (click)="open()"
+          >
+            Edit
+          </button>
+        }
+        @if (!editing() && allowed) {
+          <button #editButton class="primary" (click)="begin()">Edit profile</button>
+        }
+        @if (p.can('ownStats') && !editing()) {
+          <a class="progress" href="#progress">My Progress →</a>
+        }
+      </pf-player-card>
+      @if (allowed && editing()) {
+        <form class="panel stack" (submit)="$event.preventDefault(); save()">
+          <fieldset class="stack" [disabled]="p.busy()">
+            <div class="row">
+              <h2>Edit profile</h2>
+              <button type="button" (click)="open()">Choose avatar</button>
+            </div>
             <label
-              >Nickname<input name="nickname" maxlength="40" [value]="v.nickname ?? ''"
+              >Nickname<input
+                #nicknameField
+                name="nickname"
+                maxlength="40"
+                [value]="nickname()"
+                [placeholder]="v.name"
+                (input)="nickname.set($any($event.target).value)"
             /></label>
-            <details>
-              <summary>Choose avatar</summary>
-              <div class="avatars">
-                @for (a of avatars; track a) {
+            <fieldset>
+              <legend>Preferred positions</legend>
+              <div class="actions">
+                @for (pos of positions; track pos) {
                   <label
                     ><input
-                      type="radio"
-                      name="avatar"
-                      [value]="a"
-                      [checked]="a === v.avatar"
-                      [attr.aria-label]="'Avatar ' + a" /><pf-face [id]="v.id" [avatar]="a"
-                  /></label>
+                      type="checkbox"
+                      [checked]="chosen().includes(pos)"
+                      (change)="changePosition(pos)"
+                    />{{ pos }}</label
+                  >
                 }
               </div>
-            </details>
-            <div class="actions">
-              @for (position of positions; track position) {
-                <label class="position"
-                  ><input
-                    type="checkbox"
-                    name="position"
-                    [checked]="v.positions.includes(position)"
-                    [value]="position"
-                  />{{ position }}</label
+            </fieldset>
+            <label
+              >Card background
+              <div class="cards">
+                <span aria-hidden="true" [attr.data-swatch]="cardIndex()"></span
+                ><select
+                  aria-label="Card background"
+                  #backgroundField
+                  (change)="background(backgroundField.value)"
                 >
-              }
+                  @for (c of cards; track c) {
+                    <option [selected]="look().card === c">{{ c }}</option>
+                  }
+                </select>
+              </div></label
+            >
+            <div class="actions">
+              <button class="primary" [disabled]="p.busy()">Save profile</button
+              ><button type="button" [disabled]="p.busy()" (click)="cancel()">Cancel</button>
             </div>
-            <button class="primary" [disabled]="p.busy()">Save profile</button>
-          </form>
+          </fieldset>
+        </form>
+        @if (studio()) {
+          <pf-avatar-editor
+            [value]="look()"
+            [initials]="initials()"
+            (dismiss)="studio.set(false)"
+            (use)="look.set($event); studio.set(false)"
+          />
         }
-      </section>
+      }
       @if (p.can('ownProfile')) {
-        <details>
-          <summary>Registered name and jersey</summary>
+        <details pfRemember="member-profile-1">
+          <summary>League information</summary>
+          <p>Registered name and jersey changes need approval.</p>
           <form
             class="stack"
             (submit)="
@@ -79,7 +117,8 @@
       }
       <app-reviews />
       <details>
-        <summary>Manage sign-in methods</summary>
+        <summary>Account and security</summary>
+        <strong>{{ m?.email }}</strong>
         <p>
           Email codes enabled · Password {{ m?.password ? 'set' : 'not set' }} · Google
           {{ m?.google ? 'linked' : 'unlinked' }}
@@ -88,7 +127,7 @@
       </details>
 
       <details>
-        <summary>Delete account</summary>
+        <summary class="risk">Delete account</summary>
         <p>
           Your league record and registered name will remain. This removes your login and returns
           the player to Unclaimed.

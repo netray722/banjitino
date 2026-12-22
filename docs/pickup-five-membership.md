@@ -36,14 +36,14 @@ Explain what stays under the registered name before confirming deletion. The pro
 | Remove                                                                        | Preserve                                                             |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Email, login credentials, Google association and recovery codes               | Permanent player ID and registered name                              |
-| Avatar selection and any legacy photo bytes, nickname and account preferences | Jersey assignment, basketball positions and internal rating          |
+| Avatar, retained character, favorites, recents, card background, nickname and account preferences | Jersey assignment, basketball positions and internal rating          |
 | All sessions, pending invitations and role assignments including overrides    | Attendance, seasons, team participation, game results and statistics |
 
-The history remains identifiable. A new invitation and approval are required to reclaim it. Restoring a backup must not restore deleted account information, photos or permissions. Keep independent owner recovery available and protect the league from losing its sole owner.
+Shared artwork remains available to everyone who can use the catalog. Handle any legacy photo bytes under the existing private photo removal process. The history remains identifiable. A new invitation and approval are required to reclaim it. Restoring a backup must not restore deleted account information, photos or permissions. Keep independent owner recovery available and protect the league from losing its sole owner.
 
 ## Sign-in and sessions
 
-Keep Cloudflare Pages and Workers Free. Use D1 for league data and avatar IDs. Use Google Identity Services for Google sign-in and Resend Free for transactional mail, including verification, login codes and password recovery. Keep credentials on the server.
+Keep Cloudflare Pages and Workers Free. Use D1 for league data and account appearance preferences. Use Google Identity Services for Google sign-in and Resend Free for transactional mail, including verification, login codes and password recovery. Keep credentials on the server.
 
 - Support Google, verified email and password, and single-use email codes. Provide self-service password recovery. Link additional verified methods from the same account without creating a second player.
 - Keep registration invitation-only. Sign-in alone never grants membership. The owner uses a regular player account with a separate emergency recovery path.
@@ -130,7 +130,7 @@ These powers cannot be delegated by creating or renaming a role. A data export c
 
 Use Court, Players and History as the main destinations. Show Settings only when the effective role permits a settings task. Keep the avatar menu available for account settings and a shortcut to My Progress. See [navigation and default views](pickup-five-experience.md#navigation).
 
-Players brings together Roster, My Progress and authorized league analysis. My Progress opens the member’s own player profile. Account settings support avatar selection, nickname, preferred positions, verified email and password changes. Registered name and jersey changes require approval. The Player role cannot directly change statistics, roles or ability ratings.
+Players brings together Roster, My Progress and authorized league analysis. My Progress opens the member’s own player profile. My Profile supports nickname, preferred positions, a shared card background, avatar selection, verified email and password changes. Only the member with `ownProfile` can save their appearance. Validate the key, character parts, card style, favorites and recent choices together. Send private preferences only to that editor. [Player preview](adr/0017-player-preview.md) is read-only. The decorative character number is independent of the roster. Registered name and jersey changes require approval. The Player role cannot directly change statistics, roles or ability ratings.
 
 Under [Membership & reviews](pickup-five-experience.md#settings-and-membership), the owner and authorized invitation managers can see effective role names and temporary expiry alongside claim status. Only the owner can change assignments. Keep sign-in details private and limit email disclosure to authorized account tasks.
 
@@ -151,6 +151,6 @@ Preserve permanent IDs, seasons, nights, games, attendance, ratings, team balanc
 
 1. Rehearse a repeatable migration. Automatically approve only valid, verified, undisputed first claims still pending. Grant Player once, log the result and leave reclaims, conflicts and uncertain eligibility for owner review.
 2. Preserve source records, including legacy partial statistics and missing values. Apply [complete-game counting rules](adr/0016-complete-game-counts.md) when reading published statistics. Leave `viewRankings` off for existing delegated roles.
-3. Assign an avatar to accounts without one. Verify the replacement before removing legacy photos and references in a separately approved cleanup. Check that restoration cannot reintroduce deleted data.
+3. Convert legacy numeric choices once to branded initials using [0008](pickup-five-release.md#appearance-migration-0008). Use the same default for new accounts. Verify the replacement before removing legacy photos and references in a separately approved cleanup. Check that restoration cannot reintroduce deleted data.
 
 Use a dedicated implementation branch and local test data. Before production rollout, verify permission boundaries through direct API requests as well as the UI. Rehearse migration and backup restoration with active, archived, claimed and deleted profiles. Verify revoked or expired sessions, stale invitations and old backups cannot restore access.

@@ -1,3 +1,4 @@
+import { appearanceSchema, readAppearance } from './appearance';
 import { z } from 'zod';
 import { accessDigest } from './organizer-access';
 import { guarded } from './member-store';
@@ -29,7 +30,8 @@ const operations = z.discriminatedUnion('type', [
     type: z.literal('editSelf'),
     nickname: z.string().trim().max(40),
     positions: z.array(z.enum(POSITIONS)).max(3),
-    avatar: z.int().min(1).max(40).optional(),
+    avatar: z.never().optional(),
+    appearance: appearanceSchema.optional(),
   }),
   z.object({
     type: z.literal('requestProfile'),
@@ -209,8 +211,15 @@ export async function memberAction(t: Transaction, raw: unknown) {
       t.saveLeague = true;
     } else if (a.type === 'editSelf') {
       permit(can('ownProfile'));
-      if (a.avatar)
-        guarded(t, 'UPDATE members SET avatar=? WHERE player=? AND ', a.avatar, subject);
+      if (a.appearance) {
+        const character = a.appearance.character ?? readAppearance(m.appearance).character;
+        guarded(
+          t,
+          'UPDATE members SET appearance=? WHERE player=? AND ',
+          JSON.stringify({ ...a.appearance, character }),
+          subject,
+        );
+      }
       apply(
         league,
         {

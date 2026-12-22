@@ -1,5 +1,10 @@
+import { SectionMemory } from '../navigation/section-memory.directive';
+import { ChoiceSegments } from '../navigation/choice-segments.component';
+import { BackStack } from '../navigation/back-stack';
 import {
   Component,
+  DestroyRef,
+  OnInit,
   inject,
   computed,
   signal,
@@ -9,7 +14,7 @@ import {
   ElementRef,
 } from '@angular/core';
 import { Pickup, display, readScore } from '../pickup.service';
-import { OnInit } from '@angular/core';
+
 import { KEYS, CORE, LABELS, SIDES, BLANK } from '../pickup.constants';
 import { ACTIONS, SHORTCUTS, EVENTS } from './scorebook.constants';
 import type { Game, Sheet, Play, Night, Key } from '../pickup.types';
@@ -19,7 +24,7 @@ import { initialRoster, preview } from './roster';
 import { lineup, shooting, validateLine, completeCounts } from './box-score';
 @Component({
   selector: 'app-scorebook',
-  imports: [RosterEditor, TeamTotal],
+  imports: [SectionMemory, ChoiceSegments, RosterEditor, TeamTotal],
   templateUrl: './scorebook.component.html',
   styleUrl: './scorebook.component.scss',
   host: { '(window:keydown)': 'key($event)' },
@@ -124,7 +129,11 @@ export class Scorebook implements OnInit {
   private readonly undoStack: Sheet[] = [];
   private baseline = '';
   protected readonly stale = computed(() => this.baseline !== JSON.stringify(this.game()));
+  private readonly stack = inject(BackStack);
+  private readonly destroy = inject(DestroyRef);
   ngOnInit() {
+    const release = this.stack.push(() => this.back());
+    this.destroy.onDestroy(release);
     this.load();
   }
   private load() {
@@ -137,7 +146,9 @@ export class Scorebook implements OnInit {
     this.sheet.set(sheet);
   }
   protected back() {
-    if (!this.changed() || confirm('Leave without saving these edits?')) this.close.emit();
+    if (this.changed() && !confirm('Leave without saving these edits?')) return false;
+    this.close.emit();
+    return true;
   }
   protected choose(action: string) {
     this.action.set(action);
@@ -175,7 +186,7 @@ export class Scorebook implements OnInit {
     }
   }
   protected key(e: KeyboardEvent) {
-    if (this.discrepancy().nativeElement.open) return;
+    if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
     if (
       !this.p.canRecord(this.game()) ||
       e.ctrlKey ||

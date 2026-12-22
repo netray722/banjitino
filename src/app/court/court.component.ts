@@ -1,3 +1,4 @@
+import { SectionMemory } from '../navigation/section-memory.directive';
 import { DevicePreferences } from '../device-preferences';
 import { PlayerFace } from '../player-face/player-face.component';
 import { TeamJersey } from '../team-jersey/team-jersey.component';
@@ -22,7 +23,7 @@ import { waiting, select } from './rotation';
 import { lineup } from '../scorebook/box-score';
 @Component({
   selector: 'app-court',
-  imports: [SportIcon, PlayerFace, TeamJersey],
+  imports: [SectionMemory, SportIcon, PlayerFace, TeamJersey],
   templateUrl: './court.component.html',
   styleUrl: './court.component.scss',
 })
@@ -135,6 +136,11 @@ export class Court {
     const d = this.modal().nativeElement;
     if (!d.open) d.showModal();
     d.scrollTop = 0;
+  }
+  protected visitPlayer() {
+    const id = this.action();
+    this.close();
+    void this.p.visit(id);
   }
   protected close() {
     this.modal().nativeElement.close();

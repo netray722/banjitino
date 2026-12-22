@@ -1,4 +1,8 @@
-import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import { ChoiceSegments } from '../navigation/choice-segments.component';
+import { BackStack } from '../navigation/back-stack';
+import { PlayerListState } from './player-list-state';
+import { PlayerCard } from '../player-card/player-card.component';
+import { Component, DestroyRef, computed, inject, signal, OnInit } from '@angular/core';
 import { Pickup } from '../pickup.service';
 import { PlayerFace } from '../player-face/player-face.component';
 import { CheckIn } from '../check-in/check-in.component';
@@ -8,19 +12,23 @@ import { Leaders } from '../leaders/leaders.component';
 
 @Component({
   selector: 'app-players',
-  imports: [PlayerFace, CheckIn, MyProgress, Statistics, Leaders],
+  imports: [ChoiceSegments, PlayerCard, PlayerFace, CheckIn, MyProgress, Statistics, Leaders],
   templateUrl: './players.component.html',
   styleUrl: './players.component.scss',
 })
 export class Players implements OnInit {
   protected readonly p = inject(Pickup);
+  private readonly stack = inject(BackStack);
+  private endManagement?: () => void;
   protected readonly managing = signal(false);
-  protected readonly search = signal('');
-  protected readonly position = signal('');
-  protected readonly query = signal('');
-  protected readonly selectedSeason = signal(0);
-  protected readonly selectedNight = signal(0);
-  protected readonly period = signal('Season');
+  protected readonly filters = inject(PlayerListState).filters();
+  protected readonly search = this.filters.search;
+  protected readonly position = this.filters.position;
+  protected readonly query = this.filters.query;
+  protected readonly selectedSeason = this.filters.selectedSeason;
+  protected readonly selectedNight = this.filters.selectedNight;
+  protected readonly period = this.filters.period;
+  private managementScroll = 0;
   protected readonly canManage = computed(() =>
     this.p.can(
       'register',
@@ -87,14 +95,23 @@ export class Players implements OnInit {
   protected readonly completions = computed(() =>
     this.p.boardRows().reduce((n, r) => n + r.complete, 0),
   );
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.endManagement?.());
+  }
   ngOnInit() {
     if (this.p.page() === 'progress' && this.tabs().includes('My Progress'))
       this.p.playersView.set('My Progress');
     if (this.p.page() === 'roster') this.p.playersView.set('Roster');
     this.reload();
   }
-  protected select(tab: string) {
-    this.p.focusPlayer.set(0);
+  protected select(tab: string, picker?: HTMLSelectElement) {
+    if (!this.stack.discardDrafts()) {
+      if (picker) picker.value = this.tab();
+      return;
+    }
+    if (this.p.focusPlayer()) this.p.leavePlayer(false);
+    this.endManagement?.();
+    this.endManagement = undefined;
     this.p.playersView.set(tab);
     this.managing.set(false);
     this.period.set('Season');
@@ -113,9 +130,26 @@ export class Players implements OnInit {
       night: this.period() === 'Night' ? this.night() : 0,
     });
   }
+
+  protected manage(open: boolean) {
+    if (!this.stack.discardDrafts()) return;
+    if (open) {
+      if (this.managing()) return;
+      this.managementScroll = window.scrollY;
+      requestAnimationFrame(() => window.scrollTo(0, 0));
+      this.endManagement = this.stack.push(() => {
+        this.manage(false);
+        return true;
+      });
+    } else {
+      this.endManagement?.();
+      this.endManagement = undefined;
+      requestAnimationFrame(() => window.scrollTo(0, this.managementScroll));
+    }
+    this.managing.set(open);
+  }
   protected back() {
-    this.p.focusPlayer.set(0);
-    requestAnimationFrame(() => window.scrollTo(0, this.p.returnScroll));
+    history.back();
   }
   protected merge(id: number, duplicate: number) {
     if (confirm('Merge these players permanently?'))

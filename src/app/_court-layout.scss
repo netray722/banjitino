@@ -69,7 +69,7 @@
 .game-id span,
 .conditions,
 .score-link,
-footer {
+main > footer {
   display: flex;
   align-items: center;
 }
@@ -87,7 +87,7 @@ footer {
 }
 .meta b,
 .conditions b,
-footer b {
+main > footer b {
   display: block;
   width: 3px;
   height: 3px;
@@ -405,7 +405,7 @@ pf-jersey {
   transform: translateX(20px);
   background: #151517;
 }
-footer {
+main > footer {
   justify-content: center;
   gap: 10px;
   padding: 34px 0;

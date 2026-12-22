@@ -28,7 +28,7 @@
         @if (p.canLock()) {
           <button (click)="p.send({ type: 'kiosk' })">Lock to check-in</button>
         }
-        <a href="#profile">My profile</a>
+        <a href="#profile">My Profile</a>
         <button [disabled]="p.preview()" (click)="p.send({ type: 'logout' })">Sign out</button>
       </div>
     </div>
@@ -47,7 +47,7 @@
         }
       </nav>
       <div class="stack section">
-        <a class="back" href="#settings">← Settings</a>
+        <button class="back pf-back" (click)="p.backTo('settings')">← Back to Settings</button>
         @switch (tab()) {
           @case ('league') {
             @if (p.owner()) {
@@ -76,7 +76,7 @@
               </div>
             }
 
-            <details open class="appearance">
+            <details pfRemember="organizer-1" open class="appearance">
               <summary>Appearance</summary>
               <div class="stack">
                 <div class="segments">
@@ -112,7 +112,9 @@
             }
           }
           @case ('activity') {
-            <app-activity-log />
+            @defer (on immediate) {
+              <app-activity-log />
+            }
           }
           @case ('games') {
             @if (active(); as season) {
@@ -141,8 +143,10 @@
                 @if (p.can('openNight')) {
                   <form
                     #open
+                    pfDraft
+                    #openGuard="pfDraft"
                     class="panel stack"
-                    (submit)="$event.preventDefault(); create(open, false)"
+                    (submit)="$event.preventDefault(); create(open, false, openGuard)"
                   >
                     <div>
                       <div class="eyebrow">{{ season.name }}</div>
@@ -182,6 +186,7 @@
               }
             } @else if (p.can('seasons')) {
               <form
+                pfDraft
                 class="panel stack"
                 (submit)="
                   $event.preventDefault();
@@ -190,8 +195,16 @@
               >
                 <h2>Create a season</h2>
                 <div class="pair">
-                  <label>Season name<input required #title placeholder="Spring league" /></label>
-                  <label>Start date<input type="date" required #date [value]="today" /></label
+                  <label
+                    >Season name<input name="title" required #title placeholder="Spring league"
+                  /></label>
+                  <label
+                    >Start date<input
+                      type="date"
+                      name="date"
+                      required
+                      #date
+                      [value]="today" /></label
                   ><button class="primary">Create season</button>
                 </div>
               </form>
@@ -200,17 +213,23 @@
               <p>Ask a season manager to create a season before opening a night.</p>
             }
             @if (p.can('manageHistory') && p.league().seasons.length) {
-              <details>
+              <details pfRemember="organizer-2">
                 <summary>Backfill a past night</summary>
-                <form class="stack" #past (submit)="$event.preventDefault(); create(past, true)">
+                <form
+                  class="stack"
+                  #past
+                  pfDraft
+                  #pastGuard="pfDraft"
+                  (submit)="$event.preventDefault(); create(past, true, pastGuard)"
+                >
                   <div class="pair">
                     <label
-                      >Season<select name="season">
+                      >Season<select #pfChoice1 name="season">
                         @for (s of p.league().seasons; track s.id) {
                           <option [value]="s.id">{{ s.name }}</option>
-                        }
-                      </select></label
-                    >
+                        }</select
+                      ><pf-segments [field]="pfChoice1"
+                    /></label>
                     <label>Night name<input required name="name" /></label
                     ><label>Date<input type="date" name="date" required /></label>
                   </div>
@@ -240,9 +259,15 @@
             }
           }
           @case ('awards') {
-            <details open>
+            <details pfRemember="organizer-3" open>
               <summary>Award minimums</summary>
-              <form class="stack" #awards (submit)="$event.preventDefault(); minimums(awards)">
+              <form
+                class="stack"
+                #awards
+                pfDraft
+                #awardsGuard="pfDraft"
+                (submit)="$event.preventDefault(); minimums(awards, awardsGuard)"
+              >
                 @for (set of p.league().minimums; track $index; let i = $index) {
                   <h3>{{ i ? 'Season' : 'Nightly' }}</h3>
                   <div class="actions">
@@ -290,7 +315,7 @@
             </details>
           }
           @case ('backup') {
-            <details open>
+            <details>
               <summary>{{ p.owner() ? 'Export & restore' : 'Export data' }}</summary>
               <div class="stack">
                 <div class="actions">

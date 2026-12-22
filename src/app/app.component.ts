@@ -1,3 +1,5 @@
+import { BackStack } from './navigation/back-stack';
+import { ChoiceMenu } from './navigation/choice-menu.component';
 import { DevicePreferences } from './device-preferences';
 import { PlayerFace } from './player-face/player-face.component';
 import { SportIcon } from './sport-icon/sport-icon.component';
@@ -14,6 +16,7 @@ import { CheckIn } from './check-in/check-in.component';
 @Component({
   selector: 'app-root',
   imports: [
+    ChoiceMenu,
     PlayerFace,
     SportIcon,
     Court,
@@ -30,6 +33,7 @@ import { CheckIn } from './check-in/check-in.component';
 })
 export class App {
   protected readonly p = inject(Pickup);
+  protected readonly stack = inject(BackStack);
   protected readonly unlocking = signal(false);
   protected readonly device = inject(DevicePreferences);
   protected readonly settingsAvailable = computed(
@@ -68,9 +72,8 @@ export class App {
     this.p.activePlayers().find((v) => v.id === this.p.subject()),
   );
   protected navigate(tab: string) {
-    this.p.focusPlayer.set(0);
     if (tab === 'My Progress') this.p.playersView.set('My Progress');
-    location.hash = tab === 'My Progress' ? 'progress' : tab.toLowerCase();
+    void this.stack.navigate(tab === 'My Progress' ? 'progress' : tab.toLowerCase());
   }
   protected exitDisplay() {
     if (document.fullscreenElement) void document.exitFullscreen();

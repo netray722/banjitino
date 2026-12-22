@@ -3,21 +3,23 @@
   <div class="row">
     <h2>Progress</h2>
     <div class="actions">
-      <select aria-label="Period" (change)="period($any($event.target).value)">
+      <select #pfChoice1 aria-label="Period" (change)="period($any($event.target).value)">
         @for (s of seasons(); track s.id) {
           <option [value]="s.id" [selected]="season() === s.id">{{ s.name }}</option>
         }
-        <option value="-1" [selected]="season() === -1">Career</option>
-      </select>
-      <select aria-label="Statistic" (change)="key.set($any($event.target).value)">
+        <option value="-1" [selected]="season() === -1">Career</option></select
+      ><pf-segments [field]="pfChoice1" />
+      <select #pfChoice2 aria-label="Statistic" (change)="key.set($any($event.target).value)">
         @for (o of options; track o.id) {
           <option [value]="o.id">{{ o.name }}</option>
-        }
-      </select>
+        }</select
+      ><pf-segments [field]="pfChoice2" />
     </div>
   </div>
   @if (night()) {
-    <button (click)="drill(0)">← Back · {{ c.points[0]?.n?.date }}</button>
+    <button class="pf-back" (click)="drill(0)">
+      ← Back to {{ season() === -1 ? 'Career' : 'Season' }}
+    </button>
   }
   <div class="row">
     <div>

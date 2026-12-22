@@ -1,3 +1,4 @@
+import type { Appearance } from '../player-face/appearance.types';
 import type { Permission } from '../organizer/access.types';
 import type { Key, Line, Score, Role } from '../pickup.types';
 
@@ -57,7 +58,14 @@ export interface PersonalGame {
   stats: Line;
   published: boolean;
 }
+export interface ProfileDraft {
+  nickname: string;
+  positions: string[];
+  appearance: Appearance;
+}
+
 export interface Membership {
+  appearance?: Appearance;
   email?: string;
   google?: boolean;
   password?: boolean;

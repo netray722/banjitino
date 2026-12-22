@@ -1,0 +1,24 @@
+@let v = player();
+<section class="player-card" [attr.data-style]="styleIndex()">
+  <svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-18 270 90)">
+      <path d="M140 -50V220M344 -60V240M344 55H265V125H344M343 0C155 0 155 180 343 180" />
+      <circle cx="265" cy="90" r="35" />
+      <circle cx="140" cy="90" r="32" />
+    </g>
+  </svg>
+  <div class="eyeline">
+    PICKUP <i>FIVE</i> <span>{{ self() ? 'Your player card' : 'Player card' }}</span>
+  </div>
+  <div class="bio">
+    <div class="face">
+      <ng-content select="[portrait]" /><pf-face [id]="v.id" [avatar]="v.avatar" />
+    </div>
+    <div class="name">
+      <h2>{{ v.nickname || v.name }}</h2>
+      <span>{{ v.positions.join(' · ') || 'Player' }}</span>
+    </div>
+    <strong><small>#</small>{{ v.jersey ?? v.id }}</strong>
+  </div>
+  <footer><ng-content /></footer>
+</section>

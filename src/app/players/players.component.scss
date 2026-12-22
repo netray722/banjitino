@@ -4,6 +4,9 @@
   display: block;
   min-width: 0;
 }
+.listing[hidden] {
+  display: none;
+}
 .stack,
 .listing:not([hidden]) {
   display: grid;

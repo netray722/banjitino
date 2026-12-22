@@ -56,6 +56,8 @@ Only a linked owner can start [Preview as Player](pickup-five-experience.md#prev
 | Owner or `allStats` + `viewRankings` | Include Leaderboards, MVP Race, Awards, ranks, podiums, score breakdowns and percentiles.                                                                      |
 | `minimums`                           | Configure category award minimums. Only the owner changes MVP qualification thresholds.                                                                        |
 
+In **Roles & permissions → Visibility**, put **View rankings and awards** immediately below **All individual statistics**. Disable it with “Requires All individual statistics.” until statistics is selected. Enabling statistics leaves rankings off, including for legacy rankings-only roles. When removing both grants, ask for confirmation. Cancel keeps both checked. Confirm clears both in the draft. Apply the changes on **Save permissions**. Reject a rankings-only save on the server and continue checking both grants on reads.
+
 Recording, editing or publishing a game does not grant the league table. Keep those workflows accessible through Court and History. Check `ratings` independently of both statistics permissions. Viewing rankings confers no right to edit eligibility, assign roles or inspect detailed attendance.
 
 Log authorized reads of the league table, rankings and other players’ statistics. Verify direct requests, archived season results and exports. With both grants active, revoke `viewRankings` while the MVP Race is open. Clear rankings and keep Statistics available. Restore both grants, then revoke only `allStats`. Confirm both views and their cached records disappear. Repeat with an expiring temporary override.
@@ -70,7 +72,7 @@ Default signed-in access. Enforce these boundaries before returning data, includ
 
 | Information                                                                 | Self | Other players | Admin                                  |
 | --------------------------------------------------------------------------- | ---- | ------------- | -------------------------------------- |
-| Avatar, display name, jersey, positions                                     | Yes  | Yes           | Yes                                    |
+| Active avatar, card background, display name, jersey, positions                                     | Yes  | Yes           | Yes                                    |
 | Seasons, nights and games played (totals)                                   | Yes  | Yes           | Yes                                    |
 | Historical lineups and results                                              | Yes  | Yes           | Yes                                    |
 | Detailed attendance history                                                 | Yes  | No            | With attendance permission             |

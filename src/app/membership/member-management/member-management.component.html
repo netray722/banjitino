@@ -10,18 +10,26 @@
           aria-label="Search members"
           (input)="query.set($any($event.target).value)"
         />
-        <select aria-label="Filter by role" (change)="role.set($any($event.target).value)">
+        <select
+          #pfChoice1
+          aria-label="Filter by role"
+          (change)="role.set($any($event.target).value)"
+        >
           <option value="">All roles</option>
           @for (r of roles(); track r) {
             <option>{{ r }}</option>
-          }
-        </select>
-        <select aria-label="Filter by status" (change)="status.set($any($event.target).value)">
+          }</select
+        ><pf-segments [field]="pfChoice1" />
+        <select
+          #pfChoice2
+          aria-label="Filter by status"
+          (change)="status.set($any($event.target).value)"
+        >
           <option value="">All statuses</option>
           @for (v of ['claimed', 'unclaimed', 'invited', 'pending', 'suspended']; track v) {
             <option [value]="v">{{ v }}</option>
-          }
-        </select>
+          }</select
+        ><pf-segments [field]="pfChoice2" />
       </div>
       <div class="members" role="table" aria-label="League membership">
         <div class="member headings" role="row">
@@ -68,31 +76,37 @@
             @if (open() === m.player) {
               <fieldset [disabled]="p.preview()">
                 @if (p.owner() && m.status === 'claimed' && m.player !== p.subject()) {
-                  <div class="actions">
+                  <form
+                    class="actions"
+                    pfDraft
+                    #assignment="pfDraft"
+                    (submit)="
+                      $event.preventDefault();
+                      assign(m.player, choice.value, duration.value, assignment)
+                    "
+                  >
                     <label
-                      >Role<select #choice>
+                      >Role<select #pfChoice3 #choice name="role">
                         @for (r of assignable(); track r.id) {
                           <option [value]="r.id" [selected]="r.name === m.roleName">
                             {{ r.name }}
                           </option>
-                        }
-                      </select></label
-                    >
+                        }</select
+                      ><pf-segments [field]="pfChoice3"
+                    /></label>
                     <label
-                      >Duration<select #duration>
+                      >Duration<select #pfChoice4 #duration name="duration">
                         <option value="permanent">Permanent</option>
                         <option value="tonight">Tonight</option>
                         <option value="day">24 hours</option>
                         <option value="season">End of season</option>
                         @if (m.temporary) {
                           <option value="cancel">End temporary access</option>
-                        }
-                      </select></label
-                    >
-                    <button (click)="assign(m.player, choice.value, duration.value)">
-                      Apply role
-                    </button>
-                  </div>
+                        }</select
+                      ><pf-segments [field]="pfChoice4"
+                    /></label>
+                    <button type="submit">Apply role</button>
+                  </form>
                 }
 
                 @if (m.email) {
@@ -105,12 +119,17 @@
                       replaces any previous link. Add a verified email to restrict who can claim it.
                     </p>
                     <form
+                      pfDraft
+                      #inviteDraft="pfDraft"
                       class="actions"
-                      (submit)="$event.preventDefault(); act('invite', m.player, address.value)"
+                      (submit)="
+                        $event.preventDefault(); act('invite', m.player, address.value, inviteDraft)
+                      "
                     >
                       <label
                         >Verified email (optional)<input
                           #address
+                          name="email"
                           type="email"
                           autocomplete="off"
                           maxlength="254"

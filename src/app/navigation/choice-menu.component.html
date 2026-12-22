@@ -1,0 +1,50 @@
+<dialog
+  #box
+  [attr.aria-label]="label()"
+  (keydown)="keyboard($event)"
+  (cancel)="$event.preventDefault(); close()"
+  (click)="$event.target === box && close()"
+>
+  @if (field(); as f) {
+    <section>
+      <header>
+        <div>
+          <strong>{{ label() }}</strong>
+          @if (f.options.length >= 11) {
+            <div class="current">{{ f.selectedOptions[0]?.label }}</div>
+          }
+        </div>
+        <button type="button" (click)="close()" aria-label="Close choices">×</button>
+      </header>
+      @if (f.options.length >= 11) {
+        <input
+          type="search"
+          [attr.aria-label]="'Search ' + label()"
+          placeholder="Search options"
+          [value]="term()"
+          (input)="term.set($any($event.target).value)"
+          (keydown.enter)="$event.preventDefault(); filtered().length === 1 && pick(filtered()[0])"
+        />
+      }
+      <div class="list">
+        @for (o of filtered(); track o) {
+          <button
+            type="button"
+            class="option"
+            [attr.aria-label]="o.label"
+            [disabled]="o.disabled"
+            [attr.aria-pressed]="o.selected"
+            (click)="pick(o)"
+          >
+            {{ o.label }}
+            @if (o.selected) {
+              <span aria-hidden="true">✓</span>
+            }
+          </button>
+        } @empty {
+          <p role="status">No matching options.</p>
+        }
+      </div>
+    </section>
+  }
+</dialog>

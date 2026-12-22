@@ -28,7 +28,7 @@ To change the live message after setup, update the row with `id = 1` in the `cov
 
 Start with the [Pickup Five docs](docs/README.md) for the glossary, architecture decisions, permission map and rollout record.
 
-See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch requires migrations through 0007. Migration 0007 signs out existing sessions, upgrades eligible pending claims and assigns avatar IDs. Review disputed claims before applying it. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.
+See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch requires migrations through [0008](docs/pickup-five-release.md#appearance-migration-0008). Migration 0008 replaces the old numeric choices with branded initials once. Members can then choose a preset or create a character under **My Profile**. Migration 0007 signs out existing sessions, upgrades eligible pending claims and assigns avatar IDs. Review disputed claims before applying it. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.
 
 ### Local checks
 

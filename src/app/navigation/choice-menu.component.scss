@@ -1,0 +1,82 @@
+dialog {
+  position: fixed;
+  inset: var(--top) auto var(--bottom) var(--left);
+  margin: 0;
+  width: var(--width);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+dialog::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  max-height: min(480px, var(--room));
+  padding: 8px;
+  gap: 5px;
+}
+header,
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  padding-left: 10px;
+  font-size: 0.87rem;
+  color: var(--soft);
+}
+header button {
+  width: 40px;
+  height: 40px;
+  font-size: 1.4rem;
+}
+.current {
+  font-weight: 600;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+header button {
+  flex: none;
+}
+.option {
+  overflow-wrap: anywhere;
+}
+.list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+}
+.option {
+  padding: 9px 12px;
+  min-height: 44px;
+  text-align: left;
+  border-radius: 9px;
+  width: 100%;
+  gap: 12px;
+}
+.option:hover {
+  background: var(--hover);
+}
+.option[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+@media (max-width: 850px) {
+  dialog {
+    inset: auto 0 var(--keyboard, 0px);
+    width: 100%;
+    max-width: none;
+    border-radius: 22px 22px 0 0;
+  }
+  section {
+    max-height: min(75dvh, var(--viewport, 75dvh));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  dialog::backdrop {
+    background: #0008;
+  }
+}

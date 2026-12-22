@@ -101,12 +101,29 @@ In Membership & reviews, keep review queues available to their authorized review
 
 **Acceptance check.** Find a player by name, filter by role, open a single invitation and return to the same results. Verify an invitation manager can see role names without changing them. A reviewer without invitation access sees only the reviews they can handle.
 
+## Shared controls
+
+Use segments for two to four short choices where they fit. Use a dropdown for five to ten choices and for narrow layouts. Add search at eleven choices. Show the current value and a checkmark. On mobile, use a titled bottom sheet for long lists. Support arrows, Enter, Escape and touch. Dismissal preserves the value and restores focus. Keep actions in action menus.
+
+The whole heading toggles each independent section. Rotate the right chevron over 180 ms unless motion is reduced. Restore ordinary sections when returning in the same session. Start sensitive and destructive sections collapsed and clear remembered state at sign-out. Give checkboxes a 20 px outline, contrasting tick, independent focus ring and a clickable row at least 44 px tall. Use switches for immediate settings.
+
+Back dismisses the top overlay, then leaves the current detail. Keep the previous allowed tab, period, filters, sort, row and scroll position. Confirm before discarding unsaved edits. Clear restricted state on access changes. Direct entries can use the labeled parent destination.
+
 ## Sign-in and Profile
 
 - Use the orange Pickup Five logo on near-black with subtle court markings, spacious mobile layout, clean headings and condensed sports lettering reserved for branding and major headings. Keep welcome text, full-width Google control, divider, labeled email and password fields, password reveal, Forgot password, orange Sign in button, email code link and invitation guidance in that order. Match control widths and keep autofilled text legible on neutral surfaces.
 - Carry the design through invitation confirmation, account creation, code entry and password reset. Verify narrow screens, keyboard navigation, visible focus, errors and autofill. No recovery link for owners on the public screen. Test normal owner entry and separate emergency access independently.
 - Send branded HTML and plain text for verification, sign-in and recovery. State the purpose, show the existing code as large high-contrast selectable digits, preserve leading zeros and allow copying as one code. Include the 10-minute expiry, never-share warning and instructions to ignore unsolicited mail. Test both formats with images disabled.
-- Offer 40 original transparent SVG illustrations in a consistent bold sports style, cropped visually to circles. Include 8 basketball designs, 10 mascots, 12 basketball characters, 6 equipment designs and 4 special designs. Check silhouettes at roster size. Assign one randomly, allow duplicates and let members change freely in Profile. No paid items, uploads or custom image URLs. Store only a valid catalog ID.
+
+### My Profile
+
+Open the saved player card in viewing mode. Show the active circular avatar, nickname or registered name, approved jersey number, preferred positions and authorized My Progress shortcut. Reuse the card in Players. Compact lists use just the avatar. Keep account and security, review tasks and account deletion separate. Registered name and jersey changes still require approval.
+
+**Edit profile** opens a draft. Choose Classic Hardwood, Blacktop, Arena Spotlight, Team Colors or theme-aware Minimal. Tapping the avatar opens a full-screen phone editor or desktop dialog with a live preview. **Use avatar** updates only the draft. **Save profile** publishes it. Cancel and Back protect unsaved edits. Keep the draft on a failed save so the member can retry.
+
+**Browse** offers 40 presets across 20 NBA characters, 15 basketball roles and five special editions. Search by name, mark favorites, revisit recent choices or randomize. Team, era and position apply only to NBA portraits. **Create** supports face, skin tone, expression, hair, facial hair, headwear, glasses, accessories, jersey and background options with randomize, undo and reset. The decorative jersey number never changes league identity. Check every illustration at 27 px and in the live preview. See [0018](adr/0018-player-appearance.md) for defaults, privacy and retention.
+
+**Quick picks.** Show popular NBA stars first with names visible. Choose a star and select **Use avatar** to keep its preset, or select **Customize** to copy its editable parts into Create. Try a wink, headphones or a basketball. Undo restores the previous character. Applying a preset preserves the saved custom character. Changes take effect when the member saves the profile.
 
 ## History and Roster
 

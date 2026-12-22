@@ -5,21 +5,21 @@
     <h1>History</h1>
     <div class="pair">
       <label
-        >Season<select (change)="changeSeason(+$any($event.target).value)">
+        >Season<select #pfChoice1 (change)="changeSeason(+$any($event.target).value)">
           @for (s of p.league().seasons; track s.id) {
             <option [value]="s.id" [selected]="season() === s.id">{{ s.name }}</option>
-          }
-        </select></label
-      >
+          }</select
+        ><pf-segments [field]="pfChoice1"
+      /></label>
       <label
-        >Night<select (change)="p.selectedNight.set(+$any($event.target).value)">
+        >Night<select #pfChoice2 (change)="p.selectedNight.set(+$any($event.target).value)">
           @for (n of nights(); track n.id) {
             <option [value]="n.id" [selected]="night()?.id === n.id">
               {{ n.date }} · {{ n.name }}
             </option>
-          }
-        </select></label
-      >
+          }</select
+        ><pf-segments [field]="pfChoice2"
+      /></label>
     </div>
     @if (p.can('manageHistory', 'deleteHistory')) {
       @for (key of [night()?.id ?? season() ?? 0]; track key) {
@@ -44,7 +44,9 @@
       @for (item of games(); track item.g.id) {
         @let g = item.g;
         <details
+          pfRemember="history-1"
           class="game"
+          [attr.data-section]="'game-' + g.id"
           (toggle)="auditGame($event, g)"
           (dragover)="dragged() && $event.preventDefault()"
           (drop)="drop(item.num - 1)"
@@ -66,7 +68,7 @@
               Game {{ item.num }}</small
             ><strong [class.won]="g.winner === 0">White</strong
             ><b>{{ g.score?.join(' – ') ?? 'vs' }}</b
-            ><strong [class.won]="g.winner === 1">Black</strong><span aria-hidden="true">⌄</span
+            ><strong [class.won]="g.winner === 1">Black</strong
             ><small class="outcome">
               @if (g.name) {
                 {{ g.name }} ·
@@ -158,11 +160,11 @@
                 <summary>Correct result</summary>
                 <div class="pair">
                   <label
-                    >Winner<select #winner>
+                    >Winner<select #pfChoice3 #winner>
                       <option value="0">White</option>
-                      <option value="1" [selected]="g.winner === 1">Black</option>
-                    </select></label
-                  >
+                      <option value="1" [selected]="g.winner === 1">Black</option></select
+                    ><pf-segments [field]="pfChoice3"
+                  /></label>
                   <label>White<input type="number" #w [value]="g.score?.[0] ?? ''" /></label>
                   <label>Black<input type="number" #b [value]="g.score?.[1] ?? ''" /></label>
                   <button (click)="correct(g, winner.value, w.value, b.value)">

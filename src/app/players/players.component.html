@@ -1,10 +1,10 @@
 <div class="stack">
   <div class="row">
     <h1>Players</h1>
-    @if (p.focusPlayer()) {
-      <button (click)="back()">← Back to {{ tab() }}</button>
-    } @else if (canManage()) {
-      <button class="primary" (click)="select('Roster'); managing.set(true)">
+    @if (p.focusPlayer() && !managing()) {
+      <button class="pf-back" (click)="back()">← Back to {{ p.origin() || tab() }}</button>
+    } @else if (canManage() && !managing()) {
+      <button class="primary" (click)="manage(true)">
         {{ p.can('register') ? 'Add / manage players' : 'Manage roster' }}
       </button>
     }
@@ -20,128 +20,127 @@
     class="mobile"
     aria-label="Player view"
     [disabled]="p.busy()"
-    (change)="select($any($event.target).value)"
+    (change)="select($any($event.target).value, $any($event.target))"
   >
     @for (t of tabs(); track t) {
       <option [selected]="tab() === t">{{ t }}</option>
     }
   </select>
 
-  @if (profile(); as v) {
+  @if (!managing() && profile(); as v) {
     @let d = p.member()?.directory?.[v.id];
-    <section class="identity panel">
-      <pf-face [id]="v.id" [avatar]="v.avatar" />
-      <div>
-        <small>#{{ v.jersey ?? v.id }} · {{ v.positions.join(' / ') || 'Player' }}</small>
-        <h2>{{ p.name(v.id) }} {{ v.id === p.subject() ? '· You' : '' }}</h2>
-        @if (d) {
-          <small
-            >Career · {{ d.nights }} {{ d.nights === 1 ? 'night' : 'nights' }} · {{ d.games }}
-            {{ d.games === 1 ? 'game' : 'games' }} · {{ d.seasons }}
-            {{ d.seasons === 1 ? 'season' : 'seasons' }}</small
-          >
-        }
-      </div>
-      @if (v.id === p.subject()) {
-        <a href="#profile" class="btn">Edit profile</a>
-      } @else if (canManage()) {
-        <button (click)="select('Roster'); managing.set(true)">Manage</button>
+    <pf-player-card [player]="v" [self]="v.id === p.subject()">
+      @if (d) {
+        <small
+          >Career · {{ d.nights }} {{ d.nights === 1 ? 'night' : 'nights' }} · {{ d.games }}
+          {{ d.games === 1 ? 'game' : 'games' }} · {{ d.seasons }}
+          {{ d.seasons === 1 ? 'season' : 'seasons' }}</small
+        >
       }
-    </section>
+      @if (v.id === p.subject()) {
+        <a href="#profile" class="btn">My Profile</a>
+      } @else if (canManage()) {
+        <button (click)="manage(true)">Manage</button>
+      }
+    </pf-player-card>
     @if (personal() || p.can('allStats')) {
       <app-my-progress [other]="!personal()" />
     }
   }
-  <div [hidden]="!!profile()" class="listing">
-    @if (tab() === 'Roster') {
-      @if (managing() && canManage()) {
-        <div class="row">
-          <button (click)="managing.set(false)">← Roster</button>
-          @if (p.can('invite')) {
-            <a class="btn" href="#settings/membership">Membership & reviews</a>
-          }
-        </div>
-        <fieldset [disabled]="p.preview()">
-          <app-check-in [management]="true" />
-          @if (p.can('merge')) {
-            <details>
-              <summary>Merge duplicate profiles</summary>
-              <div class="pair">
-                <label
-                  >Keep<select #keep>
-                    @for (v of p.activePlayers(); track v.id) {
-                      <option [value]="v.id">{{ p.label(v.id) }}</option>
-                    }
-                  </select></label
-                >
-                <label
-                  >Duplicate<select #dup>
-                    @for (v of p.activePlayers(); track v.id) {
-                      <option [value]="v.id">{{ p.label(v.id) }}</option>
-                    }
-                  </select></label
-                >
-                <button (click)="merge(+keep.value, +dup.value)">Merge</button>
-              </div>
-            </details>
-          }
-        </fieldset>
-      } @else {
-        <div class="filters">
-          <input
-            type="search"
-            aria-label="Find a player"
-            placeholder="Search by name or jersey"
-            [value]="search()"
-            (input)="search.set($any($event.target).value)"
-          />
-          <select aria-label="Position" (change)="position.set($any($event.target).value)">
-            <option value="">All positions</option>
-            @for (pos of positions(); track pos) {
-              <option [selected]="pos === position()">{{ pos }}</option>
-            }
-          </select>
-          <small
-            >{{ roster().length }} {{ roster().length === 1 ? 'player' : 'players' }} ·
-            Career</small
-          >
-        </div>
-        <div class="roster">
-          @for (v of roster(); track v.id) {
-            @let d = p.member()?.directory?.[v.id];
-            <button class="person" (click)="p.visit(v.id)">
-              <span class="identity">
-                <pf-face [id]="v.id" [avatar]="v.avatar" />
-                <span
-                  ><strong>{{ p.name(v.id) }}</strong
-                  ><small
-                    >{{ v.positions.join(' / ') || 'Player' }}
-                    {{ p.subject() === v.id ? '· You' : '' }}</small
-                  ></span
-                >
-                <b>#{{ v.jersey ?? v.id }}</b>
-              </span>
-              @if (p.member()?.directory) {
-                <span class="numbers">
-                  <span
-                    >{{ d?.nights ?? 0
-                    }}<small>{{ d?.nights === 1 ? 'Night' : 'Nights' }}</small></span
-                  >
-                  <span
-                    >{{ d?.games ?? 0 }}<small>{{ d?.games === 1 ? 'Game' : 'Games' }}</small></span
-                  >
-                  <span
-                    >{{ d?.seasons ?? 0
-                    }}<small>{{ d?.seasons === 1 ? 'Season' : 'Seasons' }}</small></span
-                  >
-                </span>
-              }
-            </button>
-          } @empty {
-            <p>No matching players.</p>
-          }
-        </div>
+  @if (managing() && canManage()) {
+    <div class="row">
+      <button class="pf-back" (click)="back()">
+        ← Back to {{ p.focusPlayer() ? 'Player' : tab() }}
+      </button>
+      @if (p.can('invite')) {
+        <a class="btn" href="#settings/membership">Membership & reviews</a>
       }
+    </div>
+    <fieldset [disabled]="p.preview()">
+      @defer (on immediate) {
+        <app-check-in [management]="true" />
+      } @placeholder {
+        <p>Loading roster…</p>
+      }
+      @if (p.can('merge')) {
+        <details>
+          <summary>Merge duplicate profiles</summary>
+          <div class="pair">
+            <label
+              >Keep<select #pfChoice1 #keep>
+                @for (v of p.activePlayers(); track v.id) {
+                  <option [value]="v.id">{{ p.label(v.id) }}</option>
+                }</select
+              ><pf-segments [field]="pfChoice1"
+            /></label>
+            <label
+              >Duplicate<select #pfChoice2 #dup>
+                @for (v of p.activePlayers(); track v.id) {
+                  <option [value]="v.id">{{ p.label(v.id) }}</option>
+                }</select
+              ><pf-segments [field]="pfChoice2"
+            /></label>
+            <button (click)="merge(+keep.value, +dup.value)">Merge</button>
+          </div>
+        </details>
+      }
+    </fieldset>
+  }
+  <div [hidden]="!!profile() || managing()" class="listing">
+    @if (tab() === 'Roster') {
+      <div class="filters">
+        <input
+          type="search"
+          aria-label="Find a player"
+          placeholder="Search by name or jersey"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+        <select #pfChoice3 aria-label="Position" (change)="position.set($any($event.target).value)">
+          <option value="">All positions</option>
+          @for (pos of positions(); track pos) {
+            <option [selected]="pos === position()">{{ pos }}</option>
+          }</select
+        ><pf-segments [field]="pfChoice3" />
+        <small
+          >{{ roster().length }} {{ roster().length === 1 ? 'player' : 'players' }} · Career</small
+        >
+      </div>
+      <div class="roster">
+        @for (v of roster(); track v.id) {
+          @let d = p.member()?.directory?.[v.id];
+          <button class="person" (click)="p.visit(v.id)">
+            <span class="identity">
+              <pf-face [id]="v.id" [avatar]="v.avatar" />
+              <span
+                ><strong>{{ p.name(v.id) }}</strong
+                ><small
+                  >{{ v.positions.join(' / ') || 'Player' }}
+                  {{ p.subject() === v.id ? '· You' : '' }}</small
+                ></span
+              >
+              <b>#{{ v.jersey ?? v.id }}</b>
+            </span>
+            @if (p.member()?.directory) {
+              <span class="numbers">
+                <span
+                  >{{ d?.nights ?? 0
+                  }}<small>{{ d?.nights === 1 ? 'Night' : 'Nights' }}</small></span
+                >
+                <span
+                  >{{ d?.games ?? 0 }}<small>{{ d?.games === 1 ? 'Game' : 'Games' }}</small></span
+                >
+                <span
+                  >{{ d?.seasons ?? 0
+                  }}<small>{{ d?.seasons === 1 ? 'Season' : 'Seasons' }}</small></span
+                >
+              </span>
+            }
+          </button>
+        } @empty {
+          <p>No matching players.</p>
+        }
+      </div>
     } @else if (tab() !== 'My Progress') {
       <div class="filters">
         @if (tab() === 'Statistics') {
@@ -155,6 +154,7 @@
         }
         @if (tab() !== 'MVP Race') {
           <select
+            #pfChoice4
             aria-label="Period"
             [disabled]="p.busy()"
             (change)="period.set($any($event.target).value); reload()"
@@ -163,11 +163,12 @@
               @if (item !== 'Career' || tab() === 'Statistics') {
                 <option [selected]="item === period()">{{ item }}</option>
               }
-            }
-          </select>
+            }</select
+          ><pf-segments [field]="pfChoice4" />
         }
         @if (period() !== 'Career') {
           <select
+            #pfChoice5
             aria-label="Season"
             [disabled]="p.busy()"
             (change)="
@@ -176,11 +177,12 @@
           >
             @for (s of p.league().seasons; track s.id) {
               <option [value]="s.id" [selected]="s.id === season()">{{ s.name }}</option>
-            }
-          </select>
+            }</select
+          ><pf-segments [field]="pfChoice5" />
         }
         @if (period() === 'Night') {
           <select
+            #pfChoice6
             aria-label="Night"
             [disabled]="p.busy()"
             (change)="selectedNight.set(+$any($event.target).value); reload()"
@@ -189,8 +191,8 @@
               <option [value]="n.id" [selected]="n.id === night()">
                 {{ n.date }} · {{ n.name }}
               </option>
-            }
-          </select>
+            }</select
+          ><pf-segments [field]="pfChoice6" />
         }
         <button [disabled]="p.busy()" (click)="reload()">Refresh</button>
       </div>
@@ -206,7 +208,12 @@
         @if (!rows().length && query()) {
           <p>No matching players.</p>
         }
-        <app-statistics [rows]="rows()" [showRank]="false" />
+        <app-statistics
+          [rows]="rows()"
+          [showRank]="false"
+          [(mode)]="filters.mode"
+          [(sort)]="filters.sort"
+        />
       } @else if (p.rankings()) {
         @defer (on immediate) {
           <app-leaders [view]="tab()" [rows]="rows()" [nightly]="period() === 'Night'" />

@@ -1,17 +1,21 @@
 <div class="stack">
   @if (p.can('register')) {
-    <details [open]="p.section() === 'register'">
+    <details pfRemember="check-in-1" [open]="p.section() === 'register'">
       <summary>＋ Register a new player</summary>
       <form
         class="stack"
         #newPlayer
-        (submit)="$event.preventDefault(); register(newPlayer, $event)"
+        pfDraft
+        #registration="pfDraft"
+        (discarded)="chosen.set('')"
+        (submit)="$event.preventDefault(); register(newPlayer, $event, registration)"
       >
         <div class="pair">
           <label>Display name<input name="name" required maxlength="60" /></label>
           <label>Nickname (optional)<input name="nickname" maxlength="40" /></label>
           <label
             >Preferred number<select
+              #numberField
               name="jersey"
               [value]="chosen()"
               (change)="chosen.set($any($event.target).value)"
@@ -25,7 +29,9 @@
         </div>
         <div class="row">
           <small>Dimmed numbers are taken</small
-          ><button type="button" class="link" (click)="chosen.set('')">Auto-assign</button>
+          ><button type="button" class="link" (click)="chooseNumber(numberField, '')">
+            Auto-assign
+          </button>
         </div>
         <div class="numbers">
           @for (n of allNumbers(); track n) {
@@ -33,7 +39,7 @@
               type="button"
               [disabled]="!numbers().includes(n)"
               [attr.aria-pressed]="chosen() === n.toString()"
-              (click)="chosen.set(n.toString())"
+              (click)="chooseNumber(numberField, n.toString())"
             >
               {{ n }}
             </button>
@@ -111,7 +117,7 @@
             <app-profile-badge [id]="player.id" />
             <div class="actions">
               @if (management() && p.can('profile') && player.id !== p.subject()) {
-                <button class="text" (click)="editing.set(editing() === player.id ? 0 : player.id)">
+                <button class="text" (click)="editPlayer(player.id)">
                   {{ editing() === player.id ? 'Close' : 'Edit' }}
                 </button>
               }
@@ -141,7 +147,11 @@
               }
             </div>
             @if (management() && editing() === player.id && p.can('profile')) {
-              <app-player-editor [player]="player" (saved)="editing.set(0)" />
+              <app-player-editor
+                [player]="player"
+                (saved)="editing.set(0)"
+                (discarded)="editing.set(0)"
+              />
             }
           </div>
         } @empty {
@@ -154,7 +164,7 @@
     </section>
   }
   @if (management() && p.can('restorePlayer')) {
-    <details (toggle)="showingArchive.set($any($event.target).open)">
+    <details pfRemember="check-in-2" (toggle)="showingArchive.set($any($event.target).open)">
       <summary>Archived players ({{ archived().length }})</summary>
       @if (showingArchive()) {
         @for (v of archived(); track v.id) {

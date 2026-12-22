@@ -25,14 +25,30 @@
           </p>
         }
         @if (a.role !== 'owner') {
-          <div class="actions">
-            <select #choice [attr.aria-label]="'Role for ' + p.label(a.player)">
+          <form
+            class="actions"
+            pfDraft
+            #assignment="pfDraft"
+            (discarded)="until.hidden = duration.value !== 'date'"
+            (submit)="
+              $event.preventDefault();
+              assign(a.player, choice.value, duration.value, until.value, assignment)
+            "
+          >
+            <select
+              #pfChoice1
+              #choice
+              name="role"
+              [attr.aria-label]="'Role for ' + p.label(a.player)"
+            >
               @for (r of assignable(); track r.id) {
                 <option [value]="r.id" [selected]="a.role === r.id">{{ r.name }}</option>
-              }
-            </select>
+              }</select
+            ><pf-segments [field]="pfChoice1" />
             <select
+              #pfChoice2
               #duration
+              name="duration"
               aria-label="Duration"
               (change)="until.hidden = duration.value !== 'date'"
             >
@@ -44,14 +60,15 @@
               @if (a.temporary) {
                 <option value="cancel">End temporary access</option>
               }</select
-            ><input hidden #until type="datetime-local" aria-label="End time" />
-            <button
-              (click)="assign(a.player, choice.value, duration.value, until.value)"
-              [disabled]="p.busy()"
-            >
-              Apply role
-            </button>
-          </div>
+            ><pf-segments [field]="pfChoice2" /><input
+              hidden
+              #until
+              name="until"
+              type="datetime-local"
+              aria-label="End time"
+            />
+            <button type="submit" [disabled]="p.busy()">Apply role</button>
+          </form>
           <details>
             <summary>Ownership</summary>
             <button class="danger" (click)="transfer(a.player)">Transfer ownership</button>
@@ -65,15 +82,23 @@
   <section class="panel stack">
     <div class="row">
       <h2>Roles & permissions</h2>
-      <button (click)="selected.set('')">＋ New role</button>
+      <button (click)="chooseRole('')">＋ New role</button>
     </div>
-    <div class="actions">
-      @for (r of roles(); track r.id) {
-        <button [class.selected]="r.id === current().id" (click)="selected.set(r.id)">
-          {{ r.name }}
-        </button>
-      }
-    </div>
+    <label
+      >Role
+      <select
+        #rolePicker
+        aria-label="Role to edit"
+        (change)="chooseRole(rolePicker.value, rolePicker)"
+      >
+        @if (!selected()) {
+          <option value="" selected>New role</option>
+        }
+        @for (r of roles(); track r.id) {
+          <option [value]="r.id" [selected]="r.id === current().id">{{ r.name }}</option>
+        }</select
+      ><pf-segments [field]="rolePicker"
+    /></label>
     @for (r of [current()]; track r.id) {
       @if (r.id === 'owner') {
         <p>
@@ -83,7 +108,14 @@
       } @else if (r.id === 'public') {
         <p>Visitors can sign in or respond to a private invitation.</p>
       } @else {
-        <form #editor class="stack" (submit)="$event.preventDefault(); save(editor)">
+        <form
+          #editor
+          pfDraft
+          #guard="pfDraft"
+          (discarded)="revert()"
+          class="stack"
+          (submit)="$event.preventDefault(); save(editor, guard)"
+        >
           <label
             >Role name<input
               name="name"
@@ -111,14 +143,25 @@
                   <legend>{{ group.name }}</legend>
                   @for (item of group.actions; track item[0]) {
                     @if (r.id !== 'kiosk' || kiosk.includes(item[0])) {
+                      @let dependent = item[0] === 'viewRankings' && !draft().has('allStats');
                       <label
                         ><input
                           type="checkbox"
                           name="permission"
+                          #box
                           [value]="item[0]"
-                          [checked]="r.permissions.includes(item[0])"
-                        />{{ item[1] }}</label
-                      >
+                          [checked]="draft().has(item[0])"
+                          [disabled]="dependent"
+                          [attr.aria-describedby]="dependent ? 'rankings-note' : null"
+                          (change)="togglePermission(item[0], box)"
+                        />
+                        <span
+                          >{{ item[1] }}
+                          @if (dependent) {
+                            <small id="rankings-note">Requires All individual statistics.</small>
+                          }
+                        </span>
+                      </label>
                     }
                   }
                 </fieldset>

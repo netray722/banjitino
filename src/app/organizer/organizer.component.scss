@@ -44,7 +44,7 @@ nav a[aria-current] {
   background: var(--tint);
   color: var(--accent);
 }
-.back {
+.settings-layout .section button.back {
   display: none;
 }
 .section,
@@ -59,7 +59,7 @@ nav a[aria-current] {
   .settings-layout:not(.detail) .section {
     display: none;
   }
-  .back {
+  .settings-layout .section button.back {
     display: block;
     background: var(--raised);
   }

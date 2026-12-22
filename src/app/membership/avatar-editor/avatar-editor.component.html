@@ -1,0 +1,130 @@
+<dialog #dialog aria-labelledby="avatar-title" (cancel)="$event.preventDefault(); cancel()">
+  <header class="row">
+    <h2 id="avatar-title">Choose avatar</h2>
+    <button type="button" (click)="cancel()">Cancel</button>
+  </header>
+  <div class="studio">
+    <aside>
+      <pf-face [avatar]="preview()" [id]="0" />
+      <div>
+        <strong aria-live="polite">{{ selection() }}</strong>
+        <div class="actions">
+          <button type="button" (click)="random()" [disabled]="!creating() && !results().length">
+            Randomize
+          </button>
+          @if (creating()) {
+            <button type="button" [disabled]="!undoStack().length" (click)="undo()">Undo</button
+            ><button type="button" (click)="reset()">Reset</button>
+          } @else {
+            @if (selectedStar()) {
+              <button type="button" (click)="customizeStar()">Customize</button>
+            }
+            <button type="button" (click)="choose('default')">Default</button>
+          }
+        </div>
+      </div>
+    </aside>
+    <section>
+      <nav aria-label="Avatar source">
+        <button type="button" [attr.aria-pressed]="!creating()" (click)="creating.set(false)">
+          Browse</button
+        ><button type="button" [attr.aria-pressed]="creating()" (click)="creating.set(true)">
+          Create
+        </button>
+      </nav>
+      @if (!creating()) {
+        <div class="groups">
+          @for (g of groups; track g) {
+            <button type="button" [attr.aria-pressed]="group() === g" (click)="changeGroup(g)">
+              {{ g }}
+            </button>
+          }
+        </div>
+        <input
+          type="search"
+          [value]="query()"
+          placeholder="Search by name"
+          aria-label="Search avatars"
+          (input)="query.set($any($event.target).value)"
+        />
+        @if (group() === 'NBA') {
+          <div class="filters">
+            @for (f of filters; track f) {
+              <select
+                [attr.aria-label]="f === 'position' ? 'Position' : f === 'team' ? 'Team' : 'Era'"
+                (change)="changeFilter(f, $any($event.target).value)"
+              >
+                <option value="">
+                  {{ f === 'position' ? 'Position' : f === 'team' ? 'Team' : 'Era' }}
+                </option>
+                @for (v of choices[f]; track v) {
+                  <option [selected]="filter()[f] === v">{{ v }}</option>
+                }
+              </select>
+            }
+          </div>
+        }
+        <div class="tiles">
+          @for (v of results(); track v.key) {
+            <div class="tile">
+              <button
+                type="button"
+                class="pick"
+                [attr.aria-label]="v.name"
+                [attr.aria-pressed]="draft().key === v.key"
+                (click)="choose(v.key)"
+              >
+                <pf-face [id]="0" [avatar]="{ key: v.key }" />{{ v.name }}
+              </button>
+              <button
+                type="button"
+                class="star"
+                [attr.aria-label]="'Favorite ' + v.name"
+                [attr.aria-pressed]="draft().favorites.includes(v.key)"
+                (click)="favorite(v.key)"
+              >
+                {{ draft().favorites.includes(v.key) ? '★' : '☆' }}
+              </button>
+            </div>
+          } @empty {
+            <p role="status">
+              {{
+                group() === 'Favorites'
+                  ? 'Use the star to save a favorite.'
+                  : group() === 'Recent'
+                    ? 'Your recent choices will appear here.'
+                    : 'No matching avatars. Try another name or filter.'
+              }}
+            </p>
+          }
+        </div>
+      } @else {
+        <div class="parts">
+          @for (field of fields; track field) {
+            <label
+              >{{ labels[field]
+              }}<select #partField (change)="part(field, +$any($event.target).value)">
+                @for (option of options[field]; track option; let i = $index) {
+                  <option [value]="i" [selected]="character()[field] === i">{{ option }}</option>
+                }</select
+              ><pf-segments [field]="partField"
+            /></label>
+          }
+          <label
+            >Jersey number<input
+              type="number"
+              min="0"
+              max="999"
+              [value]="character().number"
+              (input)="part('number', +$any($event.target).value)"
+          /></label>
+        </div>
+        <p>Only the illustration changes. Your league number stays the same.</p>
+      }
+    </section>
+  </div>
+  <footer>
+    <small>Preview only until you save your profile.</small
+    ><button type="button" class="primary" (click)="apply()">Use avatar</button>
+  </footer>
+</dialog>

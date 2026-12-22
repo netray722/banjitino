@@ -1,0 +1,32 @@
+:host {
+  min-width: 0;
+  max-width: 100%;
+}
+:host([hidden]) {
+  display: none;
+}
+div {
+  display: flex;
+  gap: 3px;
+  background: var(--bg);
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+div button.btn {
+  flex: auto;
+  padding: 7px 9px;
+  min-height: 44px;
+  white-space: normal;
+  border: 0;
+  color: var(--soft);
+  background: transparent;
+  font-size: 0.86rem;
+}
+div button.btn[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+  box-shadow: 0 1px 4px #0002;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

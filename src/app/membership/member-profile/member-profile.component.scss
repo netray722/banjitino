@@ -1,54 +1,75 @@
 :host {
   display: block;
-  max-width: 44rem;
+  max-width: 48rem;
   margin: auto;
 }
-label {
-  display: grid;
-  gap: 0.5rem;
-}
-.position,
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.identity {
-  padding-block: 0.45rem;
-  overflow-wrap: anywhere;
-}
-input {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.avatars {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
-  gap: 10px;
-  padding-block: 16px;
-}
-.avatars label {
-  position: relative;
-  cursor: pointer;
-  place-items: center;
-  display: grid;
-  --face: 46px;
-}
-.avatars input {
-  position: absolute;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-}
-.avatars input:is(:checked, :focus-visible) + pf-face {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-.preview-guard {
-  border: 0;
+fieldset {
   margin: 0;
   padding: 0;
+  border: none;
   min-width: 0;
+}
+legend {
+  margin-bottom: 6px;
+  color: var(--soft);
+  font-size: 0.92rem;
+}
+fieldset button.edit-avatar {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: 100%;
+  padding: 0 0 4px;
+  border: none;
+  border-radius: 50%;
+  color: white;
+  background: linear-gradient(transparent 65%, #000d);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+fieldset button.edit-avatar:hover {
+  background: #0005;
+}
+.progress {
+  font-weight: 700;
+  padding: 10px;
+  font-size: 0.925rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cards {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cards span {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  background: linear-gradient(110deg, #70351c, #d29556);
+  border: 1px solid #a3a3a378;
+}
+span[data-swatch='1'] {
+  background: #222;
+}
+span[data-swatch='2'] {
+  background: linear-gradient(#718db6, #171b4d);
+}
+span[data-swatch='3'] {
+  background: linear-gradient(130deg, #172958 50%, #ed7132 50%);
+}
+span[data-swatch='4'] {
+  background: var(--panel);
+}
+details p,
+details strong {
+  display: block;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.risk {
+  color: var(--danger, #ffab95);
 }

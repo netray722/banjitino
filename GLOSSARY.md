@@ -140,7 +140,16 @@ Up to three teammates with whom the member has the highest qualifying winning re
 Up to three opponents against whom the member has the lowest qualifying win rates. Both lists are private to that member.
 
 **Avatar**\
-A profile illustration selected by ID from the shared catalog.
+The member's active illustration. It shows branded initials, a fixed preset or a custom character made from approved parts. The account retains one character even when a preset is active.
+
+**NBA portrait**\
+A ready-made **avatar** inspired by an NBA player. A member can pick it by name or use its character parts as a starting point for their own avatar.
+
+**Custom character**\
+A member's own editable **avatar**, assembled from the available parts. The member keeps one character even while using another **avatar**.
+
+**Player card**\
+The shared presentation of an avatar, display name, approved jersey number, positions and card background. Account controls and drafts stay private.
 
 **Ability rating**\
 An internal assessment used when balancing teams. It is separate from a player’s recorded game statistics.\
