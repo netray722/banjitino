@@ -26,7 +26,7 @@ To change the live message after setup, update the row with `id = 1` in the `cov
 
 ## Pickup Five
 
-See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch requires migrations 0005 and 0006. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.
+See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). Apply migrations through 0007 before opening enrollment. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Migration 0007 disables the session lookup used by older deployments. Back up any development data you want to keep before using `npm start`, which applies local migrations.
 
 ### Local checks
 

@@ -206,10 +206,21 @@ test('migrate, invite, approve, sign in, isolate records and protect owner contr
   assert.equal(start.lockdown, true);
   assert.deepEqual(start.settings.prior, [{ player: 3, role: 'admin' }]);
   assert.equal(start.settings.assignments.length, 0);
-  assert.equal(await db.prepare('SELECT count(*) FROM court_sessions').first('count(*)'), 0);
+  assert.equal(
+    await db.prepare('SELECT count(*) FROM retired_court_sessions').first('count(*)'),
+    0,
+  );
   await member.get('', 403);
   await owner.post('setLockdown', { enabled: false });
   await member.get('', 403);
+  // Every pre-membership release requires this table, even for a signed-out read.
+  await assert.rejects(
+    db.prepare('SELECT role FROM court_sessions WHERE token=?').bind('legacy').first(),
+    /no such table: court_sessions/,
+  );
+  await member.get('?backup', 403);
+  await member.get('?activity', 403);
+  await member.get('?photo=00000000-0000-0000-0000-000000000000', 403);
   const email = 'jordan@example.test';
   const first = await owner.post('invite', { id: 3 });
   const { key: invite } = await owner.post('invite', { id: 3 });
