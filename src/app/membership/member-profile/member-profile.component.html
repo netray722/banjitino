@@ -1,0 +1,105 @@
+<div class="stack">
+  <div class="row">
+    <h1>Profile</h1>
+    <button (click)="p.send({ type: 'logout' })">Sign out</button>
+  </div>
+  @let m = p.member();
+  @if (m?.elevated && !m?.recovery && !p.lockdown()) {
+    <section class="panel row">
+      <span>{{ p.roleName() }} mode</span>
+      <button class="primary" (click)="switchMode()">
+        Switch to {{ p.admin() ? 'Player' : m?.elevated }}
+      </button>
+    </section>
+  }
+  @if (player(); as v) {
+    <section class="panel stack">
+      <div class="identity">
+        <pf-face [id]="v.id" [photo]="v.photo" />
+        <div>
+          <h2>{{ p.label(v.id) }}</h2>
+          <small>{{ m?.email }}</small>
+        </div>
+      </div>
+      @if (p.can('ownProfile')) {
+        <form class="stack" #editForm (submit)="$event.preventDefault(); edit(editForm)">
+          <label>Nickname<input name="nickname" maxlength="40" [value]="v.nickname ?? ''" /></label>
+          <label>Photo<input type="file" accept="image/*" name="photo" /></label>
+          <div class="actions">
+            @for (position of positions; track position) {
+              <label class="position"
+                ><input
+                  type="checkbox"
+                  name="position"
+                  [checked]="v.positions.includes(position)"
+                  [value]="position"
+                />{{ position }}</label
+              >
+            }
+          </div>
+          <button class="primary" [disabled]="p.busy()">Save profile</button>
+        </form>
+      }
+    </section>
+    @if (p.can('ownProfile')) {
+      <details>
+        <summary>Registered name and jersey</summary>
+        <form
+          class="stack"
+          (submit)="
+            $event.preventDefault();
+            p.send(
+              { type: 'requestProfile', name: name.value, jersey: +jersey.value },
+              'Request submitted'
+            )
+          "
+        >
+          <label>Registered name<input #name required maxlength="60" [value]="v.name" /></label>
+          <label
+            >Jersey number<input
+              #jersey
+              required
+              type="number"
+              min="0"
+              max="999"
+              [value]="v.jersey"
+          /></label>
+          <button>Request approval</button>
+        </form>
+      </details>
+    }
+    <app-reviews />
+    <details>
+      <summary>Manage sign-in methods</summary>
+      <p>
+        Email codes enabled · Password {{ m?.password ? 'set' : 'not set' }} · Google
+        {{ m?.google ? 'linked' : 'unlinked' }}
+      </p>
+      <app-sign-in [link]="true" />
+    </details>
+    <details>
+      <summary>Player directory</summary>
+      @for (person of p.activePlayers(); track person.id) {
+        <div class="identity">
+          <pf-face [id]="person.id" [photo]="person.photo" />{{ p.label(person.id) }}
+          @if (person.nickname) {
+            · {{ person.name }}
+          }
+        </div>
+      }
+    </details>
+    <details>
+      <summary>Delete account</summary>
+      <p>
+        Your league record and registered name will remain. This removes your login and returns the
+        player to Unclaimed.
+      </p>
+      <button class="danger" (click)="remove()">Delete account</button>
+    </details>
+  } @else {
+    <p>
+      Owner recovery session. Assign ownership to your approved account under Roles & permissions.
+    </p>
+    <a href="#settings/roles">Manage roles</a>
+  }
+</div>

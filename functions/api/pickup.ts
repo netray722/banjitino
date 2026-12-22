@@ -1,336 +1,281 @@
-import { describeChange, historyTarget } from '../../server/activity';
-import { assignLegacyNumbers } from '../../src/app/jersey-numbers';
-import { DEFAULT_ROLES } from '../../src/app/organizer/access.constants';
-import type { AccessRole, Assignment } from '../../src/app/organizer/access.types';
-import { organizerFor, changeAccess } from '../../server/organizer-access';
 import type { Env } from '../../server/pickup-env.types';
-import type { League, Role } from '../../src/app/pickup.types';
+import type { Context, Transaction } from '../../server/member.types';
+import { context, response, changeSession, switchMode } from '../../server/member-session';
+import { authenticate, invitation, limit } from '../../server/member-auth';
+import { load, persist, snapshot } from '../../server/member-store';
+import { memberAction } from '../../server/member-actions';
+import {
+  leagueAction,
+  protectPhotos,
+  cleanPhotos,
+  expireGrants,
+} from '../../server/league-actions';
+import { leagueView, personalGames } from '../../server/member-privacy';
+import { requireRule } from '../../src/app/scorebook/box-score';
+import type { Command } from '../../src/app/pickup.types';
 import { EMPTY } from '../../src/app/pickup.constants';
-import { apply, publicLeague } from '../../src/app/league';
 
-function response(data: unknown, status = 200, cookie?: string) {
-  const headers = new Headers({
-    'Cache-Control': 'private, no-store',
-    'X-Content-Type-Options': 'nosniff',
-  });
-  if (cookie) headers.set('Set-Cookie', cookie);
-  return Response.json(data, { status, headers });
+function stale() {
+  return response(
+    { error: 'Another device made a change. Review the updated court and retry.' },
+    409,
+  );
 }
-async function load(db: D1Database) {
-  const [meta, parts] = await db.batch<Record<string, unknown>>([
-    db.prepare('SELECT revision FROM court_version'),
-    db.prepare('SELECT body FROM court_parts ORDER BY part'),
-  ]);
-  const revision = Number(meta.results[0]['revision']);
-  const decoder = new TextDecoder();
-  const json =
-    parts.results
-      .map((row) => decoder.decode(new Uint8Array(row['body'] as number[]), { stream: true }))
-      .join('') + decoder.decode();
-  const league: League = json ? JSON.parse(json) : structuredClone(EMPTY);
-  assignLegacyNumbers(league.players);
-  return { league, revision };
+function blocked(c: Context) {
+  return response(
+    { lockdown: c.lockdown, error: c.lockdown ? 'Owner access required.' : 'Sign in first.' },
+    403,
+  );
 }
-// Compare the revision and replace the snapshot in a single D1 transaction.
-// Split on bytes so an entire season doesn't have to fit in a single SQL value.
-async function persist(
-  db: D1Database,
-  l: League | undefined,
-  revision: number,
-  key: string,
-  changes: D1PreparedStatement[],
-  actor: string,
-  summary: string,
-) {
-  const sql = [
-    db
-      .prepare('UPDATE court_version SET revision=revision+1, writer=? WHERE revision=?')
-      .bind(key, revision),
-    ...changes,
-    db
-      .prepare(
-        'INSERT INTO court_activity(id,actor,summary,time) SELECT revision,?,?,? FROM court_version WHERE writer=?',
-      )
-      .bind(actor, summary, Date.now(), key),
-  ];
-  if (l) {
-    sql.push(
-      db
-        .prepare('DELETE FROM court_parts WHERE EXISTS(SELECT 1 FROM court_version WHERE writer=?)')
-        .bind(key),
+async function get(c: Context, url: URL) {
+  const { db, request, env, role, owner, subject, revision, can } = c;
+  const params = url.searchParams;
+  if (params.has('auth')) {
+    const value = params.get('invite');
+    const id = !c.lockdown && value ? await invitation(c, value) : null;
+    const player = id
+      ? (await load(db)).league.players.find((p) => p.id === id && !p.archived)
+      : null;
+    return response({
+      lockdown: c.lockdown,
+      googleClient: c.lockdown ? undefined : env.GOOGLE_CLIENT_ID,
+      player: player ? player.name + ' #' + player.jersey : undefined,
+      invalid: !!value && !player,
+    });
+  }
+  if (c.lockdown && !owner) return blocked(c);
+  if (role === 'public') return blocked(c);
+  if (params.has('activity')) {
+    if (!owner) return blocked(c);
+    const before = Number(params.get('before') || Number.MAX_SAFE_INTEGER);
+    return response(
+      (
+        await db
+          .prepare('SELECT * FROM court_activity WHERE id<? ORDER BY id DESC LIMIT 50')
+          .bind(before)
+          .all()
+      ).results,
     );
-    const bytes = new TextEncoder().encode(JSON.stringify(l));
-    for (let pos = 0; pos < bytes.length; pos += 96000)
-      sql.push(
-        db
-          .prepare(
-            'INSERT INTO court_parts(part,body) SELECT ?,? WHERE EXISTS(SELECT 1 FROM court_version WHERE writer=?)',
-          )
-          .bind(pos, bytes.slice(pos, pos + 96000).buffer, key),
-      );
   }
-  const result = await db.batch(sql);
-  return result[0].meta.changes === 1;
-}
-export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
-  const db = env.PICKUP,
-    url = new URL(request.url);
-  if (!db) return response({ error: 'The Pickup Five database is not connected.' }, 503);
-  const token =
-    request.headers.get('cookie')?.match(/(?:^|;\s*)pf_session=([a-f0-9-]+)/)?.[1] ?? '';
-  const now = Date.now();
-  const session = await db
-    .prepare(
-      `SELECT v.revision,v.roles,v.lockdown,s.role,s.organizer,o.role AS assigned
-      FROM court_version v LEFT JOIN court_sessions s ON s.token=? AND s.expires>?
-      LEFT JOIN organizers o ON o.player=s.organizer`,
-    )
-    .bind(token, now)
-    .first<{
-      revision: number;
-      lockdown: number;
-      roles: string | null;
-      role: Role | null;
-      organizer: number | null;
-      assigned: string | null;
-    }>();
-  if (!session) return response({ error: 'Missing court version.' }, 503);
-  const roles: AccessRole[] = session.roles
-    ? JSON.parse(session.roles)
-    : structuredClone(DEFAULT_ROLES);
-  // Roles saved before history management lack this permission even on the immutable owner.
-  if (!roles.find((r) => r.id === 'owner')?.permissions.includes('manageHistory')) {
-    for (const r of roles)
-      if (r.id === 'owner' || r.id === 'admin') r.permissions.push('manageHistory');
-  }
-  let organizer = session.organizer;
-  const assigned = roles.find((r) => r.id === (organizer === 0 ? 'owner' : session.assigned));
-  let role: Role = assigned && session.role ? session.role : 'public';
-  const owner = role === 'admin' && organizer === 0;
-  let lockdown = session.lockdown !== 0;
-  const restricted = lockdown && !owner;
-  const denyAccess = () => response({ lockdown: true, error: 'Owner access required.' }, 403);
-  if (restricted && request.method !== 'POST') return denyAccess();
-  const access = role === 'admin' ? assigned! : roles.find((r) => r.id === role)!;
-  const kiosk = roles.find((r) => r.id === 'kiosk')!;
-  if (role === 'kiosk')
-    access.permissions = access.permissions.filter((p) => assigned!.permissions.includes(p));
-  const canLock = role === 'admin' && kiosk.permissions.some((k) => access.permissions.includes(k));
-  const subject = role === 'public' ? undefined : organizer;
-  const assignments = async () =>
-    (await db.prepare('SELECT player,role FROM organizers ORDER BY player').all<Assignment>())
-      .results;
-  const snapshot = async (league: League, revision: number) => ({
-    role,
-    owner,
-    lockdown,
-    access,
-    subject,
-    revision,
-    canLock: !lockdown && canLock,
-    settings: owner ? { roles, assignments: await assignments() } : undefined,
-    league: owner ? league : publicLeague(league, access.permissions),
-  });
-  if (request.method === 'GET') {
-    if (url.searchParams.has('activity')) {
-      if (!owner) return response({ error: 'Owner access required.' }, 403);
-      const before = Number(url.searchParams.get('before') || Number.MAX_SAFE_INTEGER);
-      return response(
-        (
-          await db
-            .prepare('SELECT * FROM court_activity WHERE id<? ORDER BY id DESC LIMIT 50')
-            .bind(before)
-            .all()
-        ).results,
-      );
-    }
-    const photo = url.searchParams.get('photo');
-    if (photo) {
-      if (!/^[a-f0-9-]{36}$/.test(photo)) return response({}, 404);
-      const image = await env.PHOTOS?.get(photo);
-      return image
-        ? new Response(image.body, {
-            headers: {
-              'Content-Type': 'image/jpeg',
-              'X-Content-Type-Options': 'nosniff',
-              'Cache-Control': 'private, no-store',
-            },
-          })
-        : response({}, 404);
-    }
-    if (url.searchParams.has('backup')) {
-      if (!access.permissions.includes('export'))
-        return response({ error: 'Export access required.' }, 403);
-      const s = await load(db);
-      if (s.revision !== session.revision) return response({ error: 'Refresh and retry.' }, 409);
-      return response(s.league);
-    }
+  const photo = params.get('photo');
+  const backup = params.has('backup');
+  const permissionsKey = c.assigned!.id;
+  if (
+    !photo &&
+    !backup &&
+    params.get('role') === role &&
+    (params.get('subject') || '') === (role === 'kiosk' ? '' : String(subject)) &&
+    params.get('permissions') === permissionsKey &&
+    params.get('since') === String(revision)
+  )
+    return response(null);
+  const s = await load(db);
+  if (s.revision !== revision) return stale();
+  if (photo) {
     if (
-      url.searchParams.get('role') === role &&
-      (url.searchParams.get('subject') || '') === String(subject ?? '') &&
-      url.searchParams.get('since') === String(session.revision)
+      role === 'kiosk' ||
+      !/^[a-f0-9-]{36}$/.test(photo) ||
+      !s.league.players.some(
+        (p) =>
+          p.photo === photo &&
+          (!p.archived || p.id === subject || owner || can('lineups', 'restorePlayer')),
+      )
     )
-      return response(null);
-    const s = await load(db);
-    if (s.revision !== session.revision) return response({ error: 'Refresh and retry.' }, 409);
-    return response(await snapshot(s.league, s.revision));
+      return response({}, 404);
+    const stored = await env.PHOTOS?.get(photo);
+    const bytes = stored
+      ? null
+      : await db
+          .prepare('SELECT body FROM profile_photos WHERE photo=?')
+          .bind(photo)
+          .first<number[]>('body');
+    const image = stored?.body ?? (bytes && new Uint8Array(bytes));
+    return image
+      ? new Response(image, {
+          headers: {
+            'Content-Type': 'image/jpeg',
+            'X-Content-Type-Options': 'nosniff',
+            'Cache-Control': 'private, no-store',
+          },
+        })
+      : response({}, 404);
   }
+  if (backup) {
+    if (!can('export')) return blocked(c);
+    if (
+      !(await persist(
+        db,
+        undefined,
+        revision,
+        crypto.randomUUID(),
+        [],
+        'Player ' + subject,
+        owner ? 'Downloaded owner backup' : 'Exported permitted league data',
+      ))
+    )
+      return stale();
+    return response(leagueView(s.league, c));
+  }
+  return response({ ...(await snapshot(c, s.league)), permissionsKey });
+}
+async function handle(request: Request, env: Env) {
+  const db = env.PICKUP;
+  if (!db) return response({ error: 'The Pickup Five database is not connected.' }, 503);
+  const c = await context(env, db, request);
+  const { role, subject, lockdown, owner, now, can, revision } = c;
+  const url = new URL(request.url);
+  if (request.method === 'GET') return get(c, url);
   if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin)
     return response({ error: 'Same-origin POST required.' }, 403);
-  if (restricted && !request.headers.get('content-type')?.startsWith('application/json'))
-    return denyAccess();
-  if (
-    request.headers.get('content-type') === 'image/jpeg' &&
-    access.permissions.includes('profile')
-  ) {
-    if (!env.PHOTOS) return response({ error: 'Photo storage is not configured.' }, 503);
-    const image = await request.arrayBuffer();
-    if (image.byteLength > 500000 || new Uint8Array(image)[0] !== 255)
-      return response({ error: 'Use a JPEG under 500 KB.' }, 400);
+  const content = request.headers.get('content-type') ?? '';
+  if (content === 'image/jpeg') {
+    if ((lockdown && !owner) || !can('profile', 'ownProfile')) return blocked(c);
+    const maxBytes = env.PHOTOS ? 500000 : 128000;
+    const hint = 'Use a JPEG up to ' + maxBytes / 1000 + ' KB.';
+    requireRule(Number(request.headers.get('content-length')) <= maxBytes, hint);
+    await limit(c, 'photo:' + subject, 12);
+    const image = new Uint8Array(await request.arrayBuffer());
+    requireRule(
+      image.length <= maxBytes &&
+        image[0] === 255 &&
+        image[1] === 216 &&
+        image.at(-2) === 255 &&
+        image.at(-1) === 217,
+      hint,
+    );
     const photo = crypto.randomUUID();
-    await env.PHOTOS.put(photo, image);
+    const pending = db
+      .prepare('INSERT INTO photo_uploads VALUES(?,?,?)')
+      .bind(photo, subject, now + 3600000);
+    if (env.PHOTOS) {
+      await pending.run();
+      await env.PHOTOS.put(photo, image);
+    } else {
+      await db.batch([
+        db
+          .prepare(
+            'DELETE FROM profile_photos WHERE photo IN (SELECT photo FROM photo_uploads WHERE expires<=?)',
+          )
+          .bind(now),
+        db.prepare('DELETE FROM photo_uploads WHERE expires<=?').bind(now),
+        pending,
+        db.prepare('INSERT INTO profile_photos(photo,body) VALUES(?,?)').bind(photo, image.buffer),
+      ]);
+    }
     return response({ photo });
   }
-  if (!request.headers.get('content-type')?.startsWith('application/json'))
-    return response({}, 415);
-  const data = await request
-    .json<{
-      type: string;
-      password?: string;
-      revision: number;
-      id?: number;
-      duplicate?: number;
-      enabled?: boolean;
-    }>()
-    .catch(() => null);
-  if (!data) return response({ error: 'Missing request.' }, 400);
-  if (restricted && data.type !== 'login' && data.type !== 'logout') return denyAccess();
-  if (['login', 'kiosk', 'logout'].includes(data.type)) {
-    if (data.type === 'login') {
-      const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
-      await db.prepare('DELETE FROM court_attempts WHERE expires<=?').bind(now).run();
-      const count = await db
-        .prepare(
-          'INSERT INTO court_attempts VALUES(?,1,?) ON CONFLICT(address) DO UPDATE SET attempts=attempts+1 RETURNING attempts',
-        )
-        .bind(ip, now + 300000)
-        .first<number>('attempts');
-      if ((count ?? 0) > 10) return response({ error: 'Try again in five minutes.' }, 429);
-      organizer = await organizerFor(db, env, data.password);
-      if (organizer === null || (lockdown && organizer !== 0))
-        return response({ error: 'Password not accepted.' }, 403);
-      await db.prepare('DELETE FROM court_attempts WHERE address=?').bind(ip).run();
-      role = 'admin';
-    } else if (data.type === 'kiosk') {
-      if (lockdown) return denyAccess();
-      if (!canLock) return response({ error: 'Organizer access required.' }, 403);
-      role = 'kiosk';
-    } else role = 'public';
-    const next = role === 'public' ? '' : crypto.randomUUID();
-    await db
-      .prepare('DELETE FROM court_sessions WHERE token=? OR expires<=?')
-      .bind(token, now)
-      .run();
-    if (next)
-      await db
-        .prepare('INSERT INTO court_sessions VALUES(?,?,?,?)')
-        .bind(next, role, now + 43200000, organizer)
-        .run();
-    return response(
-      { role },
-      200,
-      'pf_session=' +
-        next +
-        '; HttpOnly; Path=/api/pickup; SameSite=Strict; Max-Age=' +
-        (next ? 43200 : 0) +
-        (url.protocol === 'https:' ? '; Secure' : ''),
-    );
-  }
-  if (role === 'public') return response({ error: 'Sign in first.' }, 403);
-  if (data.type === 'setLockdown' && !owner)
-    return response({ error: 'Owner access required.' }, 403);
-  const { league, revision } = await load(db);
-  const stale = () =>
-    response({ error: 'Another device made a change. Review the updated court and retry.' }, 409);
-  if (data.revision !== revision || session.revision !== revision) return stale();
-  const managing = ['grant', 'assign', 'revoke', 'saveRole', 'deleteRole'].includes(data.type);
-  if ((managing || data.type === 'restore' || data.type === 'purgeHistory') && !owner)
-    return response({ error: 'Owner access required.' }, 403);
-  const key = crypto.randomUUID();
-  const actor =
-    (organizer === 0
-      ? 'Owner'
-      : (league.players.find((p) => p.id === organizer)?.name ?? 'Player') +
-        ' (ID ' +
-        organizer +
-        ')') + (role === 'kiosk' ? ' · kiosk' : '');
-  try {
-    if (data.type === 'setLockdown') {
-      if (typeof data.enabled !== 'boolean')
-        return response({ error: 'Choose whether to enable lockdown.' }, 400);
-      const change = db
-        .prepare('UPDATE court_version SET lockdown=? WHERE writer=?')
-        .bind(Number(data.enabled), key);
-      const summary = data.enabled ? 'Enabled lockdown' : 'Disabled lockdown';
-      if (!(await persist(db, undefined, revision, key, [change], actor, summary))) return stale();
-      lockdown = data.enabled;
-      return response(await snapshot(league, revision + 1));
-    }
-    if (managing) {
-      const change = await changeAccess(db, data, league, roles, await assignments(), key);
-      if (!(await persist(db, undefined, revision, key, change.statements, actor, change.summary)))
-        return stale();
-      return response({ ...(await snapshot(league, revision + 1)), key: change.key });
-    }
+  if (!content.startsWith('application/json')) return response({}, 415);
+  const data = await request.json<Command>().catch(() => null);
+  if (!data || typeof data.type !== 'string') return response({ error: 'Missing request.' }, 400);
+  const action = data.type;
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
+  if (action === 'logout') return changeSession(c, null);
+  if (action === 'login') {
+    await limit(c, 'recovery:' + ip, 10);
+    if (!env.PICKUP_PASSWORD || data['password'] !== env.PICKUP_PASSWORD)
+      return response({ error: 'Owner password not accepted.' }, 403);
     if (
-      (data.type === 'deletePlayer' || data.type === 'merge') &&
-      !access.permissions.includes(data.type)
+      !(await persist(
+        db,
+        undefined,
+        revision,
+        crypto.randomUUID(),
+        [],
+        'Owner recovery',
+        'Opened emergency owner session with full league access',
+      ))
     )
-      return response({ error: 'This action is not permitted for your role.' }, 403);
-    const removed =
-      data.type === 'deletePlayer' ? data.id : data.type === 'merge' ? data.duplicate : undefined;
-    const target = league.players.find((p) => p.id === removed);
-    if (removed && (await assignments()).some((a) => a.player === removed))
-      return response({ error: 'Ask the owner to revoke this player’s access first.' }, 400);
-    const nightId = league.nights.find((n) => !n.closed)?.id;
-    const previous = [
-      'editSeason',
-      'editNight',
-      'editGame',
-      'removeHistory',
-      'restoreHistory',
-      'purgeHistory',
-    ].includes(data.type)
-      ? historyTarget(league, Number(data.id))
-      : undefined;
-    const updated = apply(league, data, role, access.permissions, owner);
-    if (data.type === 'restore') {
-      const grants = await assignments();
-      if (
-        grants.some(
-          (g) =>
-            !updated.players.some(
-              (p) =>
-                p.id === g.player &&
-                !p.archived &&
-                p.name === league.players.find((old) => old.id === g.player)?.name,
-            ),
-        )
-      )
-        return response(
-          { error: 'Revoke access for missing or changed players before restoring.' },
-          400,
-        );
-    }
-    const summary =
-      data.type === 'deletePlayer' && target
-        ? (target.archived ? 'Archived ' : 'Deleted ') + target.name + ' (ID ' + target.id + ')'
-        : describeChange(updated, { ...data, nightId, previous });
-    if (!(await persist(db, updated, revision, key, [], actor, summary))) return stale();
-    return response(await snapshot(updated, revision + 1));
+      return stale();
+    return changeSession({ ...c, revision: revision + 1 }, 0, 'admin');
+  }
+  if (lockdown && !owner) return blocked(c);
+  const auth = ['sendCode', 'signIn', 'linkAccount'].includes(action);
+  if (auth) await limit(c, 'identity:' + ip, 30);
+  if (!auth && role === 'public') return blocked(c);
+  if (action === 'mode') return switchMode(c, data['elevate'] === true);
+  // Only a claim needs the roster. Session creation and writes still check the revision.
+  const s = auth && data['purpose'] !== 'claim' ? { league: EMPTY, revision } : await load(db);
+  if (revision !== s.revision || (!auth && data['revision'] !== revision)) return stale();
+  const { league } = s;
+  if (action === 'kiosk') {
+    const night = league.nights.find((n) => !n.closed);
+    if (!night || lockdown || role !== 'admin' || !can('register', 'checkIn', 'checkout'))
+      return blocked(c);
+    return changeSession(c, subject, 'kiosk', night.id);
+  }
+  const t: Transaction = {
+    ...c,
+    league,
+    writer: crypto.randomUUID(),
+    statements: [],
+    saveLeague: false,
+  };
+  const actor =
+    subject === 0
+      ? 'Owner recovery'
+      : role === 'public'
+        ? 'Applicant'
+        : (league.players.find((p) => p.id === subject)?.name ?? 'Player') +
+          ' (ID ' +
+          subject +
+          ')' +
+          (role === 'kiosk' ? ' · kiosk' : '');
+  let summary: string, reply: unknown;
+  const prior = new Map(league.players.map((p) => [p.id, p.photo]));
+  if (auth) {
+    const result = await authenticate(t, data);
+    if (result instanceof Response) return result;
+    summary = result.summary;
+    reply = result.reply;
+  } else if (action === 'viewGame') {
+    const game = league.nights.flatMap((n) => n.games).find((g) => g.id === data['id']);
+    requireRule(
+      can('allStats') && can('lineups') && game?.published,
+      'Private access not permitted.',
+    );
+    summary = 'Viewed private box score for game ' + game.id;
+  } else if (action === 'viewStats') {
+    const id = data['id'];
+    requireRule(
+      can('allStats') && league.players.some((p) => p.id === id),
+      'Private access not permitted.',
+    );
+    summary = 'Viewed statistics for player ' + id;
+    if (!can('lineups') || !can('history'))
+      reply = { role, games: personalGames(league, Number(id)) };
+  } else {
+    summary = (await memberAction(t, data)) ?? (await leagueAction(t, data));
+  }
+  if (t.saveLeague) {
+    await protectPhotos(t, prior);
+    expireGrants(t);
+  }
+  if (
+    !(await persist(
+      db,
+      t.saveLeague ? t.league : undefined,
+      revision,
+      t.writer,
+      t.statements,
+      actor,
+      summary,
+    ))
+  )
+    return stale();
+  if (t.saveLeague) await cleanPhotos(t).catch(() => undefined);
+  return response(reply ?? { role, key: t.key });
+}
+export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
+  try {
+    return await handle(request, env);
   } catch (e) {
-    const message =
-      e instanceof Error && e.constructor === Error ? e.message : 'Invalid basketball record.';
-    return response({ error: message }, message.includes('not permitted') ? 403 : 400);
+    const reason =
+      e instanceof Error && e.constructor === Error && !/D1_|SQLITE|fetch|R2_/i.test(e.message)
+        ? e.message
+        : 'Invalid request or unavailable service.';
+    return response(
+      { error: reason },
+      reason.includes('not permitted') ? 403 : reason.startsWith('Too many') ? 429 : 400,
+    );
   }
 };

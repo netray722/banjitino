@@ -1,0 +1,98 @@
+@let claim = options()?.player;
+<div class="stack">
+  <h2>
+    {{
+      link()
+        ? 'Sign-in methods'
+        : claim
+          ? 'Claim ' + claim
+          : mode() === 'reset'
+            ? 'Reset password'
+            : 'Member sign-in'
+    }}
+  </h2>
+  @if (link()) {
+    <p>
+      Verify your email to change it or set a password. Linking Google requires the same email.
+      Changing email disconnects Google and clears your old password. Set a new password here or use
+      email codes. Saving signs you out everywhere.
+    </p>
+  }
+  @if (claim) {
+    <p>Your history stays private until an administrator approves this claim.</p>
+  }
+  <div #googleButton [hidden]="options()?.invalid || mode() === 'reset'"></div>
+  @if (options()?.invalid) {
+    <p>This invitation expired or was replaced. Ask for a fresh invitation.</p>
+    <button (click)="decline()">Return to sign-in</button>
+  } @else if (options()) {
+    <form class="stack" (submit)="$event.preventDefault(); submit()">
+      <label>Email<input type="email" autocomplete="email" [formField]="fields.email" /></label>
+      @if (sent()) {
+        <label
+          >Six-digit code<input
+            autocomplete="one-time-code"
+            inputmode="numeric"
+            [formField]="fields.code"
+        /></label>
+      }
+      @if ((!claim && !link() && mode() === 'password') || (sent() && mode() !== 'code')) {
+        <label
+          >{{
+            link() || claim
+              ? 'New password (optional)'
+              : mode() === 'reset'
+                ? 'New password'
+                : 'Password'
+          }}
+          <input
+            type="password"
+            [attr.autocomplete]="
+              mode() === 'reset' || claim || link() ? 'new-password' : 'current-password'
+            "
+            [formField]="fields.password"
+        /></label>
+        @if (link() || claim || mode() === 'reset') {
+          <small>Use 15 or more characters. You can also sign in with an email code.</small>
+        }
+      }
+      <button class="btn primary" [disabled]="busy()">
+        {{
+          busy()
+            ? 'Please wait…'
+            : sent()
+              ? claim
+                ? 'Request approval'
+                : link()
+                  ? 'Save and sign out'
+                  : mode() === 'reset'
+                    ? 'Reset password'
+                    : 'Verify code'
+              : claim || link() || mode() !== 'password'
+                ? 'Send email code'
+                : 'Sign in'
+        }}
+      </button>
+    </form>
+    @if (sent()) {
+      <button class="text" (click)="choose(mode())">Change email or request a new code</button>
+    }
+    @if (claim) {
+      <button class="text" (click)="decline()">This isn’t me</button>
+    } @else if (!link()) {
+      @if (mode() !== 'password') {
+        <button class="text" (click)="choose('password')">Use a password</button>
+      } @else {
+        <button class="text" (click)="choose('code')">Sign in with an email code</button>
+        <button class="text" (click)="choose('reset')">Forgot password?</button>
+      }
+      <small>New player? Ask an administrator for your invitation.</small>
+    }
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+</div>

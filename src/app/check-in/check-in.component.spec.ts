@@ -38,7 +38,10 @@ async function render(management: boolean, open: boolean, role = 'admin') {
       league,
       revision: 1,
       role: role === 'kiosk' ? 'kiosk' : 'admin',
-      access: DEFAULT_ROLES.find((r) => r.id === role),
+      access:
+        role === 'organizer'
+          ? { id: role, name: 'Custom organizer', permissions: ['register', 'checkIn', 'checkout'] }
+          : DEFAULT_ROLES.find((r) => r.id === role),
     });
   await pending;
   const fixture = TestBed.createComponent(CheckIn);
@@ -56,6 +59,10 @@ describe('Check-in', () => {
     expect(el.textContent).toContain('Check-in is closed');
     expect(el.querySelector('a')?.getAttribute('href')).toBe('#settings/games');
     expect(button('Edit')).toBeDefined();
+    expect(button('Delete')).toBeUndefined();
+  });
+  it('reserves archiving for users with explicit access', async () => {
+    const { button } = await render(true, false, 'owner');
     expect(button('Delete')).toBeDefined();
   });
   it('only offers profile controls in Settings to authorized roles', async () => {

@@ -3,14 +3,12 @@ import { Pickup, display, readScore } from '../pickup.service';
 import { HistoryControls } from './history-controls/history-controls.component';
 import { TeamTotal } from '../scorebook/team-total/team-total.component';
 import { Scorebook } from '../scorebook/scorebook.component';
-import { Statistics } from '../statistics/statistics.component';
-import { board } from '../leaders/standings';
 import { KEYS, LABELS, SIDES } from '../pickup.constants';
 import { box, shooting } from '../scorebook/box-score';
 import type { Game } from '../pickup.types';
 @Component({
   selector: 'app-history',
-  imports: [TeamTotal, Scorebook, Statistics, HistoryControls],
+  imports: [TeamTotal, Scorebook, HistoryControls],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
@@ -32,7 +30,6 @@ export class History {
   protected readonly night = computed(
     () => this.nights().find((n) => n.id === this.p.selectedNight()) ?? this.nights()[0],
   );
-  protected readonly rows = computed(() => (this.night() ? board([this.night()!]) : []));
   protected readonly games = computed(
     () =>
       this.night()
@@ -46,6 +43,10 @@ export class History {
         (this.p.canRecord(g) || (g.draft && this.p.can('publishStats'))),
     ),
   );
+  protected auditGame(event: Event, game: Game) {
+    if ((event.target as HTMLDetailsElement).open && game.published && this.p.can('allStats'))
+      void this.p.send({ type: 'viewGame', id: game.id });
+  }
   protected readonly shooting = shooting;
   protected readonly labels = LABELS;
   protected readonly keys = KEYS;

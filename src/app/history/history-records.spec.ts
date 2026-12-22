@@ -1,4 +1,5 @@
-import { apply, publicLeague } from '../league';
+import { apply } from '../league';
+import { leagueView } from '../../../server/member-privacy';
 import { EMPTY, BLANK } from '../pickup.constants';
 import { board } from '../leaders/standings';
 import { box } from '../scorebook/box-score';
@@ -84,8 +85,18 @@ describe('History management', () => {
     expect(s.archive?.some((r) => r.gp)).toBe(false);
     send('removeHistory', { id: n.id });
     send('removeHistory', { id: s.id });
-    expect(publicLeague(l).trash).toBeUndefined();
-    expect(publicLeague(l, ['manageHistory']).trash?.[0]).not.toHaveProperty('game.draft');
+    expect(
+      leagueView(l, { subject: -1, role: 'public', owner: false, can: () => false }).trash,
+    ).toBeUndefined();
+    expect(
+      leagueView(l, {
+        subject: 1,
+        role: 'admin',
+        owner: false,
+        can: (...keys) =>
+          keys.some((k) => ['manageHistory', 'allStats', 'lineups', 'attendance'].includes(k)),
+      }).trash?.[0],
+    ).not.toHaveProperty('game.draft');
     const restored = apply(
       structuredClone(EMPTY),
       { type: 'restore', data: JSON.parse(JSON.stringify(l)) },
@@ -109,7 +120,7 @@ describe('History management', () => {
     const { l, g, send } = setup();
     expect(
       DEFAULT_ROLES.filter((r) => r.permissions.includes('manageHistory')).map((r) => r.id),
-    ).toEqual(['owner', 'admin']);
+    ).toEqual(['owner']);
     expect(() => apply(l, { type: 'removeHistory', id: g.id }, 'admin', ['result'])).toThrow(
       /permitted/,
     );

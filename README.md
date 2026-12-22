@@ -26,30 +26,32 @@ To change the live message after setup, update the row with `id = 1` in the `cov
 
 ## Pickup Five
 
-**Settings → Lockdown** is an owner-only switch. It starts on. Only the owner can access league data, player photos and the rest of the Pickup Five API while locked. Individual passwords and kiosk access are suspended. Switch it off to restore public viewing and existing roles without redeploying.
+See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch requires migrations 0005 and 0006. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.
 
-The setting lives in the Pickup Five D1 database and survives deployments and league restores. Apply migration `0004_lockdown.sql` before deploying the API. The switch replaces the previous `PICKUP_PRIVATE` build flag. Changes are recorded in the activity log. Older installed apps may need a reload to update. Previously downloaded copies cannot be recalled.
+### Local checks
 
-Run the site with Node 24.15 or newer in the 24.x line. Keep the owner password outside Git in a local `.dev.vars` file. Use a unique random value for `PICKUP_PASSWORD`. The app has no default login. The owner can issue individual passwords, assign one role per player and revoke sessions in **Settings → Roles & permissions**. Existing organizers become Admins when migration 0003 runs.
+Use Node 24.15 or newer in the 24.x line. Run `npm ci`, then `npm test` for Angular, server type checks and isolated Cloudflare integration tests. The integration tests create a temporary league, sign synthetic Google credentials locally and intercept email delivery. They never need production credentials. Run `npm run build` and `npx wrangler pages functions build --outfile=dist/functions.js` to build the site and Pages API.
 
-1. Run `npm ci`, then `npm start`. This builds both pages, applies both local D1 migrations and starts the Pages emulator.
-2. Open `/pickup-five/` at the printed local address. Unlock with the owner password (or sign in under **Settings** in public mode), then create a season and open a night under **Settings → Seasons & games**.
-3. Register under **Settings → Players**. Choose a free jersey number or let the app assign one. Use **Register only** or **Register & check in** during an open night. Returning players can check in from **Court** on an authorized device. **Lock to check-in** limits that session to the shared registration and attendance screen. Unlock again to manage the court.
-4. With ten players, review lineups under **Court**, start play and tap a player to substitute. A winner is enough to record the game. Scores can follow later.
-5. Use **History → Record stats** to review events or edit totals. **Full play-by-play recorded** treats missing core counts as zeros. For incomplete information leave it off and publish partial stats. Unknown values stay out of averages.
+### Running a league
 
-**Settings → Players** is the only profile management screen. Players can choose 0–99, expanding to 100–999 when needed. Legacy IDs from 0–99 become jersey numbers when available. A jersey change leaves each player's game history intact. Before deleting, finish the game, check the player out and have the owner revoke any individual password. Deleting a player with game history archives them and releases the number. Restore them under **Archived players** with an available number. Players without game history are permanently removed.
+1. Open `/pickup-five/`. Use the owner recovery password to enter lockdown. Verify the setup and turn off **Settings → Lockdown** for members-only access.
+2. Create a season under **Settings → Seasons & games** and open a night. Under **Settings → Players**, register guests and optionally check them in. Guests can play before claiming an account. **Lock to check-in** restricts that device to registration and attendance through the end of the night or 12 hours.
+3. Under **Settings → Membership & reviews**, share a private 48-hour invitation link or QR code. Confirm who submitted the pending claim before approving. Members can sign in with verified email, password or Google and link methods under **Profile**.
+4. With ten players, review lineups under **Court**, start play and select a player to substitute. A winner is sufficient to finish a game. Record stats under **History**. Only mark a full play-by-play when missing core counts mean zero. Unknown values stay out of averages.
+5. Players use **My Progress** to review personal results and request corrections. An independent reviewer approves or rejects the request with a reason. Shared history contains results without named rosters.
 
-Admins initially manage all basketball records. Organizers run attendance, games and statistics. The owner can customize these roles and create additional ones. Reassign players before deleting a custom role. Kiosks are limited to registration and attendance, subject to the permissions of the person who locked the device. Public visitors have read-only access. Only the owner manages passwords and roles, restores backups and views **Settings → Activity log**. Role changes apply to the next request with no new login.
+### Access and retention
 
-The app checks the server every 3.5 seconds and hides league data when it cannot verify access. Organizer and kiosk sessions last 12 hours. Sign out after a night. The app uses optimistic revision checks to reject stale writes. It saves a versioned league snapshot in chunks in D1. This is designed for one group and court. As history grows, monitor snapshot size and write costs.
+Everyone with a linked account starts in Player mode. Use **Profile** to switch modes. The owner can customize roles, review prior assignments and grant temporary replacements under **Settings → Roles & permissions**. A temporary assignment replaces the underlying role until revoked or expired. The owner can inspect private access, changes and exports under **Settings → Activity log**.
 
-Run `npm test` for Angular and basketball rules tests plus server type checking. Run `npx wrangler pages functions build --outfile=dist/functions.js` to check the Pages bundle.
+Player sessions last up to 90 days. Administrative modes last 12 hours. Anyone holding an unlocked signed-in device can re-enter an authorized mode without fresh authentication. Use the kiosk on shared devices and sign out when done. Lockdown revokes other sessions and leaves emergency owner access available. Disabling lockdown still requires membership.
+
+Suspension blocks account access. Archiving retires a roster entry and releases its jersey. **Profile → Delete account** returns the roster entry to Unclaimed with registered name, jersey, positions, ratings and history retained. The owner handles a fresh invitation and approval for returning players. A player without history or an account may be permanently removed from the roster. Player names remain identifiable in history. Previously downloaded copies cannot be recalled.
 
 ### Cloudflare resources for Pickup Five
 
-The `PICKUP` binding in `wrangler.jsonc` connects production to the dedicated `pickup-five` D1 database. The homepage still uses `DB`. To rotate the production owner password, run `npx wrangler pages secret put PICKUP_PASSWORD --project-name banjitino --env production` and enter the new value at the prompt. Redeploy production to load the new secret. Keep local credentials separate. Optional player photos require a dedicated R2 bucket bound as `PHOTOS` under `env.production.r2_buckets`.
+The `PICKUP` binding in `wrangler.jsonc` connects production to the dedicated `pickup-five` D1 database. The homepage still uses `DB`. To rotate the production owner password, run `npx wrangler pages secret put PICKUP_PASSWORD --project-name banjitino --env production` and enter the new value at the prompt. Redeploy production to load the new secret. Keep local credentials separate. Migration 0006 stores private profile JPEGs up to 128 KB in a separate table in the Pickup Five D1 database. This deployment requires no R2 subscription.
 
 Apply pending basketball migrations from `pickup-migrations/` with `npx wrangler d1 migrations apply PICKUP --env production --remote`. Keep the original `DB` entry and root migrations intact. Use separate bindings for any remote preview that needs live data.
 
-The owner can restore a validated JSON backup from **Settings → Backup & export**. Backups contain basketball records, private ratings, drafts and photo references. Store them privately. R2 photo files, roles, passwords and activity logs are separate from the JSON. Review existing grants when restoring a different roster.
+The owner can restore a validated JSON backup from **Settings → Backup & export**. Backups contain basketball records, private ratings, drafts and photo references. Store them privately. Photo bytes, roles, passwords and activity logs are separate from the JSON. The app rejects restores that conflict with current approved identities. Restoring a league invalidates pending invitations, claims and unresolved requests. Review the release guide first.

@@ -21,7 +21,7 @@
         </select></label
       >
     </div>
-    @if (p.can('manageHistory')) {
+    @if (p.can('manageHistory', 'deleteHistory')) {
       @for (key of [night()?.id ?? season() ?? 0]; track key) {
         <app-history-controls [season]="current()" [night]="night()" />
       }
@@ -34,16 +34,18 @@
             >{{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}</span
           >
         </div>
-        <p>{{ n.date }} · {{ n.attendance.length }} players</p>
-        <details>
-          <summary>Night statistics</summary>
-          <app-statistics [rows]="rows()" />
-        </details>
+        <p>
+          {{ n.date }}
+          @if (p.can('attendance')) {
+            · {{ n.attendance.length }} players
+          }
+        </p>
       </section>
       @for (item of games(); track item.g.id) {
         @let g = item.g;
         <details
           class="game"
+          (toggle)="auditGame($event, g)"
           (dragover)="dragged() && $event.preventDefault()"
           (drop)="drop(item.num - 1)"
         >
@@ -100,7 +102,7 @@
                 <button class="primary" (click)="edit(g.id)">Review draft</button>
               }
             </div>
-            @if (p.can('manageHistory')) {
+            @if (p.can('manageHistory', 'deleteHistory')) {
               <app-history-controls [game]="g" [night]="n" [season]="current()" />
             }
             @for (team of item.all; track $index; let i = $index) {
@@ -151,7 +153,7 @@
                 }
               </div>
             }
-            @if (p.can('result')) {
+            @if (p.can('result') && (!n.closed || p.can('manageHistory'))) {
               <details>
                 <summary>Correct result</summary>
                 <div class="pair">

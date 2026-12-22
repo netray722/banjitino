@@ -1,0 +1,18 @@
+article {
+  display: grid;
+  gap: 12px;
+  padding-block: 14px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+small {
+  text-transform: capitalize;
+}
+img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+input {
+  width: 100%;
+  min-width: 0;
+}

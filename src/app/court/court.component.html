@@ -14,6 +14,11 @@
   </div>
   @if (!p.screen()) {
     <div class="tools dock">
+      @if (night && p.can('ownCheckIn') && !checkedIn()) {
+        <button class="btn primary" (click)="p.send({ type: 'selfCheckIn' }, 'Checked in')">
+          Check me in
+        </button>
+      }
       @if (p.attendance()) {
         <a class="btn" [href]="!night && p.can('register') ? '#check-in/register' : '#check-in'"
           ><pf-icon name="join" />{{
@@ -27,8 +32,8 @@
         <button class="btn primary" (click)="open('Game actions')">
           Game actions <pf-icon name="down" />
         </button>
-      } @else if (!p.admin()) {
-        <a class="btn primary" href="#settings">Sign in <pf-icon name="right" /></a>
+      } @else if (!p.admin() && checkedIn()) {
+        <span class="tag">Checked in</span>
       } @else if (!p.attendance()) {
         <a class="btn" href="#history">History</a>
       }
@@ -154,14 +159,16 @@
           <div class="side">
             <div class="row labels">
               <span><pf-icon name="shirt" [class.darkshirt]="side === 1" />{{ sides[side] }}</span
-              ><small>GP</small>
+              ><small>{{ p.can('allStats') ? 'GP' : '' }}</small>
             </div>
             @for (id of team; track id) {
               @let person = p.player(id);
               <button
                 class="player"
-                [class.mine]="id === device.me()"
-                [disabled]="p.screen() || (!person && !p.can('teams'))"
+                [class.mine]="id === p.subject()"
+                [disabled]="
+                  p.screen() || (!!person && !p.can('allStats')) || (!person && !p.can('teams'))
+                "
                 (click)="mark(id)"
               >
                 @if (person) {
@@ -170,10 +177,10 @@
                   ><strong
                     ><span class="long">{{ p.name(id) }}</span
                     ><span class="short">{{ short(id) }}</span>
-                    @if (id === device.me()) {
+                    @if (id === p.subject()) {
                       <em>You</em>
                     }</strong
-                  ><span class="played">{{ gp(id) }}</span>
+                  ><span class="played">{{ p.can('allStats') ? gp(id) : '' }}</span>
                 } @else {
                   <strong>+ Open spot</strong>
                 }
@@ -236,8 +243,8 @@
       @for (spot of queue(); track spot.id; let i = $index) {
         <button
           class="player"
-          [disabled]="p.screen()"
-          [class.mine]="spot.id === device.me()"
+          [disabled]="p.screen() || !p.can('allStats')"
+          [class.mine]="spot.id === p.subject()"
           (click)="p.visit(spot.id)"
         >
           <span class="order">{{ i + 1 }}</span><pf-face
@@ -246,7 +253,7 @@
           />
           <strong
             >{{ p.name(spot.id) }}
-            @if (spot.id === device.me()) {
+            @if (spot.id === p.subject()) {
               <em>You</em>
             }</strong
           ><span class="jersey">#{{ p.player(spot.id)?.jersey ?? spot.id }}</span>
@@ -281,7 +288,7 @@
       }
     </div>
   }
-  @if (live?.tracker?.mode === 'Advanced') {
+  @if (p.can('allStats') && live?.tracker?.mode === 'Advanced') {
     <details class="card pad recent">
       <summary>Live stats · Unofficial</summary>
       @for (player of liveStats(); track player.id) {
@@ -395,15 +402,8 @@
               }
             }
             @case ('Lineups') {
-              @if (review(); as r) {
-                <div class="row">
-                  <h3>Team review</h3>
-                  <span class="tag">{{ display(r.similarity) }}% similar</span>
-                </div>
-                <small
-                  >White {{ display(r.avg[0]) }} · Black {{ display(r.avg[1]) }} · Positions
-                  {{ display(r.roles) }}% · Variety {{ display(r.variety) }}%</small
-                >
+              @if (review()) {
+                <h3>Team review</h3>
                 <p>
                   {{
                     locked().length
@@ -475,7 +475,11 @@
                         Check out
                       </button>
                     }
-                    <button class="link" (click)="p.visit(action()); close()">View profile</button>
+                    @if (p.can('allStats')) {
+                      <button class="link" (click)="p.visit(action()); close()">
+                        View profile
+                      </button>
+                    }
                   }
                 }
               }

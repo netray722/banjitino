@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  max-width: 44rem;
+  margin: auto;
+}
+label {
+  display: grid;
+  gap: 0.5rem;
+}
+.position,
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.identity {
+  padding-block: 0.45rem;
+  overflow-wrap: anywhere;
+}
+input {
+  min-width: 0;
+  max-width: 100%;
+}

@@ -1,0 +1,29 @@
+import { TestBed } from '@angular/core/testing';
+import { Pickup } from '../../pickup.service';
+import { MyProgress } from './my-progress.component';
+it('omits missing values while counting a recorded zero in personal averages', async () => {
+  const games = [
+    { id: 1, stats: { pts: 0 } },
+    { id: 2, stats: { pts: 8 } },
+    { id: 3, stats: {} },
+  ];
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: Pickup,
+        useValue: {
+          subject: () => 1,
+          name: () => 'Jamie',
+          member: () => ({ games, requests: [], attendance: [] }),
+          can: () => false,
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(MyProgress);
+  await fixture.whenStable();
+  const points = fixture.nativeElement.querySelector('.metrics article');
+  expect(points.querySelector('h2').textContent.trim()).toBe('4');
+  expect(points.textContent).toContain('2 recorded');
+  expect(points.textContent).toContain('Best 8');
+});

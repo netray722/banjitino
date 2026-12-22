@@ -110,7 +110,7 @@
           <div class="item">
             <app-profile-badge [id]="player.id" />
             <div class="actions">
-              @if (management() && p.can('profile')) {
+              @if (management() && p.can('profile') && player.id !== p.subject()) {
                 <button class="text" (click)="editing.set(editing() === player.id ? 0 : player.id)">
                   {{ editing() === player.id ? 'Close' : 'Edit' }}
                 </button>
@@ -121,7 +121,7 @@
                   [disabled]="p.busy() || !!p.night()?.active || checked().has(player.id)"
                   (click)="remove(player)"
                 >
-                  Delete
+                  {{ archive(player.id) ? 'Archive' : 'Delete' }}
                 </button>
               }
               @if (checked().has(player.id)) {

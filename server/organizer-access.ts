@@ -1,4 +1,3 @@
-import type { Env } from './pickup-env.types';
 import type { AccessRole, Assignment } from '../src/app/organizer/access.types';
 import { DEFAULT_ROLES, PERMISSIONS, KIOSK_ACTIONS } from '../src/app/organizer/access.constants';
 import { requireRule } from '../src/app/scorebook/box-score';
@@ -9,15 +8,6 @@ export async function accessDigest(secret: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
   return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, '0')).join('');
 }
-export async function organizerFor(db: D1Database, env: Env, password?: string) {
-  if (!password || typeof password !== 'string') return null;
-  if (password === env.PICKUP_PASSWORD) return 0;
-  return db
-    .prepare('SELECT player FROM organizers WHERE digest=?')
-    .bind(await accessDigest(password))
-    .first<number>('player');
-}
-
 const roleCommand = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('saveRole'),
@@ -27,7 +17,11 @@ const roleCommand = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('deleteRole'), role: z.string() }),
   z.object({
-    type: z.enum(['grant', 'assign', 'revoke']),
+    type: z.literal('assign'),
+    duration: z
+      .enum(['permanent', 'tonight', 'day', 'season', 'date', 'cancel'])
+      .default('permanent'),
+    until: z.int().optional(),
     id: z.int().positive(),
     role: z.string().optional(),
   }),
@@ -45,14 +39,13 @@ export async function changeAccess(
   const current = roles.find((r) => r.id === a.role);
   const builtin = DEFAULT_ROLES.find((r) => r.id === a.role);
   const statements: D1PreparedStatement[] = [];
-  let key = '',
-    summary = '';
+  let summary = '';
   const guard = 'EXISTS (SELECT 1 FROM court_version WHERE writer=?)';
   if (a.type === 'saveRole' || a.type === 'deleteRole') {
     if (a.type === 'deleteRole') {
       requireRule(current && !builtin, 'Only custom roles can be deleted.');
       requireRule(
-        !assignments.some((v) => v.role === a.role),
+        !assignments.some((v) => v.role === a.role || v.temporary === a.role),
         'Reassign all players before deleting this role.',
       );
       summary = 'Deleted role ' + current.name;
@@ -60,7 +53,9 @@ export async function changeAccess(
     } else {
       requireRule(a.role === undefined || current, 'Unknown role.');
       requireRule(
-        !builtin || (builtin.name === a.name && !['owner', 'public'].includes(builtin.id)),
+        !builtin ||
+          ['admin', 'player'].includes(builtin.id) ||
+          (builtin.id === 'kiosk' && builtin.name === a.name),
         'This default role is protected.',
       );
       requireRule(
@@ -93,40 +88,56 @@ export async function changeAccess(
   } else {
     const player = league.players.find((p) => p.id === a.id && !p.archived);
     const existing = assignments.find((v) => v.player === a.id);
-    requireRule(player || a.type === 'revoke', 'Choose an active player.');
-    requireRule(a.type === 'grant' || existing, 'No password assigned.');
-    const label = (player?.name ?? 'Player') + ' (ID ' + a.id + ')';
-    if (a.type !== 'assign') {
-      statements.push(
-        db.prepare('DELETE FROM court_sessions WHERE organizer=? AND ' + guard).bind(a.id, writer),
-        db.prepare('DELETE FROM organizers WHERE player=? AND ' + guard).bind(a.id, writer),
-      );
-    }
-    if (a.type === 'revoke') summary = 'Revoked access for ' + label;
-    else {
-      requireRule(
-        current && !['public', 'owner', 'kiosk'].includes(current.id),
-        'Choose an assignable role.',
-      );
-      summary =
-        (a.type === 'grant' ? 'Issued password for ' : 'Changed role for ') +
-        label +
-        ' → ' +
-        current.name;
-      if (a.type === 'grant') {
-        key = crypto.randomUUID();
-        statements.push(
-          db
-            .prepare('INSERT INTO organizers(player,digest,role) SELECT ?,?,? WHERE ' + guard)
-            .bind(a.id, await accessDigest(key), current.id, writer),
-        );
-      } else
-        statements.push(
-          db
-            .prepare('UPDATE organizers SET role=? WHERE player=? AND ' + guard)
-            .bind(current.id, a.id, writer),
-        );
-    }
+    requireRule(existing && existing.role !== 'owner', 'Select a claimed member.');
+    const duration = a.duration;
+    const permanent = duration === 'permanent';
+    const cancel = duration === 'cancel';
+    requireRule(
+      cancel || (current && !['owner', 'public', 'kiosk'].includes(current.id)),
+      'Choose an assignable role.',
+    );
+    const now = Date.now();
+    const until = duration === 'day' ? now + 86400000 : duration === 'date' ? a.until : null;
+    const night = duration === 'tonight' ? league.nights.find((n) => !n.closed)?.id : null;
+    const season = duration === 'season' ? league.seasons.find((s) => !s.end)?.id : null;
+    requireRule(
+      night !== undefined &&
+        season !== undefined &&
+        until !== undefined &&
+        (until === null || until > now),
+      'Choose an open night, current season or future date.',
+    );
+    statements.push(
+      db
+        .prepare(
+          'UPDATE members SET role=?,temporary=?,until_ms=?,night=?,season=? WHERE player=? AND ' +
+            guard,
+        )
+        .bind(
+          permanent ? current!.id : existing.role,
+          permanent || cancel ? null : current!.id,
+          until,
+          night,
+          season,
+          a.id,
+          writer,
+        ),
+      db
+        .prepare('DELETE FROM member_sessions WHERE player=? AND kiosk IS NOT NULL AND ' + guard)
+        .bind(a.id, writer),
+      db
+        .prepare('UPDATE member_sessions SET elevated=0 WHERE player=? AND ' + guard)
+        .bind(a.id, writer),
+    );
+    summary =
+      'Changed role for ' +
+      (player?.name ?? 'Player') +
+      ' (ID ' +
+      a.id +
+      ') · ' +
+      (current?.name ?? '') +
+      ' · ' +
+      duration;
   }
-  return { statements, key, summary };
+  return { statements, summary };
 }

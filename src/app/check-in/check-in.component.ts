@@ -86,8 +86,16 @@ export class CheckIn {
         leaving ? 'Checked out' : 'Checked in',
       );
   }
+  protected archive(id: number) {
+    const member = this.p.member()?.members.find((m) => m.player === id);
+    return (
+      member?.status === 'claimed' ||
+      member?.status === 'suspended' ||
+      hasGameHistory(this.p.league(), id)
+    );
+  }
   protected remove(player: Player) {
-    const archived = hasGameHistory(this.p.league(), player.id);
+    const archived = this.archive(player.id);
     const message = archived
       ? 'Archive ' +
         player.name +

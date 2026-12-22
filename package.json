@@ -6,19 +6,22 @@
   "scripts": {
     "build": "ng build && node scripts/build-cover.mjs",
     "db:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc && wrangler d1 migrations apply PICKUP --local --config wrangler.local.jsonc",
-    "start": "npm run build && npm run db:local && wrangler pages dev dist/cloudflare --d1 DB --d1 PICKUP --r2 PHOTOS",
-    "test": "ng test --watch=false && tsc --noEmit -p tsconfig.functions.json"
+    "start": "npm run build && npm run db:local && wrangler pages dev dist/cloudflare --d1 DB --d1 PICKUP",
+    "test": "ng test --watch=false && tsc --noEmit -p tsconfig.functions.json && node --test functions/api/pickup.spec.mjs"
   },
   "devDependencies": {
-    "wrangler": "^4.87.0",
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
+    "@cloudflare/workers-types": "^4.20260501.0",
+    "@types/qrcode": "^1.5.6",
+    "esbuild": "0.27.3",
     "jsdom": "^31.0.0",
+    "miniflare": "4.20260430.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0",
-    "@cloudflare/workers-types": "^4.20260501.0"
+    "wrangler": "^4.87.0"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
@@ -27,10 +30,12 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@fontsource-variable/inter": "^5.2.0",
+    "@fontsource/barlow-condensed": "^5.2.0",
+    "jose": "^6.3.1",
+    "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "zod": "^4.1.0",
-    "@fontsource/barlow-condensed": "^5.2.0",
-    "@fontsource-variable/inter": "^5.2.0"
+    "zod": "^4.1.0"
   }
 }

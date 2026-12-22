@@ -1,4 +1,12 @@
-import { apply, publicLeague } from './league';
+import { apply } from './league';
+import { leagueView } from '../../server/member-privacy';
+import type { LeagueViewer } from './membership/membership.types';
+const playerView: LeagueViewer = {
+  role: 'player',
+  subject: 1,
+  owner: false,
+  can: (...keys) => keys.includes('history') || keys.includes('court'),
+};
 import { EMPTY, BLANK } from './pickup.constants';
 import { ordered, waiting } from './court/rotation';
 import { splits } from './court/balance';
@@ -165,11 +173,11 @@ describe('Court rotation', () => {
     expect(send('restore', { data: JSON.parse(JSON.stringify(l)) })).toEqual(l);
     expect(() => send('restore', { data: { ...l, players: [] } })).toThrow();
   });
-  it('protects organizer operations and removes private data from public reads', () => {
+  it('protects organizer operations and removes private data from ordinary member reads', () => {
     const { l, n, play, send } = setup(10);
     play(0);
     send('sheet', { id: n.games[0].id, sheet: BLANK, publish: false });
-    const view = publicLeague(l);
+    const view = leagueView(l, playerView);
     expect(view.players[0].rating).toBeUndefined();
     expect(view.nights[0].undo).toBeUndefined();
     expect(view.nights[0].games[0].draft).toBeUndefined();
@@ -288,7 +296,7 @@ describe('Live court scoring', () => {
     const game = n.games[0];
     expect(game.score).toEqual([3, 0]);
     expect(game.draft?.events.map((e) => e.kind)).toEqual(['three', 'sub', 'block', 'two']);
-    expect(publicLeague(l).nights[0].games[0].draft).toBeUndefined();
+    expect(leagueView(l, playerView).nights[0].games[0].draft).toBeUndefined();
     send('sheet', { id: game.id, sheet: game.draft, publish: true });
     expect(board([n]).find((r) => r.id === next)?.totals).toMatchObject({ pts: 1, blk: 1 });
   });
