@@ -23,20 +23,20 @@
           <details pfRemember="my-progress-1" [attr.data-section]="'result-' + g.id">
             <summary>
               Game {{ g.number }} · {{ g.score?.join(' – ') ?? 'Final' }} ·
-              {{ sides[g.winner] }} won
+              {{ sides[g.winner] }}&nbsp;won
               @if (me) {
                 <b class="tag">You · {{ me.won ? 'W' : 'L' }}</b>
               }
             </summary>
             @if (p.can('lineups')) {
-              <div class="pair">
+              <div class="lineups">
                 @for (team of g.roster?.starters ?? g.teams; track $index; let side = $index) {
                   <div class="stack">
                     <strong>{{ sides[side] }}</strong>
                     @for (id of team.concat(g.roster?.subs?.[side] ?? []); track id) {
-                      <div class="actions" [class.you]="id === p.subject()">
-                        <pf-face [id]="id" [avatar]="p.player(id)?.avatar" />{{ p.name(id) }}
-                        {{ id === p.subject() ? '· You' : '' }}
+                      <div class="teammate" [class.you]="id === p.subject()">
+                        <pf-face [id]="id" [avatar]="p.player(id)?.avatar" />
+                        <span>{{ p.name(id) }}{{ id === p.subject() ? ' · You' : '' }}</span>
                       </div>
                     }
                   </div>
@@ -44,12 +44,22 @@
               </div>
             }
             @if (me?.published) {
-              <div class="actions">
-                @for (k of keys.slice(0, 5); track k) {
-                  <span class="tag">{{ labels[k] }} {{ me?.stats?.[k] ?? '—' }}</span>
-                }
-                <a href="#progress/{{ g.id }}">Your stats</a>
-              </div>
+              <section class="game-stats">
+                <div class="row">
+                  <h3>Your stats</h3>
+                  <a href="#progress/{{ g.id }}" aria-label="View details for Game {{ g.number }}">
+                    View details
+                  </a>
+                </div>
+                <dl>
+                  @for (k of keys.slice(0, 5); track k) {
+                    <div>
+                      <dt>{{ labels[k] }}</dt>
+                      <dd>{{ me.stats[k] ?? '—' }}</dd>
+                    </div>
+                  }
+                </dl>
+              </section>
             }
           </details>
         }
