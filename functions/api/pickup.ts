@@ -13,6 +13,7 @@ import {
 import { leagueView, personalGames } from '../../server/member-privacy';
 import { requireRule } from '../../src/app/scorebook/box-score';
 import type { Command } from '../../src/app/pickup.types';
+import { EMPTY } from '../../src/app/pickup.constants';
 
 function stale() {
   return response(
@@ -165,7 +166,8 @@ async function handle(request: Request, env: Env) {
   if (auth) await limit(c, 'identity:' + ip, 30);
   if (!auth && role === 'public') return blocked(c);
   if (action === 'mode') return switchMode(c, data['elevate'] === true);
-  const s = await load(db);
+  // Only a claim needs the roster. Session creation and writes still check the revision.
+  const s = auth && data['purpose'] !== 'claim' ? { league: EMPTY, revision } : await load(db);
   if (revision !== s.revision || (!auth && data['revision'] !== revision)) return stale();
   const { league } = s;
   if (action === 'kiosk') {

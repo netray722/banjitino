@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { pbkdf2Sync } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { build } from 'esbuild';
@@ -149,8 +150,21 @@ async function emulator(t) {
         ? JSON.parse(text)
         : text;
     };
-    const post = async (type, data = {}, status = 200) =>
-      call(
+    const post = async (type, data = {}, status = 200) => {
+      if (type !== 'login' && data.password) {
+        const { password, ...rest } = data;
+        data = {
+          ...rest,
+          passwordKey: pbkdf2Sync(
+            password,
+            'pickup-five:v1:' + data.email.toLowerCase(),
+            600000,
+            32,
+            'sha256',
+          ).toString('base64'),
+        };
+      }
+      return call(
         '',
         {
           type,
@@ -159,8 +173,10 @@ async function emulator(t) {
         },
         status,
       );
+    };
     return {
       post,
+      raw: (data, status) => call('', data, status),
       get: (path = '', status = 200) => call(path, undefined, status),
       upload: () => call('', new Uint8Array([255, 216, 255, 217]), 200, true),
     };
@@ -204,6 +220,8 @@ test('migrate, invite, approve, sign in, isolate records and protect owner contr
   assert.equal((await owner.get()).membership.members[0].status, 'pending');
   await member.get('', 403);
   await owner.post('approve', { id: 3 });
+  await member.raw({ type: 'signIn', email, password }, 400);
+  await member.raw({ type: 'signIn', email, passwordKey: 'invalid' }, 400);
   await member.post('signIn', { email, password });
   const s = await member.get();
   assert.equal(s.subject, 3);
@@ -243,6 +261,24 @@ test('migrate, invite, approve, sign in, isolate records and protect owner contr
   await member.post('signIn', { email, password: password + '!' });
   await owner.post('setLockdown', { enabled: true });
   await member.get('', 403);
+});
+test('changing email clears the old password and allows verified code sign-in', async (t) => {
+  const { owner, client, db } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const p = client(),
+    email = 'new@example.test';
+  await claim(owner, p, 3, 'before@example.test');
+  await p.post('sendCode', { purpose: 'link', email });
+  await p.post('linkAccount', { purpose: 'link', email, code: mail.get(email) });
+  await p.get('', 403);
+  assert.equal(
+    await db.prepare('SELECT password FROM members WHERE player=3').first('password'),
+    null,
+  );
+  await p.post('signIn', { email, password }, 400);
+  await p.post('sendCode', { email });
+  await p.post('signIn', { email, code: mail.get(email) });
+  assert.equal((await p.get()).subject, 3);
 });
 test('verify Google, reject unlinked identities, link a password, handle provider errors and expiration', async (t) => {
   const { owner, client, db } = await emulator(t);

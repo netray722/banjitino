@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnInit, inject, input, signal, viewChild } from '@angular/core';
 import { form, FormField, readonly as readOnly } from '@angular/forms/signals';
 import { Pickup } from '../../pickup.service';
+import { passwordKey } from '../password-key';
 import type { LoginOptions, GoogleButton } from '../membership.types';
 @Component({
   selector: 'app-sign-in',
@@ -121,7 +122,7 @@ export class SignIn implements OnInit {
           ? { google }
           : {
               email: email.trim(),
-              password: send ? undefined : password || undefined,
+              passwordKey: !send && password ? await passwordKey(email, password) : undefined,
               code: send ? undefined : code || undefined,
             }),
       });

@@ -18,6 +18,16 @@ The last command uses a separate local D1 directory. Use a fresh directory for e
 
 To use the local Pages emulator, set local configuration in the ignored `.dev.vars` file and run `npm start`. This updates the regular local development database. The recovery password works without external providers. Interactive email and Google sign-in require configured providers. PR previews have no live league binding.
 
+## Staging verification
+
+The dedicated [staging site](https://pickup-five-staging-banjitino.pages.dev/pickup-five/) uses the `pickup-five-staging` D1 database, synthetic players and separate test secrets. Keep it locked between checks. Use the origin `https://pickup-five-staging-banjitino.pages.dev` for a staging Google web client. Never attach live storage to this site. A Pages production deployment **of this separate staging project** is independent of the `banjitino` project.
+
+The staging rehearsal applied all five migrations, exercised recovery and membership sign-in, checked access to ratings and balanced ten synthetic players. Wrangler reported 3 ms CPU for each of three password sign-ins and 7 ms for the team rebalance after the sign-in change. These numbers describe a small fixture. Recheck with a representative amount of history, real provider credentials and expected concurrency before rollout. The staging project has no R2 bucket.
+
+## Password handling
+
+Use HTTPS or localhost. The member UI checks the 15-character minimum when setting a password, then derives a 256-bit key with Web Crypto PBKDF2-HMAC-SHA256 (600,000 iterations, versioned application prefix and normalized email). The API receives a password equivalent, so never log request bodies. It verifies the key format and cannot enforce the original password length. It applies HMAC with the independent server secret and another 10,000 PBKDF2 rounds with a random salt. Only the version, salt and verifier are stored. Changing email clears the previous password and Google link. A member can set a new password during the change or use verified email codes.
+
 ## Deployment configuration
 
 Keep test and production values separate. Store secrets in the Pages environment for the appropriate deployment and redeploy after changing them. Never paste secrets, verification codes, real invitations, mail bodies or player records into an issue or a build log.

@@ -14,7 +14,11 @@ const emailSchema = z
 const loginSchema = z.object({
   type: z.enum(['sendCode', 'signIn', 'linkAccount']),
   email: emailSchema.optional(),
-  password: z.string().max(256).optional(),
+  password: z.never().optional(),
+  passwordKey: z
+    .string()
+    .regex(/^[A-Za-z0-9+/]{43}=$/)
+    .optional(),
   code: z
     .string()
     .regex(/^\d{6}$/)
@@ -44,7 +48,9 @@ function pepper(c: Context) {
   );
   return c.env.AUTH_PEPPER;
 }
-async function passwordHash(c: Context, password: string, salt: string = crypto.randomUUID()) {
+// The browser performs 600k PBKDF2 rounds. Bind the result to a server-only pepper
+// and an independent random salt so a database record cannot be replayed as a login.
+async function passwordHash(c: Context, passwordKey: string, salt: string = crypto.randomUUID()) {
   const enc = new TextEncoder();
   const secret = await crypto.subtle.importKey(
     'raw',
@@ -55,17 +61,17 @@ async function passwordHash(c: Context, password: string, salt: string = crypto.
   );
   const key = await crypto.subtle.importKey(
     'raw',
-    await crypto.subtle.sign('HMAC', secret, enc.encode(password)),
+    await crypto.subtle.sign('HMAC', secret, enc.encode(passwordKey)),
     'PBKDF2',
     false,
     ['deriveBits'],
   );
   const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', iterations: 100000, salt: enc.encode(salt) },
+    { name: 'PBKDF2', hash: 'SHA-256', iterations: 10_000, salt: enc.encode(salt) },
     key,
     256,
   );
-  return salt + ':' + btoa(String.fromCharCode(...new Uint8Array(bits)));
+  return 'v1:' + salt + ':' + btoa(String.fromCharCode(...new Uint8Array(bits)));
 }
 function equal(a: string, b: string) {
   return crypto.subtle.timingSafeEqual(new TextEncoder().encode(a), new TextEncoder().encode(b));
@@ -177,15 +183,11 @@ export async function authenticate(t: Transaction, raw: unknown) {
     return response({ message: sent });
   }
   if (a.code) await verifyCode(t, address, a.code);
-  requireRule(!google || (!a.code && !a.password && !reset), unavailable);
+  requireRule(!google || (!a.code && !a.passwordKey && !reset), unavailable);
   if (claim || link || reset) {
     requireRule(google || a.code, unavailable);
-    if (a.password || reset)
-      requireRule(
-        a.password && a.password.length >= 15,
-        'Use at least 15 characters for your password.',
-      );
-    const password = a.password ? await passwordHash(t, a.password) : null;
+    if (reset) requireRule(a.passwordKey, 'Enter a new password.');
+    const password = a.passwordKey ? await passwordHash(t, a.passwordKey) : null;
     if (claim) {
       requireRule(profile && !existing, 'This email is already linked. Sign in instead.');
       guarded(
@@ -213,9 +215,10 @@ export async function authenticate(t: Transaction, raw: unknown) {
       requireRule(existing?.player === target, 'Link Google with your verified account email.');
     guarded(
       t,
-      'UPDATE members SET email=?,password=COALESCE(?,password),google=CASE WHEN email<>? THEN NULL ELSE COALESCE(?,google) END WHERE player=? AND ',
+      'UPDATE members SET email=?,password=COALESCE(?,CASE WHEN email=? THEN password END),google=CASE WHEN email<>? THEN NULL ELSE COALESCE(?,google) END WHERE player=? AND ',
       email,
       password,
+      email,
       email,
       google?.sub ?? null,
       target,
@@ -239,9 +242,9 @@ export async function authenticate(t: Transaction, raw: unknown) {
     ? await db.prepare('SELECT * FROM members WHERE google=?').bind(google.sub).first<MemberRow>()
     : existing;
   if (!google && !a.code) {
-    requireRule(a.password, unavailable);
-    const hash = await passwordHash(t, a.password, member?.password?.split(':')[0]);
-    requireRule(member?.password && equal(hash, member.password), unavailable);
+    requireRule(a.passwordKey, unavailable);
+    const hash = await passwordHash(t, a.passwordKey, member?.password?.split(':')[1]);
+    requireRule(member?.password?.startsWith('v1:') && equal(hash, member.password), unavailable);
   }
   requireRule(member && member.status !== 'suspended', unavailable);
   if (member.status === 'pending')

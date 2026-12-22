@@ -2,7 +2,7 @@ import type { Activity, Permission } from './organizer/access.types';
 import { Service, computed, signal, inject, DestroyRef } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom, timer } from 'rxjs';
+import { firstValueFrom, fromEvent, timer } from 'rxjs';
 import type { Game, League, Command, Snapshot, Score } from './pickup.types';
 import type { LoginOptions, LoginResult, PersonalGame } from './membership/membership.types';
 import { EMPTY } from './pickup.constants';
@@ -57,9 +57,17 @@ export class Pickup {
     };
     window.addEventListener('hashchange', change);
     inject(DestroyRef).onDestroy(() => window.removeEventListener('hashchange', change));
+    fromEvent(document, 'visibilitychange')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        if (!document.hidden) void this.refresh();
+      });
     timer(0, 3500)
       .pipe(takeUntilDestroyed())
-      .subscribe(() => void this.refresh());
+      .subscribe((tick) => {
+        if (document.hidden || (this.online() && this.role() === 'public' && tick % 17)) return;
+        void this.refresh();
+      });
   }
   can(...actions: Permission[]) {
     return this.online() && actions.some((a) => this.state().access?.permissions.includes(a));
