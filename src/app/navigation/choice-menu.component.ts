@@ -82,12 +82,12 @@ export class ChoiceMenu {
     )
       return;
     if (e instanceof MouseEvent && e.button !== 0) return;
-    if (typeof HTMLDialogElement.prototype.showModal !== 'function') return;
+    const box = this.box().nativeElement;
+    if (typeof box.showModal !== 'function') return;
     e.preventDefault();
     if (this.field()) return;
     this.field.set(s);
     this.term.set('');
-    const box = this.box().nativeElement;
     const bounds = s.getBoundingClientRect();
     const width = Math.min(innerWidth - 24, Math.max(288, bounds.width));
     const below = innerHeight - bounds.bottom - 16;
@@ -105,6 +105,8 @@ export class ChoiceMenu {
     );
     this.fitViewport();
     window.visualViewport?.addEventListener('resize', this.fitViewport);
+    // Dialogs restore focus on close. Refocusing a tapped select opens the iOS picker.
+    if (e instanceof MouseEvent && document.activeElement === s) s.blur();
     box.showModal();
     this.release = this.back.push(() => {
       this.close();
@@ -158,11 +160,9 @@ export class ChoiceMenu {
   }
   protected close() {
     window.visualViewport?.removeEventListener('resize', this.fitViewport);
-    const f = this.field();
     this.field.set(null);
     this.box().nativeElement.close();
     this.release?.();
     this.release = undefined;
-    f?.focus({ preventScroll: true });
   }
 }
