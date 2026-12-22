@@ -2,6 +2,10 @@
 
 [Implementation tracker](https://github.com/netray722/banjitino/issues/42) · [Approved behavior](pickup-five-membership.md)
 
+See the [rollout record](pickup-five-rollout.md) for the verified release state and the [decision records](README.md#architecture-decision-records) for the trade-offs behind the migration.
+
+Before opening enrollment or restoring an older database, check [legacy deployment access](adr/0011-retire-legacy-sessions.md). Production already has migration 0007, tracked separately in [PR #59](https://github.com/netray722/banjitino/pull/59).
+
 ## Local verification
 
 Run from the repository root with Node 24.15+ in the 24.x line.
