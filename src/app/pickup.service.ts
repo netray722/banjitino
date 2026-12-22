@@ -1,15 +1,27 @@
+import { BackStack } from './navigation/back-stack';
 import type { Activity, Permission } from './organizer/access.types';
 import { Service, computed, signal, inject, DestroyRef } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, fromEvent, timer } from 'rxjs';
 import type { Game, League, BoardRow, Command, Snapshot, Score } from './pickup.types';
-import type { LoginOptions, LoginResult, PersonalGame } from './membership/membership.types';
+import type {
+  LoginOptions,
+  LoginResult,
+  PersonalGame,
+  ProfileDraft,
+} from './membership/membership.types';
 import { EMPTY } from './pickup.constants';
 import { board } from './leaders/standings';
 @Service()
 export class Pickup {
   private readonly http = inject(HttpClient);
+  private readonly stack = inject(BackStack);
+  readonly origin = signal('');
+  private closeVisit?: () => void;
+  private returnScroll = 0;
+  private readonly routeScroll = new Map<string, number>();
+  private trigger?: HTMLElement;
   private readonly api = '/api/pickup';
   private readonly state = signal<Snapshot>({ revision: -1, league: EMPTY, role: 'public' });
   readonly loading = signal(true);
@@ -51,14 +63,38 @@ export class Pickup {
   readonly focusPlayer = signal(0);
   readonly selectedSeason = signal(0);
   readonly selectedNight = signal(0);
+  // Keep a failed edit in this tab only while reconnecting to the same account.
+  private interrupted?: { subject: number; draft: ProfileDraft };
   private request = 0;
   private refreshing = false;
   constructor() {
-    const change = () => {
+    const previousRestoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    const change = (event: HashChangeEvent) => {
+      const returning = history.state?.pickupRoute;
+      if (!this.focusPlayer()) this.routeScroll.set(this.route(), window.scrollY);
+      const previous = new URL(event.oldURL || location.href).hash;
+      if (
+        !history.state &&
+        (location.hash.startsWith('#settings/') || location.hash === '#check-in')
+      )
+        history.replaceState({ previous }, '');
+      history.replaceState({ ...history.state, pickupRoute: true }, '');
+      const from = this.origin();
+      this.origin.set('');
+      this.focusPlayer.set(0);
+      this.closeVisit = undefined;
+      this.reviewedGames.set([]);
+      this.interrupted = undefined;
       this.route.set(location.hash.slice(1) || 'court');
       this.editing.set(0);
-      window.scrollTo(0, 0);
+      if (from && from.toLowerCase() === this.page()) void this.restorePosition();
+      else this.restoreScroll(returning ? (this.routeScroll.get(this.route()) ?? 0) : 0);
     };
+    history.replaceState({ ...history.state, pickupRoute: true }, '');
+    inject(DestroyRef).onDestroy(() => {
+      history.scrollRestoration = previousRestoration;
+    });
     window.addEventListener('hashchange', change);
     inject(DestroyRef).onDestroy(() => window.removeEventListener('hashchange', change));
     fromEvent(document, 'visibilitychange')
@@ -108,26 +144,102 @@ export class Pickup {
     location.hash = 'court';
     await this.refresh(true);
   }
-  returnScroll = 0;
+
+  // Deferred routes can grow after the first paint. Stop retrying when the user scrolls.
+  private scrollRequest = 0;
+  private restoreScroll(top: number) {
+    const request = ++this.scrollRequest;
+    let frames = 60;
+    let last = window.scrollY;
+    const restore = () => {
+      if (request !== this.scrollRequest || window.scrollY !== last) return;
+      window.scrollTo(0, top);
+      last = window.scrollY;
+      if (last < top && --frames) requestAnimationFrame(restore);
+    };
+    requestAnimationFrame(restore);
+  }
+  private async restorePosition() {
+    const trigger = this.trigger;
+    this.trigger = undefined;
+    await this.stack.settled();
+    requestAnimationFrame(() => {
+      trigger?.focus({ preventScroll: true });
+      this.restoreScroll(this.returnScroll);
+    });
+  }
+  backTo(target: string) {
+    if (history.state?.pickup || history.state?.previous === '#' + target) history.back();
+    else location.replace('#' + target);
+  }
+  leavePlayer(restore = true) {
+    this.origin.set('');
+    this.focusPlayer.set(0);
+    this.reviewedGames.set([]);
+
+    this.closeVisit?.();
+    this.closeVisit = undefined;
+    if (restore) this.restorePosition();
+  }
   async visit(id: number) {
+    await this.stack.settled();
+    const route = this.route();
+    this.trigger =
+      document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     this.returnScroll = window.scrollY;
     if (this.can('allStats') && (id !== this.subject() || !this.can('ownStats'))) {
       if (!(await this.send({ type: 'viewStats', id })) || !this.can('allStats')) return;
     }
+    if (this.route() !== route || !this.player(id)) return;
     this.focusPlayer.set(id);
-    if (!['players', 'statistics', 'progress', 'roster'].includes(this.page()))
-      location.hash = 'players';
-    window.scrollTo(0, 0);
+    if (!['players', 'statistics', 'progress', 'roster'].includes(this.page())) {
+      this.origin.set(this.page() === 'history' ? 'History' : 'Court');
+      history.pushState(null, '', '#players');
+      this.route.set('players');
+    } else {
+      this.closeVisit = this.stack.push(() => {
+        this.leavePlayer();
+        return true;
+      });
+    }
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('app-players .pf-back')?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    });
   }
   showNight(id: number) {
     const n = this.league().nights.find((x) => x.id === id);
     if (n) {
       this.selectedSeason.set(n.season);
       this.selectedNight.set(n.id);
-      location.hash = 'history';
+      void this.stack.navigate('history');
     }
   }
+  async saveProfile(draft: ProfileDraft) {
+    const subject = this.subject();
+    if (subject && this.page() === 'profile') this.interrupted = { subject, draft };
+    const saved = await this.send({ type: 'editSelf', ...draft }, 'Profile updated');
+    if (saved || this.online()) this.interrupted = undefined;
+    return saved;
+  }
+  resumeProfile() {
+    const interrupted = this.interrupted;
+    this.interrupted = undefined;
+    if (
+      interrupted &&
+      interrupted.subject === this.subject() &&
+      this.can('ownProfile') &&
+      !this.preview()
+    )
+      return interrupted.draft;
+    return undefined;
+  }
   private accept(s: Snapshot) {
+    if (
+      this.interrupted &&
+      (s.subject !== this.interrupted.subject || !s.access?.permissions.includes('ownProfile'))
+    )
+      this.interrupted = undefined;
     if (
       s.role !== this.role() ||
       s.subject !== this.subject() ||
@@ -135,6 +247,15 @@ export class Pickup {
       JSON.stringify(s.access) !== JSON.stringify(this.state().access)
     ) {
       this.boardRows.set([]);
+      this.stack.reset();
+      this.routeScroll.clear();
+      this.scrollRequest++;
+      this.selectedSeason.set(0);
+      this.selectedNight.set(0);
+      this.origin.set('');
+      this.closeVisit = undefined;
+      this.trigger = undefined;
+      this.editing.set(0);
       this.playersView.set('');
       this.focusPlayer.set(0);
       this.reviewedGames.set([]);
@@ -171,12 +292,14 @@ export class Pickup {
         e instanceof HttpErrorResponse &&
         e.status === 403 &&
         typeof e.error?.lockdown === 'boolean';
+      const interrupted = this.interrupted;
       this.accept({
         league: EMPTY,
         revision: -1,
         role: 'public',
         lockdown: locked ? e.error.lockdown : true,
       });
+      if (e instanceof HttpErrorResponse && e.status === 0) this.interrupted = interrupted;
       this.online.set(locked);
       if (!locked && e instanceof HttpErrorResponse && e.error?.error)
         this.error.set(e.error.error);
@@ -187,6 +310,11 @@ export class Pickup {
   }
   async send(data: Command, msg = '', onKey?: (key: string) => void) {
     if (this.busy() || !this.online()) return false;
+    if (
+      ['logout', 'kiosk', 'previewPlayer', 'transfer'].includes(data.type) &&
+      !this.stack.discardDrafts()
+    )
+      return false;
     if (this.preview() && !['viewBoard', 'viewStats', 'viewGame'].includes(data.type)) {
       this.error.set('Read-only Player preview. Exit preview to make changes.');
       return false;

@@ -297,7 +297,7 @@
     </div>
   }
   @if (p.can('allStats') && live?.tracker?.mode === 'Advanced') {
-    <details class="card pad recent">
+    <details pfRemember="court-1" class="card pad recent">
       <summary>Live stats · Unofficial</summary>
       @for (player of liveStats(); track player.id) {
         <div class="row play">
@@ -310,6 +310,7 @@
   }
 }
 <dialog
+  pfBack
   #modal
   (close)="visible.set(false)"
   (click)="$event.target === modal && close()"
@@ -484,9 +485,7 @@
                       </button>
                     }
                     @if (p.can('allStats')) {
-                      <button class="link" (click)="p.visit(action()); close()">
-                        View profile
-                      </button>
+                      <button class="link" (click)="visitPlayer()">View profile</button>
                     }
                   }
                 }
@@ -590,7 +589,7 @@
                     <button class="btn" (click)="open('End game')">End game</button>
                   }
                 </div>
-                <details>
+                <details pfRemember="court-2">
                   <summary>Event history · {{ track.events.length }}</summary>
                   @for (e of track.events.slice().reverse(); track $index) {
                     <div class="row play">

@@ -1,43 +1,317 @@
-@let a = choice();
-@if (a <= 18 || a > 30) {
+@if (portrait(); as c) {
+  @let skin = tones[c.skin];@let color = ink[c.color];@let shirt = palette[c.jersey];
+  @let edge = signature()?.trim;
+  @let trim = c.jersey === 7 || c.jersey === 2 || c.jersey === 11 ? '#171725' : '#fff8eb';
   <svg
-    viewBox="0 0 64 64"
-    [attr.fill]="colors[(a - 1) % 10]"
-    stroke="#191c27"
-    stroke-width="3"
+    viewBox="0 0 100 100"
+    stroke="#18151e"
+    stroke-width="2.4"
     stroke-linejoin="round"
+    stroke-linecap="round"
   >
-    <circle cx="32" cy="32" r="33" fill="#252938" />
-    @if (a <= 8) {
-      <g [attr.transform]="'rotate(' + a * 23 + ' 32 32)'">
-        <circle cx="32" cy="32" r="25" />
-        <path d="M7 32H57M32 7V57M15 14Q34 32 15 50M49 14Q30 32 49 50" fill="none" />
-        <path d="M18 19Q23 12 30 12" stroke="white" opacity=".65" fill="none" />
-      </g>
-    } @else if (a <= 18) {
-      @if (a % 3 === 0) {
-        <circle cx="15" cy="17" r="11" />
-        <circle cx="49" cy="17" r="11" />
-      } @else {
+    <rect width="100" height="100" [attr.fill]="palette[c.backdrop]" stroke="none" />
+    <g fill="#fff" opacity=".2" stroke="none">
+      @switch (c.pattern) {
+        @case (1) {
+          <path
+            d="M50 55L0 12V32ZM50 55L30 0H10ZM50 55L83 0H100ZM50 55L100 23V43ZM50 55L100 63V85ZM50 55L0 59V80Z"
+          />
+        }
+        @case (2) {
+          <path d="M0 60L60 0H80L0 80ZM0 94L94 0H100L0 100Z" />
+        }
+        @case (3) {
+          <circle cx="50" cy="50" r="41" fill="none" stroke="white" stroke-width="4" />
+          <path d="M0 47H100V51H0Z" />
+        }
+      }
+    </g>
+    <path d="M2 104Q6 79 35 74L39 61H61L65 74Q94 79 98 104" [attr.fill]="skin" />
+    <path d="M38 67L64 69L60 78L50 83L36 73Z" fill="#351726" opacity=".45" stroke="none" />
+    <path d="M8 102L16 81L33 74Q50 91 67 74L84 81L92 102" [attr.fill]="shirt" />
+    <path
+      d="M32 76Q50 94 68 76M20 80L13 99M80 80L87 99"
+      stroke-width="3"
+      fill="none"
+      [attr.stroke]="edge ?? trim"
+    />
+    @if (c.kit === 1) {
+      <path d="M28 82V100M36 86V100M64 86V100M72 82V100" opacity=".5" [attr.stroke]="trim" />
+    }
+    @if (c.kit === 2) {
+      <path d="M27 101L73 80" stroke="#ff493c" stroke-width="8" />
+    }
+    <text
+      x="50"
+      y="98"
+      text-anchor="middle"
+      font-weight="900"
+      font-size="14"
+      stroke="none"
+      [attr.fill]="trim"
+    >
+      {{ c.number }}
+    </text>
+    @if (c.accessory === 3) {
+      <path d="M31 75Q50 99 69 75" fill="none" stroke="#ffd451" />
+    }
+    <g [attr.transform]="signature()?.transform">
+      @if (c.hair === 9 || c.hair === 4) {
+        <path d="M22 32L14 70L32 64H69L87 70L78 33" [attr.fill]="color" />
+      }
+      <path d="M27 42C9 29 15 62 28 58M73 42C91 29 85 62 72 58" [attr.fill]="skin" />
+      <path
+        [attr.d]="
+          c.face === 1
+            ? 'M24 38Q21 10 50 11Q79 10 76 38L74 62L63 72H37L26 62Z'
+            : c.face === 2
+              ? 'M25 37Q20 11 50 11Q80 11 75 37L70 60L56 74H44L30 60Z'
+              : 'M24 37Q20 10 50 11Q80 10 76 37L73 54Q69 73 50 74Q31 73 27 54Z'
+        "
+        [attr.fill]="skin"
+      />
+      <path
+        d="M58 16Q81 27 69 57Q61 70 41 69Q59 75 68 62L74 42L70 22Z"
+        fill="#331425"
+        opacity=".33"
+        stroke="none"
+      />
+      <path d="M30 30Q40 14 60 22L36 29Z" fill="#fff" opacity=".17" stroke="none" />
+      @if (c.hair) {
+        <path [attr.d]="cuts[c.hair]" [attr.fill]="color" />
+      }
+      @if (c.hair === 4) {
         <path
-          [attr.d]="
-            a % 3 === 1 ? 'M10 32L6 4L30 19H34L58 4L54 32' : 'M8 28L2 12L28 19H36L62 12L56 28'
-          "
+          d="M22 27L18 51L25 69M28 29L22 53L28 63M74 25L81 46L78 66M77 34L86 60"
+          stroke-width="4"
+          fill="none"
+          [attr.stroke]="color"
         />
       }
-      <path d="M8 27L21 14H43L56 27L50 46L32 58L14 46Z" />
-      @if (a % 2) {
-        <path d="M24 14L32 28L40 14M10 35L23 43M54 35L41 43" fill="#191c27" />
+      @if (c.hair === 3) {
+        <path
+          d="M26 26L18 40L17 60M74 26L82 40L83 60"
+          stroke-width="4"
+          [attr.stroke]="color"
+          fill="none"
+        />
+        <path
+          d="M24 42Q18 19 39 13L32 22M47 11L44 19M55 11L57 19M64 13Q79 19 76 43"
+          stroke="#ad8060"
+          stroke-width="1.6"
+          fill="none"
+        />
       }
-      <path d="M15 28L27 33L22 36ZM49 28L37 33L42 36Z" fill="white" stroke-width="1.7" />
-      <path d="M23 45L32 36L41 45L32 52Z" fill="white" stroke="none" />
-      <path d="M28 40H36L32 44Z" fill="#191c27" />
-    } @else {
-      <path [attr.d]="symbols[a - 31]" />
+      @if (c.hair === 10) {
+        <path d="M31 18l5-3m7 5l2-5m10 2l4 1m8 0l5 3" stroke-width="5" />
+      }
+      @if (key() === 'giannis-antetokounmpo') {
+        <path d="M23 26L20 14L29 8L37 9L45 4L56 7L67 6L78 13L76 26L68 21H31Z" fill="#191622" />
+      }
+      @if (key() === 'lebron-james') {
+        <path
+          d="M26 28L32 20L43 23L58 23L68 19L74 28L69 33L62 26H38L30 33Z"
+          stroke="none"
+          [attr.fill]="skin"
+        />
+      }
+      @if (c.gear === 1 || c.gear === 2) {
+        <path d="M22 27Q48 15 78 27V35Q48 24 22 35Z" [attr.fill]="c.gear === 1 ? '#fff' : shirt" />
+      }
+      @if (c.gear === 3) {
+        <path d="M26 25L20 7L39 15L50 2L62 15L80 7L74 25Z" fill="#ffc82d" />
+      }
+      @if (c.gear === 4) {
+        <path d="M16 44C13 -5 87 -5 84 44" fill="none" stroke-width="8" />
+        <path d="M16 44C13 -5 87 -5 84 44" fill="none" stroke="#9fb4d9" stroke-width="3" />
+        @for (x of [11, 75]; track x) {
+          <rect [attr.x]="x" y="36" width="14" height="23" rx="6" fill="#282539" />
+          <rect
+            [attr.x]="x + 3"
+            y="40"
+            width="8"
+            height="15"
+            rx="4"
+            [attr.fill]="shirt"
+            stroke="white"
+            stroke-width="1.5"
+          />
+        }
+      }
+      @if (c.accessory === 1) {
+        <circle cx="22" cy="56" r="3" fill="white" />
+        <circle cx="78" cy="56" r="3" fill="white" />
+      }
+      @if (c.beard === 1 || c.beard === 2 || c.beard === 5) {
+        <path
+          [attr.d]="
+            c.beard === 5
+              ? 'M24 42L35 56Q50 49 65 56L76 42L73 69L58 83H42L26 69Z'
+              : 'M25 45L35 57Q50 51 65 57L75 45L70 64L58 74H42L30 64Z'
+          "
+          [attr.fill]="color"
+          [attr.opacity]="c.beard === 1 ? 0.38 : 1"
+          stroke="none"
+        />
+      }
+      @if (c.beard === 3) {
+        <path d="M37 58L39 71L50 76L61 71L63 58Z" [attr.fill]="color" stroke="none" />
+      }
+      @if (c.beard > 1) {
+        <path d="M35 59Q39 52 50 54Q61 52 65 59L50 57Z" [attr.fill]="color" stroke="none" />
+      }
+      @if (c.frames === 3) {
+        <path d="M24 33L50 38L76 33L70 54L50 50L30 54Z" fill="#272633" />
+      }
+      @if (c.expression === 4) {
+        <path d="M30 43Q35 37 44 42Q38 51 30 43" fill="white" stroke-width="1.6" />
+        <path d="M38 42V44" stroke-width="5" />
+        <path d="M56 45Q62 39 70 43" fill="none" stroke-width="3.5" />
+      } @else if (key() === 'nikola-jokic' || key() === 'tim-duncan') {
+        <path
+          d="M29 42L44 43Q36 51 29 42M56 43L71 42Q64 51 56 43"
+          fill="white"
+          stroke-width="1.6"
+        />
+      } @else {
+        <path
+          d="M30 43Q35 37 44 42Q38 51 30 43M56 42Q65 37 70 43Q63 51 56 42"
+          fill="white"
+          stroke-width="1.6"
+        />
+      }
+      @if (c.expression !== 4) {
+        <path d="M38 42V44M62 42V44" stroke-width="5" />
+      }
+      <path
+        [attr.d]="
+          key() === 'nikola-jokic' || key() === 'tim-duncan'
+            ? 'M30 36L44 36M56 36L70 36'
+            : c.expression === 0 || c.expression === 4
+              ? 'M30 37L43 35M57 35L70 37'
+              : 'M30 34L44 38M56 38L70 34'
+        "
+        stroke-width="3.6"
+      />
+      @if (c.frames === 1 || c.frames === 2) {
+        <path
+          d="M26 37H47V45Q39 56 28 47ZM53 37H74L72 47Q61 56 53 45ZM47 41H53"
+          [attr.fill]="c.frames === 1 ? '#d3fafe55' : '#171921'"
+          stroke-width="3"
+        />
+      }
+      <path
+        [attr.d]="key() === 'larry-bird' ? 'M48 41L42 53L54 54' : 'M48 44L45 51L52 52'"
+        fill="none"
+        opacity=".7"
+        stroke-width="1.8"
+      />
+      @switch (c.expression) {
+        @case (0) {
+          <path d="M37 58Q50 61 63 58Q51 75 37 58" fill="white" stroke-width="1.6" />
+        }
+        @case (1) {
+          <path d="M42 61L58 60" stroke-width="2.6" />
+          <path d="M43 62L56 61" stroke="white" opacity=".5" stroke-width="1" />
+        }
+        @case (2) {
+          <path d="M42 65Q50 48 58 65Z" fill="#42192a" />
+          <path d="M47 60H53" stroke="white" />
+        }
+        @case (4) {
+          <path d="M37 59Q51 70 63 56Q57 74 40 65Z" fill="white" stroke-width="1.6" />
+        }
+        @default {
+          <path d="M38 58H60L52 65H42Z" />
+          <path d="M41 61Q30 76 44 73L51 62" fill="#e1656f" />
+        }
+      }
+      @if (c.accessory === 2) {
+        <path d="M56 61Q65 60 70 68" stroke="white" stroke-width="4" fill="none" />
+      }
+    </g>
+    @if (c.accessory === 4) {
+      <g transform="translate(23 76) rotate(-23)">
+        <circle r="18" fill="#ff823b" />
+        <path
+          d="M-18 0H18M0 -18V18M-13 -13Q-2 0 -13 13M13 -13Q2 0 13 13"
+          fill="none"
+          stroke-width="2"
+        />
+        <path d="M-9 -11Q-6 -14 -2 -14" stroke="#ffcd80" fill="none" />
+      </g>
+    }
+    @if (key() === 'kareem-abdul-jabbar') {
+      <path d="M73 81L81 56L76 34L69 23L76 20L86 31L96 54L89 80Z" [attr.fill]="skin" />
+      <circle cx="74" cy="17" r="14" fill="#ff7f31" />
+      <path
+        d="M60 17H88M74 3V31M63 9Q74 12 66 27M84 8Q73 15 84 26"
+        fill="none"
+        stroke-width="1.6"
+      />
     }
   </svg>
+} @else if (badge(); as b) {
+  <svg viewBox="0 0 100 100">
+    <rect width="100" height="100" [attr.fill]="palette[b.bg]" />
+    <path d="M0 70L80 0H100L0 100ZM28 100L100 40V65Z" fill="white" opacity=".1" />
+    @if (key() === 'pickup-five') {
+      <circle cx="50" cy="50" r="42" stroke="#ff7639" fill="none" stroke-width="4" />
+      <path
+        d="M9 50H91M50 9V91M21 20Q47 50 21 80M79 20Q53 50 79 80"
+        stroke="#ff7639"
+        stroke-width="3"
+        fill="none"
+      />
+      <path [attr.d]="b.path" stroke="#171629" fill="none" stroke-width="16" />
+    }
+    @if (key() === 'neon-net') {
+      <path d="M12 27H88" stroke="#ff658c" stroke-width="11" stroke-linecap="round" />
+    }
+    @if (key() === 'midnight-court') {
+      <path d="M70 10A17 17 0 1 0 85 34Q62 34 70 10" fill="#fff2c9" />
+    }
+    @if (key() === 'clutch-shooter') {
+      <circle cx="50" cy="50" r="36" fill="#ca2232" />
+    }
+    <path
+      [attr.d]="b.path"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+      fill="none"
+      stroke-width="6"
+      [attr.stroke]="
+        key() === 'neon-net' ? '#64ffeb' : key() === 'pickup-five' ? '#ff8040' : '#fff9df'
+      "
+    />
+    @if (b.radius) {
+      <g
+        [attr.transform]="'translate(' + b.x + ' ' + b.y + ') scale(' + b.radius / 20 + ')'"
+        stroke="#171629"
+        stroke-width="2.6"
+      >
+        <circle r="20" [attr.fill]="key() === 'gold-rush' ? '#ffca34' : '#ff7438'" />
+        <path d="M-20 0H20M0 -20V20M-14 -14Q-2 0 -14 14M14 -14Q2 0 14 14" fill="none" />
+      </g>
+    }
+    @if (key() === 'sixth-man') {
+      <text x="50" y="66" text-anchor="middle" font-size="36" font-weight="900">6</text>
+    }
+  </svg>
+} @else if (avatar(); as a) {
+  <svg viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="50" fill="#ff7939" />
+    <g stroke="#232330" stroke-width="4" fill="none">
+      <circle cx="50" cy="50" r="45" />
+      <path d="M6 50H94M50 5V95M18 18Q50 50 18 82M82 18Q50 50 82 82" />
+    </g>
+    <rect x="7" y="28" width="86" height="44" rx="15" fill="#232330" />
+    <text x="50" y="63" text-anchor="middle" font-size="36" font-weight="900" fill="#fff">
+      {{ a.initials || '5' }}
+    </text>
+  </svg>
 } @else {
-  @let i = a - 19;
+  @let i = id() % 12;
   <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
     <rect width="64" height="64" [attr.fill]="backgrounds[i % 16]" />
     <g [attr.fill]="skin[i % 16]">

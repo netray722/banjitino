@@ -66,6 +66,10 @@ export async function changeAccess(
         a.role !== 'kiosk' || a.permissions.every((p) => KIOSK_ACTIONS.includes(p)),
         'Kiosks can only manage attendance and registration.',
       );
+      requireRule(
+        !a.permissions.includes('viewRankings') || a.permissions.includes('allStats'),
+        'View rankings and awards requires All individual statistics.',
+      );
       const next = {
         id: current?.id ?? crypto.randomUUID(),
         name: a.name,

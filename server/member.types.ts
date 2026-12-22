@@ -4,6 +4,7 @@ import type { Env } from './pickup-env.types';
 export interface MemberRow extends Assignment {
   status: 'pending' | 'claimed' | 'suspended';
   email: string;
+  appearance: string | null;
   google: string | null;
   password: string | null;
 }

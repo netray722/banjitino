@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input, model } from '@angular/core';
 import { Pickup, display } from '../pickup.service';
 import type { BoardRow } from '../pickup.types';
 import { STATISTICS_MODES } from './statistics.constants';
@@ -17,7 +17,8 @@ export class Statistics {
   readonly summary = input(false);
 
   protected readonly modes = STATISTICS_MODES;
-  protected readonly mode = signal<StatisticsMode>('Per game');
+  readonly mode = model<StatisticsMode>('Per game');
+  readonly sort = model<StatSort | undefined>(undefined);
   protected readonly columns = computed(() => {
     const advanced =
       this.mode() === 'Advanced'
@@ -27,13 +28,10 @@ export class Statistics {
         : [];
     return statColumns(this.mode(), advanced);
   });
-  protected readonly sort = linkedSignal<StatColumn[], StatSort | undefined>({
-    source: this.columns,
-    computation: (columns, previous) => {
-      const current = previous?.value;
-      return columns.some((c) => c.label === current?.label) ? current : undefined;
-    },
-  });
+  protected changeMode(mode: StatisticsMode) {
+    this.mode.set(mode);
+    if (!this.columns().some((c) => c.label === this.sort()?.label)) this.sort.set(undefined);
+  }
   protected readonly sortedRows = computed(() =>
     sortStatistics(this.rows(), this.columns(), this.sort(), (id) => this.p.name(id)),
   );

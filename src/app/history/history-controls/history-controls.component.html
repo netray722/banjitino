@@ -104,12 +104,12 @@
         }
         @if (editing && n?.closed) {
           <label
-            >Season<select name="season">
+            >Season<select #pfChoice1 name="season">
               @for (v of seasons(); track v.id) {
                 <option [value]="v.id" [selected]="v.id === s?.id">{{ v.name }}</option>
-              }
-            </select></label
-          >
+              }</select
+            ><pf-segments [field]="pfChoice1"
+          /></label>
         }
       </div>
       @if (!editing) {
@@ -127,7 +127,11 @@
       @if (g && n?.closed) {
         <div class="pair">
           <label
-            >Night<select name="night" (change)="destination.set(+$any($event.target).value)">
+            >Night<select
+              #pfChoice2
+              name="night"
+              (change)="destination.set(+$any($event.target).value)"
+            >
               @for (season of seasons(); track season.id) {
                 <optgroup [label]="season.name">
                   @for (v of nights(); track v.id) {
@@ -138,9 +142,9 @@
                     }
                   }
                 </optgroup>
-              }
-            </select></label
-          >
+              }</select
+            ><pf-segments [field]="pfChoice2"
+          /></label>
           <label
             >Game number<input
               type="number"
@@ -161,11 +165,11 @@
             <label>{{ side }} score<input type="number" min="0" [name]="side" /></label>
           }
           <label
-            >Winner<select name="winner">
+            >Winner<select #pfChoice3 name="winner">
               <option value="0">White</option>
-              <option value="1">Black</option>
-            </select></label
-          >
+              <option value="1">Black</option></select
+            ><pf-segments [field]="pfChoice3"
+          /></label>
         </div>
       }
     }

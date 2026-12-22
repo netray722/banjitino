@@ -1,3 +1,5 @@
+import { SectionMemory } from '../navigation/section-memory.directive';
+import { ChoiceSegments } from '../navigation/choice-segments.component';
 import { Component, inject, computed, signal } from '@angular/core';
 import { Pickup, display, readScore } from '../pickup.service';
 import { HistoryControls } from './history-controls/history-controls.component';
@@ -8,7 +10,7 @@ import { box, shooting } from '../scorebook/box-score';
 import type { Game } from '../pickup.types';
 @Component({
   selector: 'app-history',
-  imports: [TeamTotal, Scorebook, HistoryControls],
+  imports: [SectionMemory, ChoiceSegments, TeamTotal, Scorebook, HistoryControls],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
@@ -72,8 +74,10 @@ export class History {
         'Updated',
       );
   }
+  private returnScroll = 0;
   protected edit(id: number) {
+    if (id) this.returnScroll = window.scrollY;
     this.p.editing.set(id);
-    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, id ? 0 : this.returnScroll));
   }
 }

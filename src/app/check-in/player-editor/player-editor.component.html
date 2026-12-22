@@ -1,5 +1,11 @@
 @let v = player();
-<form class="stack" #editor (submit)="$event.preventDefault(); save(editor)">
+<form
+  pfDraft
+  (discarded)="discarded.emit()"
+  class="stack"
+  #editor
+  (submit)="$event.preventDefault(); save(editor)"
+>
   <div class="eyebrow">
     Edit profile
     @if (p.can('ratings')) {

@@ -1,3 +1,6 @@
+import { DraftGuard } from '../navigation/draft-guard.directive';
+import { SectionMemory } from '../navigation/section-memory.directive';
+import { ChoiceSegments } from '../navigation/choice-segments.component';
 import { DevicePreferences } from '../device-preferences';
 import { SportIcon } from '../sport-icon/sport-icon.component';
 import { RoleSettings } from './role-settings/role-settings.component';
@@ -11,7 +14,16 @@ import { box } from '../scorebook/box-score';
 import { board } from '../leaders/standings';
 @Component({
   selector: 'app-organizer',
-  imports: [SportIcon, FormField, MemberManagement, RoleSettings, ActivityLog],
+  imports: [
+    DraftGuard,
+    SectionMemory,
+    ChoiceSegments,
+    SportIcon,
+    FormField,
+    MemberManagement,
+    RoleSettings,
+    ActivityLog,
+  ],
   templateUrl: './organizer.component.html',
   styleUrl: './organizer.component.scss',
 })
@@ -88,7 +100,7 @@ export class Organizer {
     if ((await this.p.send({ type: 'login', password })) && this.p.role() === 'admin')
       location.hash = 'settings';
   }
-  protected async create(form: HTMLFormElement, historical: boolean) {
+  protected async create(form: HTMLFormElement, historical: boolean, guard: DraftGuard) {
     const f = new FormData(form);
     const ok = await this.p.send(
       {
@@ -103,13 +115,14 @@ export class Organizer {
     );
     if (ok) {
       form.reset();
+      guard.saved();
       if (historical) this.p.showNight(this.p.league().nights.at(-1)!.id);
     }
   }
   protected confirm(type: string, msg: string, id?: number, date?: string) {
     if (confirm(msg)) void this.p.send({ type, id, date }, 'Saved');
   }
-  protected minimums(node: HTMLFormElement) {
+  protected async minimums(node: HTMLFormElement, guard: DraftGuard) {
     const f = new FormData(node);
     const minimums = [0, 1].map((i) =>
       Object.fromEntries(this.keys.map((k) => [k, Number(f.get(i + k))])),
@@ -121,7 +134,8 @@ export class Organizer {
           coverage: Number(f.get('coverage')),
         }
       : undefined;
-    void this.p.send({ type: 'minimums', minimums, mvpMinimums }, 'Minimums updated');
+    if (await this.p.send({ type: 'minimums', minimums, mvpMinimums }, 'Minimums updated'))
+      guard.saved();
   }
   protected async backup() {
     try {

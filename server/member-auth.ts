@@ -225,7 +225,7 @@ export async function authenticate(t: Transaction, raw: unknown) {
       if (!reclaim) t.autoClaim = profile.id;
       guarded(
         t,
-        'INSERT INTO members(player,email,google,password,status,avatar) SELECT ?,?,?,?,?,1+abs(random()%40) WHERE ',
+        'INSERT INTO members(player,email,google,password,status) SELECT ?,?,?,?,? WHERE ',
         profile.id,
         email,
         google?.sub ?? null,

@@ -1,11 +1,13 @@
+import { ChoiceSegments } from '../../navigation/choice-segments.component';
+import { BackStack } from '../../navigation/back-stack';
 import { metric, rolling } from './progress-metrics';
 import { Pickup, display } from '../../pickup.service';
 import { KEYS, LABELS } from '../../pickup.constants';
 import type { PersonalGame } from '../membership.types';
-import { Component, computed, inject, signal, input } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, input } from '@angular/core';
 
 @Component({
-  imports: [],
+  imports: [ChoiceSegments],
   selector: 'app-progress-chart',
   styleUrl: './progress-chart.component.scss',
   templateUrl: './progress-chart.component.html',
@@ -119,7 +121,21 @@ export class ProgressChart {
     const points = this.chart().points;
     return points[this.inspected() ?? points.length - 1] ?? points.at(-1);
   });
+  private readonly stack = inject(BackStack);
+  private release?: () => void;
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.release?.());
+  }
   protected drill(id: number) {
+    if (id && !this.night())
+      this.release = this.stack.push(() => {
+        this.drill(0);
+        return true;
+      });
+    if (!id) {
+      this.release?.();
+      this.release = undefined;
+    }
     this.inspected.set(null);
     this.night.set(id);
   }

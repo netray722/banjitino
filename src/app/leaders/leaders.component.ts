@@ -1,3 +1,5 @@
+import { SectionMemory } from '../navigation/section-memory.directive';
+import { ChoiceSegments } from '../navigation/choice-segments.component';
 import { Component, inject, computed, signal, input } from '@angular/core';
 import { Pickup, display } from '../pickup.service';
 import { MVP_MINIMUMS } from '../pickup.constants';
@@ -6,7 +8,7 @@ import { ProfileBadge } from '../profile-badge/profile-badge.component';
 import type { BoardRow } from '../pickup.types';
 @Component({
   selector: 'app-leaders',
-  imports: [ProfileBadge],
+  imports: [SectionMemory, ChoiceSegments, ProfileBadge],
   templateUrl: './leaders.component.html',
   styleUrl: './leaders.component.scss',
 })

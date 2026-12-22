@@ -1,3 +1,4 @@
+import type { Avatar } from './player-face/appearance.types';
 import type { Membership } from './membership/membership.types';
 import type { AccessRole, SettingsAccess } from './organizer/access.types';
 export type Side = 0 | 1;
@@ -13,7 +14,8 @@ export interface Player {
   positions: string[];
   rating?: number;
   photo?: string;
-  avatar?: number;
+  avatar?: Avatar;
+  card?: string;
 }
 export interface Spot {
   id: number;

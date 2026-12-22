@@ -14,6 +14,7 @@ Start with the [domain overview](../CONTEXT.md) and [glossary](../GLOSSARY.md). 
 
 The [unified Players page](pickup-five-experience.md#navigation), [membership table](pickup-five-experience.md#settings-and-membership), [statistics and rankings](pickup-five-experience.md#statistics-and-rankings) and [box score rules](pickup-five-experience.md#zeros-and-missing-statistics) define the current design. Check the [visibility matrix](pickup-five-permissions.md#visibility) alongside the acceptance criteria. Release and rollout guides describe the existing system.
 
+- [0018 · Member appearance and shared player cards](adr/0018-player-appearance.md)
 - [0017 · Read-only Player preview](adr/0017-player-preview.md)
 - [0015 · One Players page and separate ranking access](adr/0015-players-and-rankings.md)
 - [0016 · Interpret blank counts in complete games](adr/0016-complete-game-counts.md)

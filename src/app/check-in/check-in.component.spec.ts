@@ -50,7 +50,7 @@ async function render(management: boolean, open: boolean, role = 'admin') {
   const el: HTMLElement = fixture.nativeElement;
   const button = (label: string) =>
     Array.from(el.querySelectorAll('button')).find((b) => b.textContent.trim() === label);
-  return { el, button, http, league };
+  return { el, button, http, league, fixture };
 }
 describe('Check-in', () => {
   it('keeps check-in visible and explains how to open a night', async () => {
@@ -60,6 +60,29 @@ describe('Check-in', () => {
     expect(el.querySelector('a')?.getAttribute('href')).toBe('#settings/games');
     expect(button('Edit')).toBeDefined();
     expect(button('Delete')).toBeUndefined();
+  });
+  it('keeps a roster draft until its editor is explicitly discarded', async () => {
+    const { button, el, fixture } = await render(true, false, 'owner');
+    button('Edit')!.click();
+    await fixture.whenStable();
+    const field = el.querySelector<HTMLInputElement>('app-player-editor input[name=nickname]')!;
+    const confirm = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    try {
+      field.value = 'Test draft';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      button('Close')!.click();
+      await fixture.whenStable();
+      expect(field.isConnected).toBe(true);
+      expect(field.value).toBe('Test draft');
+      button('Close')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('app-player-editor')).toBeNull();
+    } finally {
+      confirm.mockRestore();
+    }
   });
   it('reserves archiving for users with explicit access', async () => {
     const { button } = await render(true, false, 'owner');

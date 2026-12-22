@@ -1,11 +1,15 @@
 <section class="stack">
   @if (view() === 'Leaderboards') {
     <div class="row">
-      <select aria-label="Leaderboard metric" (change)="metric.set($any($event.target).value)">
+      <select
+        #pfChoice1
+        aria-label="Leaderboard metric"
+        (change)="metric.set($any($event.target).value)"
+      >
         @for (m of metrics; track m[0]) {
           <option [value]="m[0]">{{ m[1] }}</option>
-        }
-      </select>
+        }</select
+      ><pf-segments [field]="pfChoice1" />
       <small
         >Minimum {{ threshold() }}
         {{
@@ -38,7 +42,7 @@
       Qualify with {{ limits().games }} complete games, {{ limits().attendance }}% attendance and
       {{ limits().coverage }}% complete box scores.
     </p>
-    <details>
+    <details pfRemember="leaders-1">
       <summary>How MVP scores work</summary>
       <p>
         Rank each category against qualified players. Ties share their percentile. Weight production
@@ -57,7 +61,7 @@
     </details>
     <div class="stack">
       @for (r of rows(); track r.id) {
-        <details>
+        <details pfRemember="leaders-2" [attr.data-section]="'rank-' + r.id">
           <summary>
             <span class="position">{{ r.eligible ? '#' + r.rank : '—' }}</span>
             <app-profile-badge [id]="r.id" /><span class="status">{{

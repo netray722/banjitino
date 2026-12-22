@@ -1,6 +1,6 @@
 <div class="stack">
   <div class="row">
-    <button class="text" (click)="back()">← History</button
+    <button class="pf-back" (click)="back()">← Back to History</button
     ><span class="tag"
       >{{ night().name }} ·
       @if (game().name) {
@@ -63,7 +63,7 @@
       }
     </section>
   } @else {
-    <details>
+    <details pfRemember="scorebook-1">
       <summary>Edit roster</summary>
       <p class="muted">
         Starters begin on court. Add substitutes here for box scores, or use a substitution in
@@ -145,30 +145,34 @@
           <div class="pair">
             @if (a === 'Foul') {
               <label
-                >Foul type<select [value]="foul()" (change)="foul.set($any($event.target).value)">
+                >Foul type<select
+                  #pfChoice1
+                  [value]="foul()"
+                  (change)="foul.set($any($event.target).value)"
+                >
                   @for (k of ['Non-shooting', 'Offensive', 'Shooting miss', 'And-one']; track k) {
                     <option>{{ k }}</option>
-                  }
-                </select></label
-              >
+                  }</select
+                ><pf-segments [field]="pfChoice1"
+              /></label>
             }
             @if (a === 'Assist' || a === 'Made shot') {
               <label
                 >{{ a === 'Assist' ? 'Who scored?' : 'Assisted by'
-                }}<select name="other">
+                }}<select #pfChoice2 name="other">
                   <option value="">Unknown</option>
                   @for (id of mates(); track id) {
                     <option [value]="id" [selected]="old?.other === id">{{ p.name(id) }}</option>
-                  }
-                </select></label
-              >
+                  }</select
+                ><pf-segments [field]="pfChoice2"
+              /></label>
               @if (a === 'Made shot') {
                 <label
-                  >If no teammate<select name="assistNote">
+                  >If no teammate<select #pfChoice3 name="assistNote">
                     <option>Unknown</option>
-                    <option>Unassisted</option>
-                  </select></label
-                >
+                    <option>Unassisted</option></select
+                  ><pf-segments [field]="pfChoice3"
+                /></label>
               }
             }
             @if (['Miss', 'Block', 'Steal', 'Turnover'].includes(a) || shooting()) {
@@ -182,7 +186,7 @@
                         ? 'Stolen by'
                         : 'Shooter'
                 }}
-                <select name="other" [required]="shooting()">
+                <select #pfChoice4 name="other" [required]="shooting()">
                   <option value="">None / unknown</option>
                   @for (id of opponents(); track id) {
                     <option
@@ -193,26 +197,26 @@
                     >
                       {{ p.name(id) }}
                     </option>
-                  }
-                </select></label
-              >
+                  }</select
+                ><pf-segments [field]="pfChoice4"
+              /></label>
             }
             @if (
               ['Assist', 'Made shot', 'Miss', 'Block'].includes(a) ||
               (shooting() && foul() === 'And-one')
             ) {
               <label
-                >Shot<select name="shot">
+                >Shot<select #pfChoice5 name="shot">
                   <option value="2">{{ game().basket ?? 2 }} PT</option>
                   <option value="3" [selected]="old?.kind === 'three' || old?.kind === 'miss3'">
                     {{ (game().basket ?? 2) + 1 }} PT
-                  </option>
-                </select></label
-              >
+                  </option></select
+                ><pf-segments [field]="pfChoice5"
+              /></label>
             }
             @if (a === 'Miss' || a === 'Block') {
               <label
-                >Recovered by<select name="rebound">
+                >Recovered by<select #pfChoice6 name="rebound">
                   <option value="">Unknown</option>
                   <option>Team rebound</option>
                   <option>Out of bounds</option>
@@ -222,13 +226,13 @@
                         {{ p.name(id) }}
                       </option>
                     }
-                  }
-                </select></label
-              >
+                  }</select
+                ><pf-segments [field]="pfChoice6"
+              /></label>
             }
             @if (a === 'Turnover' || a === 'Rebound') {
               <label
-                >Type<select name="note">
+                >Type<select #pfChoice7 name="note">
                   @for (
                     v of a === 'Turnover'
                       ? ['Unknown', 'Bad pass', 'Stolen', 'Traveling', 'Out of bounds']
@@ -236,9 +240,9 @@
                     track v
                   ) {
                     <option [selected]="old?.note === v">{{ v }}</option>
-                  }
-                </select></label
-              >
+                  }</select
+                ><pf-segments [field]="pfChoice7"
+              /></label>
             }
             @if (free() && (a === 'Free throws' || shooting())) {
               <label
@@ -253,7 +257,7 @@
             }
             @if (a === 'Substitution') {
               <label
-                >Replacement<select name="other">
+                >Replacement<select #pfChoice8 name="other">
                   <option value="">Open spot</option>
                   @for (v of p.league().players; track v.id) {
                     @if (
@@ -263,9 +267,9 @@
                         {{ p.label(v.id) }}
                       </option>
                     }
-                  }
-                </select></label
-              >
+                  }</select
+                ><pf-segments [field]="pfChoice8"
+              /></label>
               <label
                 >White score<input
                   name="white"
@@ -336,12 +340,16 @@
         shooting when available.
       </p>
       <div class="row">
-        <select aria-label="Filter player" (change)="single.set(+$any($event.target).value)">
+        <select
+          #pfChoice9
+          aria-label="Filter player"
+          (change)="single.set(+$any($event.target).value)"
+        >
           <option value="0" [selected]="!single()">All players</option>
           @for (id of result().all.flat(); track id) {
             <option [value]="id" [selected]="single() === id">{{ p.label(id) }}</option>
-          }
-        </select>
+          }</select
+        ><pf-segments [field]="pfChoice9" />
         <button (click)="zeroes()">Confirm blank tracked stats as zero</button>
       </div>
       @for (team of result().all; track $index; let i = $index) {
@@ -423,7 +431,7 @@
       }
     }
   }
-  <dialog #discrepancy class="review" aria-label="Review score difference">
+  <dialog pfBack #discrepancy class="review" aria-label="Review score difference">
     <section class="panel stack">
       <h2>Review score difference</h2>
       <p>

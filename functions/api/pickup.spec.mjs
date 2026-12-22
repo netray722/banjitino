@@ -148,6 +148,9 @@ async function emulator(t, useR2 = true, seedPending = false) {
         )
         .run();
     }
+    if (seedPending && file.startsWith('0008')) {
+      await db.prepare('UPDATE members SET avatar=CASE WHEN player=3 THEN 1 ELSE 40 END').run();
+    }
     const sql = await readFile('pickup-migrations/' + file, 'utf8');
     for (const stmt of sql
       .replace(/^--.*$/gm, '')
@@ -344,7 +347,23 @@ test('verify Google, reject unlinked identities, link a password, handle provide
   await db.prepare('UPDATE verification SET expires=0').run();
   await user.post('signIn', { email, code: mail.get(email) }, 400);
 });
-test('bind invites, reject uploads and validate avatar IDs', async (t) => {
+const character = {
+  skin: 2,
+  face: 1,
+  expression: 4,
+  hair: 3,
+  color: 1,
+  beard: 0,
+  gear: 4,
+  frames: 1,
+  accessory: 4,
+  kit: 0,
+  jersey: 3,
+  number: 91,
+  backdrop: 5,
+  pattern: 2,
+};
+test('bind invites, reject uploads and validate appearance preferences', async (t) => {
   const { owner, client } = await emulator(t, false);
   await owner.post('setLockdown', { enabled: false });
   const p = client(),
@@ -357,21 +376,62 @@ test('bind invites, reject uploads and validate avatar IDs', async (t) => {
   await p.upload(undefined, 415);
   const edit = { nickname: '', positions: [] };
   await p.post('editSelf', { ...edit, avatar: 41 }, 400);
-  await p.post('editSelf', { ...edit, avatar: 40 });
-  assert.equal((await p.get()).league.players[0].avatar, 40);
+  const original = (await p.get()).membership.appearance;
+  assert.equal(original.key, 'default');
+  assert.deepEqual((await p.get()).league.players[0].avatar, { key: 'default', initials: 'J' });
+  const appearance = {
+    ...original,
+    key: 'pickup-five',
+    favorites: ['dimer'],
+    recent: ['pickup-five'],
+  };
+  await p.post('editSelf', { ...edit, appearance: { ...appearance, key: 'missing' } }, 400);
+  await p.post(
+    'editSelf',
+    { ...edit, appearance: { ...appearance, key: 'custom', character: { hair: 999 } } },
+    400,
+  );
+  await p.post('editSelf', { ...edit, appearance });
+  assert.deepEqual((await p.get()).membership.appearance, appearance);
+  const shared = await owner.get();
+  assert.deepEqual(shared.league.players[0].avatar, { key: 'pickup-five' });
+  assert.equal(shared.membership.appearance, undefined);
+  assert.equal(shared.league.players[1].avatar, undefined);
+  await p.post('editSelf', { ...edit, appearance: { ...appearance, character, key: 'custom' } });
+  assert.deepEqual((await owner.get()).league.players[0].avatar, { key: 'custom', character });
+  await p.post('editSelf', { ...edit, appearance });
+  assert.deepEqual((await p.get()).membership.appearance.character, character);
+  assert.deepEqual((await owner.get()).league.players[0].avatar, { key: 'pickup-five' });
+  await p.post(
+    'editSelf',
+    { ...edit, appearance: { ...appearance, character: { ...character, frames: 42 } } },
+    400,
+  );
+  assert.equal((await p.get()).league.players[0].jersey, 0);
 });
 test('separate suspension, deletion and archive, reset avatars and defend against old backups', async (t) => {
-  const { owner, client, bucket } = await emulator(t);
+  const { owner, client, bucket, db } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
   const p = client(),
     email = 'return@example.test';
   await claim(owner, p, 3, email);
   const photo = 'legacy';
-  await p.post('editSelf', { avatar: 2, nickname: 'JJ', positions: ['Guard'] });
+  await p.post('editSelf', {
+    appearance: {
+      key: 'dimer',
+      card: 'Blacktop',
+      favorites: ['dimer'],
+      recent: ['dimer'],
+      character,
+    },
+    nickname: 'JJ',
+    positions: ['Guard'],
+  });
   await p.get('?photo=' + photo, 404);
   await client().get('?photo=' + photo, 403);
   const old = await owner.get('?backup');
   await p.post('deleteAccount');
+  assert.equal(await db.prepare('SELECT appearance FROM members WHERE player=3').first(), null);
   await p.get('', 403);
   await p.post('signIn', { email, password }, 400);
   const view = await owner.get();
@@ -392,6 +452,12 @@ test('separate suspension, deletion and archive, reset avatars and defend agains
   await owner.get('?photo=' + photo, 404);
   await claim(owner, p, 3, email);
   assert.equal((await p.get()).membership.games.length, 1);
+  assert.deepEqual((await p.get()).membership.appearance, {
+    key: 'default',
+    card: 'Classic Hardwood',
+    favorites: [],
+    recent: [],
+  });
   await owner.post('deletePlayer', { id: 3 });
   assert.equal((await p.get()).membership.games.length, 1);
   assert.ok((await owner.get()).league.players[0].archived);
@@ -403,6 +469,20 @@ test('temporary privileges, custom roles, independent corrections, activity and 
     q = client();
   await claim(owner, p, 3, 'first@example.test');
   await claim(owner, q, 4, 'second@example.test');
+  const appearance = {
+    key: 'stephen-curry',
+    card: 'Arena Spotlight',
+    favorites: ['dimer'],
+    recent: ['stephen-curry'],
+  };
+  for (const member of [p, q])
+    await member.post('editSelf', { nickname: '', positions: [], appearance });
+  const shared = (await q.get()).league.players.slice(0, 2);
+  assert.deepEqual(
+    shared.map((v) => v.avatar),
+    [{ key: 'stephen-curry' }, { key: 'stephen-curry' }],
+  );
+  assert.ok(shared.every((v) => v.card === 'Arena Spotlight' && !v.appearance));
   await owner.post('assign', { id: 3, role: 'admin', duration: 'day' });
   const view = await p.get();
   assert.equal(view.role, 'admin');
@@ -463,6 +543,16 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   await q.post('deleteAccount', {}, 400);
   await q.post('previewPlayer');
   const preview = await q.preview();
+  assert.equal(preview.membership.appearance, undefined);
+  await q.preview(
+    {
+      type: 'editSelf',
+      nickname: 'Draft',
+      positions: [],
+      appearance: { key: 'dimer', card: 'Blacktop', favorites: [], recent: [] },
+    },
+    403,
+  );
   assert.equal(preview.subject, 4);
   assert.equal(preview.role, 'player');
   assert.equal(preview.owner, false);
@@ -555,7 +645,10 @@ test('reject stale invitations and concurrent claims without transferring prior 
   assert.equal(previous.membership.elevated, undefined);
   await one.post('signIn', { email: second, password });
   await one.post('requestProfile', { name: 'Jordan Two', jersey: 24 });
-  const request = (await one.get()).membership.requests[0];
+  const pending = await one.get();
+  assert.equal(pending.league.players[0].jersey, 0);
+  assert.equal(pending.league.players[0].name, 'Jordan');
+  const request = pending.membership.requests[0];
   await owner.post('reviewRequest', { id: request.id, approve: true, reason: 'Verified' });
   assert.equal((await one.get()).league.players[0].jersey, 24);
 });
@@ -581,6 +674,25 @@ test('enforce expiry boundaries, protected roles and immediate permission change
     duration: 'date',
     until: Date.now() + 3600000,
   });
+  await owner.post(
+    'saveRole',
+    { role: 'admin', name: 'Admin', permissions: ['viewRankings'] },
+    400,
+  );
+  const roles = (await owner.get()).settings.roles;
+  const legacy = roles.find((r) => r.id === 'admin');
+  legacy.permissions = ['viewRankings'];
+  await db.prepare('UPDATE court_version SET roles=?').bind(JSON.stringify(roles)).run();
+  await p.post('viewBoard', { ranked: true }, 403);
+  await owner.post('saveRole', {
+    role: 'admin',
+    name: 'Admin',
+    permissions: ['allStats', 'viewRankings'],
+  });
+  await p.post('viewBoard', { ranked: true });
+  await owner.post('saveRole', { role: 'admin', name: 'Admin', permissions: ['court'] });
+  await p.post('viewBoard', { ranked: true }, 403);
+  await p.post('viewBoard', {}, 403);
   const elevated = await p.get();
   const poll = '?role=admin&subject=3&permissions=admin&since=' + elevated.revision;
   assert.equal(await p.get(poll), null);
@@ -593,6 +705,17 @@ test('enforce expiry boundaries, protected roles and immediate permission change
     permissions: ['court', 'export', 'profile', 'teams'],
   });
   const filtered = await p.get();
+  assert.equal(filtered.membership.appearance, undefined);
+  await p.post(
+    'editSelf',
+    {
+      nickname: 'Draft',
+      positions: [],
+      appearance: { key: 'dimer', card: 'Blacktop', favorites: [], recent: [] },
+    },
+    403,
+  );
+  assert.equal((await owner.get()).league.players[0].avatar.key, 'default');
   assert.equal(filtered.access.name, 'League helper');
   assert.equal(filtered.league.players[0].rating, undefined);
   assert.equal(filtered.league.nights.length, 0);
@@ -654,7 +777,20 @@ test('upgrade verified first claims only and preserve returning and archived cla
     rows.map((r) => r.status),
     ['claimed', 'pending', 'pending'],
   );
-  assert.ok(rows.every((r) => r.avatar >= 1 && r.avatar <= 40));
+  assert.ok(rows.every((r) => r.avatar === null));
+  assert.equal(
+    await db.prepare('SELECT count(*) FROM members WHERE appearance IS NOT NULL').first('count(*)'),
+    0,
+  );
+  const saved = JSON.stringify({ key: 'pickup-five', card: 'Minimal', favorites: [], recent: [] });
+  await db.prepare('UPDATE members SET appearance=? WHERE player=3').bind(saved).run();
+  // Rehearse the conversion again independently of D1's schema migration ledger.
+  const sql = await readFile('pickup-migrations/0008_member_appearance.sql', 'utf8');
+  await db.prepare(sql.slice(sql.indexOf('UPDATE members'))).run();
+  assert.equal(
+    await db.prepare('SELECT appearance FROM members WHERE player=3').first('appearance'),
+    saved,
+  );
   const roles = JSON.parse(await db.prepare('SELECT roles FROM court_version').first('roles'));
   assert.deepEqual(roles[1].permissions, ['history', 'lineups']);
 });

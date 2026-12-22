@@ -4,7 +4,7 @@
       <button
         [class.selected]="mode() === m"
         [attr.aria-pressed]="mode() === m"
-        (click)="mode.set(m)"
+        (click)="changeMode(m)"
       >
         {{ m }}
       </button>

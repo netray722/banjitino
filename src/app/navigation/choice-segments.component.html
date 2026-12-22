@@ -1,0 +1,18 @@
+<div
+  role="group"
+  [attr.aria-label]="
+    field().getAttribute('aria-label') || field().labels?.[0]?.firstChild?.textContent || 'Options'
+  "
+>
+  @for (o of items(); track o) {
+    <button
+      type="button"
+      class="btn"
+      [attr.aria-pressed]="index() === o.index"
+      [disabled]="disabled() || o.disabled"
+      (click)="choose(o, $event)"
+    >
+      {{ o.label }}
+    </button>
+  }
+</div>
