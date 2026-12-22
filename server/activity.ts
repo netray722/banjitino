@@ -82,6 +82,11 @@ export function describeChange(league: League, a: Command) {
         (a['publish'] ? 'Published stats' : 'Saved draft') +
         ' for game ' +
         id +
+        (a['useRecorded']
+          ? ' · Adopted recorded score ' + game?.score?.join('–')
+          : sheet?.acknowledged
+            ? ' · Kept official result after review'
+            : '') +
         (teams ? ' · Roster IDs · ' + teams : '')
       );
     }

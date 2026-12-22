@@ -20,7 +20,7 @@ npx wrangler d1 migrations apply PICKUP --local --config wrangler.local.jsonc --
 
 The last command uses a separate local D1 directory. Use a fresh directory for each clean migration rehearsal. The API tests in `functions/api/pickup.spec.mjs` use disposable Miniflare D1 and R2 instances. The fixture seeds a pre-membership snapshot with duplicate names, an archived player, a reused jersey, a partial box score and a legacy assignment. Local signed Google tokens, a test public key and an intercepted Resend endpoint exercise the production verifier and delivery code. No test provider is available through the deployed API.
 
-To use the local Pages emulator, set local configuration in the ignored `.dev.vars` file and run `npm start`. This updates the regular local development database. The recovery password works without external providers. Interactive email and Google sign-in require configured providers. PR previews have no live league binding.
+To use the local Pages emulator, set local configuration in the ignored `.dev.vars` file and run `npm start`. This updates the regular local development database. At `/pickup-five/#owner-recovery` the recovery password works without external providers. Interactive email and Google sign-in require configured providers. PR previews have no live league binding.
 
 ## Staging verification
 
@@ -42,7 +42,7 @@ Keep test and production values separate. Store secrets in the Pages environment
 
 | Binding or variable               | Purpose                                                                                                                                                                     |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PICKUP`                          | Dedicated D1 database including photo bytes. Omit the optional `PHOTOS` binding to use D1. The cover database `DB` stays independent.                                       |
+| `PICKUP`                          | Dedicated D1 database including avatar IDs. Existing photo bytes remain until approved cleanup. The cover database `DB` stays independent.                                       |
 | `PICKUP_PASSWORD`                 | Unique emergency owner password held separately from a regular account. Store it in a password manager and test recovery before enrolling users.                            |
 | `AUTH_PEPPER`                     | Independent secret with at least 32 random bytes encoded as text. Preserve it across deployments. Changing it invalidates existing password verification and pending codes. |
 | `GOOGLE_CLIENT_ID`                | Public web client ID for Google Identity Services. Use a separate OAuth client for development.                                                                             |
@@ -60,10 +60,12 @@ Keep test and production values separate. Store secrets in the Pages environment
 
 Production deployment is a separate release decision. A merge may trigger Pages automatically. Coordinate migration and deployment before merging.
 
+**Migration 0007 preflight.** Rehearse with a private database copy before deployment. Reconcile pending first claims with the owner. Reject disputed applications or mark them for owner handling in `unclaimed_history` before migration. Claims need an active matching record and a verification activity entry. Review outstanding unbound invitations and revoke any that should no longer grant immediate access. All existing sessions expire during migration. Verify recovery credentials first.
+
 1. Schedule a quiet period. Finish any active game, enable lockdown and confirm recovery access. Record the current deployment and a D1 recovery point. Export an encrypted copy of the league backup, back up the separate D1 photo table after migration 0006 and record baseline counts of players, active and archived profiles, nights, games and seasons.
-2. Confirm the production bindings and secrets. Apply the pending `PICKUP` migrations to the intended target using the [repository instructions](../README.md#cloudflare-resources-for-pickup-five). Keep the old app locked. Migration 0005 retains the basketball snapshot, records prior assignments for review, removes old organizer digests and sessions, resets role definitions and forces lockdown. Migration 0006 adds separate private JPEG storage in D1.
+2. Confirm the production bindings and secrets. Apply the pending `PICKUP` migrations to the intended target using the [repository instructions](../README.md#cloudflare-resources-for-pickup-five). Keep the old app locked. Migration 0005 retains the basketball snapshot, records prior assignments for review, removes old organizer digests and sessions, resets role definitions and forces lockdown. Migration 0006 adds separate private JPEG storage in D1. Migration 0007 assigns catalog IDs and upgrades eligible pending members. Verify its activity entry. Leave stored legacy photos intact until replacements have been verified and cleanup separately approved.
 3. Deploy the matching Pages app and Functions. Verify emergency login, baseline counts, game results, private ratings and archived identities. Check that signed-out API reads and direct photos are denied. Before unlocking, make sure all clients are using the new version.
-4. Disable lockdown for a controlled enrollment. From the recovery session invite the owner’s player profile. Use another browser to verify and submit the claim. Confirm the applicant, approve the claim, then use **Roles & permissions → Ownership** to transfer sole owner access to the approved profile. Sign in again and test switching to Owner mode. Keep independent recovery available.
+4. Verify ordinary owner sign-in during lockdown and the separate emergency route. For first setup only, use recovery to open controlled enrollment, invite the intended owner and verify the first claim in another browser. Explicitly transfer ownership under **Roles & permissions → Ownership**. Sign in again and verify full owner access. Keep independent recovery available. Disable lockdown for enrollment when ready.
 5. Invite other players. Review prior assignments individually before granting roles. Confirm a fresh claim starts as Player, a revoked grant stops working and the kiosk closes with the night. Verify that two players see only their own individual history. Record the rollout result.
 
 ## Rollback and recovery

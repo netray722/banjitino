@@ -1,7 +1,43 @@
-@if (photo()) {
-  <img alt="" [src]="'/api/pickup?photo=' + photo()" />
+@let a = choice();
+@if (a <= 18 || a > 30) {
+  <svg
+    viewBox="0 0 64 64"
+    [attr.fill]="colors[(a - 1) % 10]"
+    stroke="#191c27"
+    stroke-width="3"
+    stroke-linejoin="round"
+  >
+    <circle cx="32" cy="32" r="33" fill="#252938" />
+    @if (a <= 8) {
+      <g [attr.transform]="'rotate(' + a * 23 + ' 32 32)'">
+        <circle cx="32" cy="32" r="25" />
+        <path d="M7 32H57M32 7V57M15 14Q34 32 15 50M49 14Q30 32 49 50" fill="none" />
+        <path d="M18 19Q23 12 30 12" stroke="white" opacity=".65" fill="none" />
+      </g>
+    } @else if (a <= 18) {
+      @if (a % 3 === 0) {
+        <circle cx="15" cy="17" r="11" />
+        <circle cx="49" cy="17" r="11" />
+      } @else {
+        <path
+          [attr.d]="
+            a % 3 === 1 ? 'M10 32L6 4L30 19H34L58 4L54 32' : 'M8 28L2 12L28 19H36L62 12L56 28'
+          "
+        />
+      }
+      <path d="M8 27L21 14H43L56 27L50 46L32 58L14 46Z" />
+      @if (a % 2) {
+        <path d="M24 14L32 28L40 14M10 35L23 43M54 35L41 43" fill="#191c27" />
+      }
+      <path d="M15 28L27 33L22 36ZM49 28L37 33L42 36Z" fill="white" stroke-width="1.7" />
+      <path d="M23 45L32 36L41 45L32 52Z" fill="white" stroke="none" />
+      <path d="M28 40H36L32 44Z" fill="#191c27" />
+    } @else {
+      <path [attr.d]="symbols[a - 31]" />
+    }
+  </svg>
 } @else {
-  @let i = id() - 1;
+  @let i = a - 19;
   <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
     <rect width="64" height="64" [attr.fill]="backgrounds[i % 16]" />
     <g [attr.fill]="skin[i % 16]">

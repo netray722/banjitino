@@ -25,7 +25,7 @@ export const PERMISSION_GROUPS = [
     name: 'Membership',
     actions: [
       ['invite', 'Issue invitations'],
-      ['approve', 'Review claims'],
+
       ['review', 'Review corrections'],
     ],
   },
@@ -83,7 +83,7 @@ export const DEFAULT_ROLES: AccessRole[] = [
   {
     id: 'player',
     name: 'Player',
-    permissions: ['ownStats', 'ownProfile', 'ownCheckIn', 'request', 'court', 'history'],
+    permissions: ['ownStats', 'ownProfile', 'ownCheckIn', 'request', 'court', 'history', 'lineups'],
   },
   {
     id: 'admin',

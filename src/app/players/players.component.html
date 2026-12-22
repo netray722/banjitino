@@ -10,7 +10,7 @@
   </div>
   @if (profile(); as v) {
     <section class="card pad identity">
-      <pf-face [id]="v.id" [photo]="v.photo" />
+      <pf-face [id]="v.id" [avatar]="v.avatar" />
       <div>
         <small>#{{ v.jersey ?? v.id }} · {{ v.positions.join(' · ') || 'Player' }}</small>
         <h1>{{ p.name(v.id) }}</h1>
@@ -44,6 +44,9 @@
         }
       </div>
     </div>
+  }
+  @if (profile() && p.can('allStats')) {
+    <app-progress-chart [games]="playerGames()" />
   }
   @if (profile() && p.can('attendance')) {
     <details>
@@ -118,20 +121,6 @@
               <small>FG%</small>
               <h2>{{ display(r.advanced['FG%'], true) }}</h2>
             </div>
-          </div>
-        </div>
-        <div class="panel stack">
-          <h2>Last 10 games · Points</h2>
-          <div class="trend">
-            @for (g of r.games.slice(-10); track g.game) {
-              <div>
-                <b>{{ g.stats.pts ?? '—' }}</b><i
-                  [class.won]="g.won"
-                  [style.height.px]="g.stats.pts == null ? 0 : g.stats.pts * 6 + 3"
-                ></i
-                >{{ g.won ? 'W' : 'L' }}
-              </div>
-            }
           </div>
         </div>
         <details>

@@ -12,9 +12,22 @@ it('omits missing values while counting a recorded zero in personal averages', a
       {
         provide: Pickup,
         useValue: {
+          section: () => '',
+          season: () => undefined,
+          league: () => ({ nights: [], seasons: [] }),
           subject: () => 1,
           name: () => 'Jamie',
-          member: () => ({ games, requests: [], attendance: [] }),
+          member: () => ({
+            games: games.map((g) => ({
+              ...g,
+              night: 1,
+              season: 1,
+              date: '2026-02-01',
+              published: true,
+            })),
+            requests: [],
+            attendance: [],
+          }),
           can: () => false,
         },
       },

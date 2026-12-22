@@ -34,18 +34,27 @@ export class App {
   protected readonly device = inject(DevicePreferences);
   protected readonly nav = computed(() =>
     this.p.admin()
-      ? ['Court', 'Players', 'Statistics', 'History', 'Settings']
-      : ['Court', 'My Progress', 'History', 'Profile'],
+      ? [
+          'Court',
+          ...(this.p.subject() && this.p.can('ownStats') ? ['My Progress'] : []),
+          'Players',
+          'Statistics',
+          'History',
+          'Roster',
+          'Settings',
+        ]
+      : ['Court', 'My Progress', 'History', 'Roster', 'Profile'],
   );
   protected readonly icons: Record<string, string> = {
     'My Progress': 'chart',
     Profile: 'Players',
+    Roster: 'Players',
     Statistics: 'chart',
   };
   protected readonly view = computed(() => {
     if (this.p.screen()) return 'court';
     const page = this.p.page();
-    if (!this.p.admin() && !['court', 'history', 'profile', 'progress'].includes(page))
+    if (!this.p.admin() && !['court', 'history', 'profile', 'progress', 'roster'].includes(page))
       return 'profile';
     if (page === 'history' && !this.p.can('history')) return 'profile';
     if (page === 'progress' && !this.p.can('ownStats')) return 'profile';

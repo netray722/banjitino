@@ -55,7 +55,13 @@ export function authorize(
     case 'sheet': {
       const g = league.nights.flatMap((n) => n.games).find((g) => g.id === command.id);
       if (command.publish) need('publishStats');
-      if (command.publish && g?.draft && JSON.stringify(g.draft) === JSON.stringify(command.sheet))
+      if (command.useRecorded) need('result');
+      if (
+        command.publish &&
+        g?.draft &&
+        JSON.stringify({ ...g.draft, complete: true, acknowledged: false }) ===
+          JSON.stringify({ ...command.sheet, complete: true, acknowledged: false })
+      )
         return;
       need(g?.draft || g?.published ? 'editStats' : 'recordStats');
       return;

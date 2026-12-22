@@ -23,7 +23,7 @@ const token = (email, audience = 'test-client') =>
     .setExpirationTime('5m')
     .sign(privateKey);
 
-async function emulator(t, useR2 = true) {
+async function emulator(t, useR2 = true, seedPending = false) {
   const { outputFiles } = await build({
     stdin: {
       contents: `import {onRequest} from './functions/api/pickup.ts';
@@ -58,6 +58,7 @@ async function emulator(t, useR2 = true) {
       if (!deliver) return new Response('', { status: 503 });
       const body = await request.json();
       assert.equal(body.from, 'league@example.test');
+      assert.ok(body.html.includes(body.text.match(/\d{6}/)[0]));
       mail.set(body.to[0], body.text.match(/\d{6}/)[0]);
       return Response.json({ id: 'stub' });
     },
@@ -122,6 +123,29 @@ async function emulator(t, useR2 = true) {
       await db
         .prepare('INSERT INTO court_parts VALUES(0,?)')
         .bind(new TextEncoder().encode(JSON.stringify(old)).buffer)
+        .run();
+    }
+    if (seedPending && file.startsWith('0007')) {
+      for (const id of [3, 4, 5]) {
+        await db
+          .prepare("INSERT INTO members(player,email,status) VALUES(?,?,'pending')")
+          .bind(id, id + '@example.test')
+          .run();
+        await db
+          .prepare("INSERT INTO court_activity(id,actor,summary,time) VALUES(?, 'Applicant',?,0)")
+          .bind(100 + id, 'Requested claim for player ' + id)
+          .run();
+      }
+      await db.prepare('INSERT INTO unclaimed_history VALUES(4)').run();
+      await db
+        .prepare('UPDATE court_version SET roles=?')
+        .bind(
+          JSON.stringify([
+            { id: 'owner', permissions: ['history'] },
+            { id: 'player', permissions: ['history'] },
+            { id: 'public', permissions: [] },
+          ]),
+        )
         .run();
     }
     const sql = await readFile('pickup-migrations/' + file, 'utf8');
@@ -193,12 +217,15 @@ async function claim(owner, player, id, email) {
   const { key: invite } = await owner.post('invite', { id });
   const a = { purpose: 'claim', email, invite };
   await player.post('sendCode', a);
-  await player.post('signIn', { ...a, password, code: mail.get(email) });
-  await player.get('', 403);
-  await owner.post('approve', { id });
-  await player.post('signIn', { email, password });
+  const result = await player.post('signIn', { ...a, password, code: mail.get(email) });
+  if (result.pending) {
+    await player.get('', 403);
+    await owner.post('approve', { id });
+    await player.post('signIn', { email, password });
+  }
+  assert.equal((await player.get()).subject, id);
 }
-test('migrate, invite, approve, sign in, isolate records and protect owner controls', async (t) => {
+test('migrate, invite, auto-approve, sign in, isolate records and protect owner controls', async (t) => {
   const { owner, client, db } = await emulator(t);
   const member = client(),
     other = client();
@@ -221,9 +248,8 @@ test('migrate, invite, approve, sign in, isolate records and protect owner contr
   assert.ok(code);
   await member.post('signIn', { ...a, code, password });
   await member.post('signIn', { ...a, code, password }, 400);
-  assert.equal((await owner.get()).membership.members[0].status, 'pending');
-  await member.get('', 403);
-  await owner.post('approve', { id: 3 });
+  assert.equal((await owner.get()).membership.members[0].status, 'claimed');
+  assert.equal((await member.get()).subject, 3);
   await member.raw({ type: 'signIn', email, password }, 400);
   await member.raw({ type: 'signIn', email, passwordKey: 'invalid' }, 400);
   await member.post('signIn', { email, password });
@@ -232,10 +258,10 @@ test('migrate, invite, approve, sign in, isolate records and protect owner contr
   assert.equal(s.role, 'player');
   assert.equal(s.membership.games[0].stats.pts, 7);
   assert.equal(s.membership.games[0].stats.reb, undefined);
-  assert.equal(s.league.players.length, 2);
+  assert.equal(s.league.players.length, 3);
   assert.ok(!s.league.players.some((p) => 'rating' in p));
   assert.deepEqual(s.league.previous, {});
-  assert.deepEqual(s.league.nights[0].games[0].teams, [[], []]);
+  assert.deepEqual(s.league.nights[0].games[0].teams, [[3], [4]]);
   assert.equal(s.league.nights[0].games[0].published, undefined);
   assert.deepEqual(s.league.nights[0].attendance, []);
   await member.get('?backup', 403);
@@ -294,7 +320,7 @@ test('verify Google, reject unlinked identities, link a password, handle provide
   const a = { purpose: 'claim', invite };
   await user.post('signIn', { ...a, google: await token(email, 'wrong-client') }, 400);
   await user.post('signIn', { ...a, google });
-  await owner.post('approve', { id: 3 });
+  assert.equal((await user.get()).role, 'player');
   await user.post('signIn', { google });
   assert.equal((await user.get()).subject, 3);
   await user.post('sendCode', { purpose: 'link', email });
@@ -316,40 +342,31 @@ test('verify Google, reject unlinked identities, link a password, handle provide
   await db.prepare('UPDATE verification SET expires=0').run();
   await user.post('signIn', { email, code: mail.get(email) }, 400);
 });
-test('store private photos without R2, enforce limits and remove replaced and deleted bytes', async (t) => {
-  const { owner, client, db } = await emulator(t, false);
-  const player = client();
+test('bind invites, reject uploads and validate avatar IDs', async (t) => {
+  const { owner, client } = await emulator(t, false);
   await owner.post('setLockdown', { enabled: false });
-  await claim(owner, player, 3, 'photos@example.test');
-  await player.upload(new Uint8Array([255, 0, 0, 0]), 400);
-  await player.upload(new Uint8Array(128001), 400);
-  const profile = (photo) => player.post('editSelf', { nickname: '', positions: [], photo });
-  const count = () => db.prepare('SELECT count(*) AS n FROM profile_photos').first('n');
-  const first = await player.upload();
-  await owner.get('?photo=' + first.photo, 404);
-  await profile(first.photo);
-  await client().get('?photo=' + first.photo, 403);
-  const image = await owner.get('?photo=' + first.photo);
-  assert.ok(image.length);
-  const next = await player.upload();
-  await profile(next.photo);
-  assert.equal(await count(), 1);
-  await owner.get('?photo=' + first.photo, 404);
-  await player.upload();
-  assert.equal(await count(), 2);
-  await player.post('deleteAccount');
-  assert.equal(await count(), 0);
-  await owner.get('?photo=' + next.photo, 404);
+  const p = client(),
+    email = 'avatar@example.test';
+  const { key: invite } = await owner.post('invite', { id: 3, email });
+  const a = { purpose: 'claim', invite, email };
+  await p.post('sendCode', { ...a, email: 'other@example.test' }, 400);
+  await p.post('sendCode', a);
+  await p.post('signIn', { ...a, code: mail.get(email) });
+  await p.upload(undefined, 415);
+  const edit = { nickname: '', positions: [] };
+  await p.post('editSelf', { ...edit, avatar: 41 }, 400);
+  await p.post('editSelf', { ...edit, avatar: 40 });
+  assert.equal((await p.get()).league.players[0].avatar, 40);
 });
-test('separate suspension, deletion and archive, remove R2 data and defend against old backups', async (t) => {
+test('separate suspension, deletion and archive, reset avatars and defend against old backups', async (t) => {
   const { owner, client, bucket } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
   const p = client(),
     email = 'return@example.test';
   await claim(owner, p, 3, email);
-  const { photo } = await p.upload();
-  await p.post('editSelf', { photo, nickname: 'JJ', positions: ['Guard'] });
-  await p.get('?photo=' + photo);
+  const photo = 'legacy';
+  await p.post('editSelf', { avatar: 2, nickname: 'JJ', positions: ['Guard'] });
+  await p.get('?photo=' + photo, 404);
   await client().get('?photo=' + photo, 403);
   const old = await owner.get('?backup');
   await p.post('deleteAccount');
@@ -385,7 +402,6 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   await claim(owner, p, 3, 'first@example.test');
   await claim(owner, q, 4, 'second@example.test');
   await owner.post('assign', { id: 3, role: 'admin', duration: 'day' });
-  await p.post('mode', { elevate: true });
   const view = await p.get();
   assert.equal(view.role, 'admin');
   assert.equal(view.league.players[0].rating, undefined);
@@ -414,10 +430,8 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   });
   const custom = (await owner.get()).settings.roles.find((r) => r.name === 'Coach');
   await owner.post('assign', { id: 3, role: custom.id });
-  await p.post('mode', { elevate: true });
   await owner.post('deleteRole', { role: custom.id }, 400);
   await p.post('saveRole', { role: custom.id, name: 'Coach', permissions: ['ratings'] }, 400);
-  await p.post('mode', { elevate: false });
   await owner.post('assign', { id: 3, role: 'player' });
   await owner.post('deleteRole', { role: custom.id });
   assert.ok(
@@ -426,10 +440,14 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   await owner.post('transfer', { id: 4 });
   await owner.get('', 403);
   await q.post('signIn', { email: 'second@example.test', password });
-  assert.equal((await q.get()).role, 'player');
-  await q.post('mode', { elevate: true });
+  assert.equal((await q.get()).role, 'admin');
   assert.equal((await q.get()).owner, true);
   await q.post('deleteAccount', {}, 400);
+  await q.post('setLockdown', { enabled: true });
+  const again = client();
+  await again.post('signIn', { email: 'second@example.test', password });
+  assert.equal((await again.get()).owner, true);
+  await p.get('', 403);
   await owner.post('login', { password: 'owner-local' });
   assert.equal((await owner.get()).owner, true);
 });
@@ -449,7 +467,6 @@ test('run a night with a guest kiosk and server-balanced teams, then close it', 
   await owner.post('assign', { id: 3, role: 'admin', duration: 'tonight' });
   await p.post('selfCheckIn');
   await p.post('selfCheckIn', {}, 400);
-  await p.post('mode', { elevate: true });
   await kiosk.post('login', { password: 'owner-local' });
   await kiosk.post('kiosk');
   assert.equal((await kiosk.get()).role, 'kiosk');
@@ -468,11 +485,11 @@ test('run a night with a guest kiosk and server-balanced teams, then close it', 
   assert.ok(league.players.every((p) => !('rating' in p)));
   await p.post('start', { mode: 'Live' });
   await p.post('score', { event: { kind: 'two', side: 0, substitutions: 0 } });
-  await p.post('mode', { elevate: false });
-  const live = (await p.get()).league.nights.at(-1).active;
+  const spectator = client();
+  await claim(owner, spectator, 4, 'spectator@example.test');
+  const live = (await spectator.get()).league.nights.at(-1).active;
   assert.deepEqual(live.score, [2, 0]);
   assert.equal(live.tracker.events.length, 0);
-  await p.post('mode', { elevate: true });
   await p.post('finish', { winner: 0, score: [2, 0] });
   await p.post('closeNight');
   assert.equal((await p.get()).role, 'player');
@@ -491,7 +508,8 @@ test('reject stale invitations and concurrent claims without transferring prior 
   await two.post('sendCode', { purpose, invite, email: second });
   await one.post('signIn', { purpose, invite, email, code: mail.get(email) });
   await two.post('signIn', { purpose, invite, email: second, code: mail.get(second) }, 400);
-  await owner.post('reject', { id: 3 });
+  await owner.post('reject', { id: 3 }, 403);
+  await one.post('deleteAccount');
   await owner.post('approve', { id: 3 }, 403);
   const stale = (await owner.get()).revision;
   await owner.post('invite', { id: 3 });
@@ -530,13 +548,12 @@ test('enforce expiry boundaries, protected roles and immediate permission change
     duration: 'date',
     until: Date.now() + 3600000,
   });
-  await p.post('mode', { elevate: true });
   const elevated = await p.get();
   const poll = '?role=admin&subject=3&permissions=admin&since=' + elevated.revision;
   assert.equal(await p.get(poll), null);
   await db.prepare('UPDATE member_sessions SET elevated=0 WHERE player=3').run();
-  assert.equal((await p.get(poll)).role, 'player');
-  await p.post('mode', { elevate: true });
+  await p.get(poll, 403);
+  await p.post('signIn', { email: 'grant@example.test', password });
   await owner.post('saveRole', {
     role: 'admin',
     name: 'League helper',
@@ -553,7 +570,6 @@ test('enforce expiry boundaries, protected roles and immediate permission change
   await owner.post('assign', { id: 3, duration: 'cancel' });
   await p.post('mode', { elevate: true }, 403);
   await owner.post('assign', { id: 3, role: 'admin', duration: 'season' });
-  await p.post('mode', { elevate: true });
   await owner.post('closeSeason', { id: 1, date: '2026-02-01' });
   assert.equal((await p.get()).role, 'player');
   await db.prepare('UPDATE member_sessions SET expires=0 WHERE player=3').run();
@@ -567,11 +583,75 @@ test('reject a stale correction and never apply an approved value twice', async 
   await p.post('requestStat', { game: 6, stat: 'ast', value: 3, explanation: 'Review assist' });
   const view = await owner.get();
   const sheet = view.league.nights[0].games[0].published;
-  sheet.totals[3].ast = 4;
+  await owner.post('sheet', { id: 6, sheet, publish: true }, 400);
+  const line = {
+    pts: 0,
+    reb: 0,
+    ast: 0,
+    stl: 0,
+    blk: 0,
+    tov: 0,
+    fgm: 0,
+    fga: 0,
+    tpm: 0,
+    tpa: 0,
+    ftm: 0,
+    fta: 0,
+  };
+  sheet.totals = {
+    3: { ...line, ast: 4, pts: 18, fgm: 9, fga: 9 },
+    4: { ...line, pts: 14, fgm: 7, fga: 7 },
+  };
+  sheet.complete = true;
+  await owner.post('sheet', { id: 6, sheet, publish: true }, 400);
+  sheet.acknowledged = true;
   await owner.post('sheet', { id: 6, sheet, publish: true });
   const review = { id: view.membership.requests[0].id, approve: true, reason: 'Recorded' };
   await owner.post('reviewRequest', review, 400);
   assert.equal((await p.get()).membership.games[0].stats.ast, 4);
   await owner.post('reviewRequest', { ...review, approve: false });
   await owner.post('reviewRequest', review, 400);
+});
+
+test('upgrade verified first claims only and preserve returning and archived claims', async (t) => {
+  const { db } = await emulator(t, false, true);
+  const rows = (await db.prepare('SELECT status,avatar FROM members ORDER BY player').all())
+    .results;
+  assert.deepEqual(
+    rows.map((r) => r.status),
+    ['claimed', 'pending', 'pending'],
+  );
+  assert.ok(rows.every((r) => r.avatar >= 1 && r.avatar <= 40));
+  const roles = JSON.parse(await db.prepare('SELECT roles FROM court_version').first('roles'));
+  assert.deepEqual(roles[1].permissions, ['history', 'lineups']);
+});
+test('adopt recorded totals only after review and retain official score on acknowledgement', async (t) => {
+  const { owner } = await emulator(t);
+  const line = {
+    reb: 0,
+    ast: 0,
+    stl: 0,
+    blk: 0,
+    tov: 0,
+    fgm: 7,
+    fga: 7,
+    tpm: 0,
+    tpa: 0,
+    ftm: 0,
+    fta: 0,
+  };
+  const sheet = {
+    complete: true,
+    events: [],
+    totals: { 3: { ...line, fgm: 9, fga: 9 }, 4: line },
+    fullLog: false,
+    acknowledged: true,
+  };
+  const args = { id: 6, sheet, publish: true };
+  await owner.post('sheet', args);
+  assert.deepEqual((await owner.get()).league.nights[0].games[0].score, [17, 14]);
+  await owner.post('sheet', { ...args, useRecorded: true });
+  assert.deepEqual((await owner.get()).league.nights[0].games[0].score, [18, 14]);
+  sheet.totals[3] = { ...line, fgm: 6 };
+  await owner.post('sheet', { ...args, useRecorded: true }, 400);
 });

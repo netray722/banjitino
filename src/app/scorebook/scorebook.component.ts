@@ -1,4 +1,13 @@
-import { Component, inject, computed, signal, input, output } from '@angular/core';
+import {
+  Component,
+  inject,
+  computed,
+  signal,
+  input,
+  output,
+  viewChild,
+  ElementRef,
+} from '@angular/core';
 import { Pickup, display, readScore } from '../pickup.service';
 import { OnInit } from '@angular/core';
 import { KEYS, CORE, LABELS, SIDES, BLANK } from '../pickup.constants';
@@ -7,7 +16,7 @@ import type { Game, Sheet, Play, Night, Key } from '../pickup.types';
 import { TeamTotal } from './team-total/team-total.component';
 import { RosterEditor } from './roster-editor/roster-editor.component';
 import { initialRoster, preview } from './roster';
-import { lineup, shooting } from './box-score';
+import { lineup, shooting, validateLine } from './box-score';
 @Component({
   selector: 'app-scorebook',
   imports: [RosterEditor, TeamTotal],
@@ -91,6 +100,33 @@ export class Scorebook implements OnInit {
     KEYS.filter((k) => k !== 'pm' && (this.free() || !['ftm', 'fta'].includes(k))),
   );
   protected readonly reportKeys = computed<Key[]>(() => [...this.keys(), 'pm']);
+  protected readonly discrepancy = viewChild.required<ElementRef<HTMLDialogElement>>('discrepancy');
+  protected readonly invalidLines = computed(() => {
+    const errors = new Map<number, string>();
+    for (const [id, line] of Object.entries(this.result().lines)) {
+      const totals = this.sheet().totals[+id];
+      try {
+        validateLine(line);
+        if (totals?.pts != null && totals.pts !== line.pts)
+          errors.set(+id, 'Points disagree with shooting.');
+        if (totals?.reb != null && totals.reb !== line.reb)
+          errors.set(+id, 'Rebounds disagree with splits.');
+      } catch (e) {
+        errors.set(+id, (e as Error).message);
+      }
+    }
+    return errors;
+  });
+  protected readonly tracked = computed(() => {
+    const lines = Object.values(this.result().lines);
+    return [
+      ...CORE,
+      ...KEYS.filter((k) => ['pf', 'oreb', 'dreb'].includes(k) && lines.some((l) => l[k] != null)),
+    ];
+  });
+  private readonly missing = computed(() =>
+    Object.values(this.result().lines).some((line) => this.tracked().some((k) => line[k] == null)),
+  );
   protected readonly changed = signal(false);
   private readonly undoStack: Sheet[] = [];
   private baseline = '';
@@ -146,6 +182,7 @@ export class Scorebook implements OnInit {
     }
   }
   protected key(e: KeyboardEvent) {
+    if (this.discrepancy().nativeElement.open) return;
     if (
       !this.p.canRecord(this.game()) ||
       e.ctrlKey ||
@@ -344,21 +381,41 @@ export class Scorebook implements OnInit {
     el.value = String(this.result().lines[id][k] ?? '');
   }
   protected zeroes() {
-    if (
-      !confirm(
-        'Confirm all unrecorded core stats were zero? Use partial publication if any are unknown.',
-      )
-    )
+    if (!confirm('Confirm blanks for tracked counts are zero? Save a draft if any are unknown.'))
       return;
     const next = structuredClone(this.sheet());
+    const tracked = this.tracked();
     for (const [id, line] of Object.entries(this.result().lines))
-      for (const k of CORE) if (line[k] == null && k !== 'pts') (next.totals[+id] ??= {})[k] = 0;
+      for (const k of tracked) if (line[k] == null && k !== 'pts') (next.totals[+id] ??= {})[k] = 0;
     this.update(next);
   }
-  protected flag(key: 'fullLog' | 'acknowledged', value: boolean) {
+  protected flag(key: 'fullLog', value: boolean) {
     this.update({ ...this.sheet(), [key]: value });
   }
-  protected async save(publish: boolean, complete = false) {
+
+  protected async save(publish: boolean, decision?: 'keep' | 'recorded') {
+    if (publish && this.p.canRecord(this.game()) && this.missing()) {
+      this.zeroes();
+      if (this.missing()) return;
+    }
+    const invalid = this.invalidLines().entries().next().value;
+    if (invalid) {
+      this.p.error.set(this.p.name(invalid[0]) + ' · ' + invalid[1]);
+      this.mode.set('Box score');
+      this.single.set(0);
+      return;
+    }
+    if (
+      publish &&
+      !decision &&
+      (this.result().mismatch ||
+        this.result().conflict ||
+        this.result().score[this.game().winner] <= this.result().score[1 - this.game().winner])
+    ) {
+      this.discrepancy().nativeElement.showModal();
+      return;
+    }
+    if (this.discrepancy().nativeElement.open) this.discrepancy().nativeElement.close();
     if (this.incomplete() || this.issues().size) {
       this.p.error.set(
         'Choose a starter for each team and resolve highlighted plays before saving.',
@@ -371,7 +428,13 @@ export class Scorebook implements OnInit {
     }
     if (
       await this.p.send(
-        { type: 'sheet', id: this.game().id, sheet: { ...this.sheet(), complete }, publish },
+        {
+          type: 'sheet',
+          id: this.game().id,
+          sheet: { ...this.sheet(), complete: publish, acknowledged: !!decision },
+          useRecorded: decision === 'recorded',
+          publish,
+        },
         publish ? 'Stats published' : 'Draft saved',
       )
     )

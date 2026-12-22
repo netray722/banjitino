@@ -1,0 +1,84 @@
+:host,
+.panel {
+  display: block;
+  min-width: 0;
+}
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.scroll {
+  overflow-x: auto;
+  direction: rtl;
+}
+.plot {
+  display: flex;
+  position: relative;
+  direction: ltr;
+}
+.plot button {
+  flex: 1 0 82px;
+  display: grid;
+  grid-template-rows: 22px 176px auto auto;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  align-items: start;
+  text-align: center;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+.plot small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plot button:hover:not([aria-disabled='true']) {
+  background: #ff802015;
+}
+svg {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  width: 100%;
+  height: 150px;
+  pointer-events: none;
+  stroke: var(--accent);
+  fill: var(--accent);
+  stroke-width: 2;
+  background: repeating-linear-gradient(0deg, transparent 0 36px, var(--line) 36px 37px);
+}
+.trend {
+  stroke: var(--fg);
+  stroke-dasharray: 5 3;
+}
+.row {
+  flex-wrap: wrap;
+}
+h2 {
+  font-variant-numeric: tabular-nums;
+}
+select {
+  max-width: 100%;
+}
+.reference {
+  stroke: #60aeed;
+  opacity: 0.7;
+}
+.plot button[aria-disabled='true'] {
+  opacity: 1;
+  cursor: default;
+}
+
+line {
+  vector-effect: non-scaling-stroke;
+}
+.point {
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.plot button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

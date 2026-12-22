@@ -27,7 +27,7 @@ Someone using the app without signing in. A **visitor** might already be a **pla
 A person’s sign-in identity, linked to one **roster record**. Several sign-in methods can belong to the same **account**.
 
 **Member**\
-A **player** whose **claim** has been approved. A **suspended** member keeps their account but loses access.
+A **player** with a successfully linked account. A **suspended** member keeps their account but loses access.
 
 ### Registration and claims
 
@@ -39,13 +39,13 @@ _Avoid_ Claim, sign-up
 A single-use opportunity to claim one **roster record**. The private link and QR code represent the same **invitation**.
 
 **Claim**\
-A verified person’s request to associate their **account** with an existing **roster record**. Approval establishes membership.
+Linking a verified account to an invited roster record. Eligible first claims establish membership automatically after confirmation.
 
 **Unclaimed**\
 A **roster record** without an **account**, including one whose previous account was deleted. An outstanding **invitation** leaves the record **unclaimed**.
 
 **Pending**\
-The state of a submitted **claim** awaiting an independent decision. The applicant has no access to private league data.
+An exceptional or legacy claim awaiting resolution. The applicant has no access to private league data.
 
 **Claimed**\
 The state of a **roster record** linked to an approved, unsuspended **account**.
@@ -84,8 +84,8 @@ The sole league authority responsible for role definitions, grants, suspensions,
 A time-limited replacement for a member’s permanent **role**. The **effective role** is the override while it applies and the permanent role otherwise.\
 _Avoid_ Additional role, stacked permissions
 
-**Mode**\
-The capacity in which a **member** is currently acting. A member with administrative authority can spend most of their time in **Player mode**.
+**Effective role**\
+The permissions active immediately on sign-in and rechecked on every request. A temporary override replaces the permanent role. The former mode selector is retired in v2.
 
 **Kiosk**\
 A shared device restricted to authorized registration and attendance tasks for the current **night**.\
@@ -113,10 +113,28 @@ The record of a **player** arriving for a **night**. Registration and sign-in ar
 The current lineup, waiting queue and live game state that members can follow during a **night**.
 
 **Shared results**\
-Dates, game counts and scores visible to the group without named historical lineups or individual performances.
+Dates, game counts, scores and named historical lineups shared with members. Individual performance remains private.
 
 **My Progress**\
 A member’s own participation, recent games, personal bests and trends over time.
+
+**Nightly average**\
+A player’s average per eligible game for one night. Both Season and Career display nightly points.
+
+**Efficiency (EFF)**\
+A personal box score measure of contributions less missed shots and turnovers. See the [formula](docs/pickup-five-experience.md#my-progress).
+
+**Recording coverage**\
+How many games or nights have usable published data for a metric. A missing recording is distinct from a recorded zero.
+
+**Chemistry**\
+Up to three teammates with whom the member has the highest qualifying winning records.
+
+**Rivals**\
+Up to three opponents against whom the member has the lowest qualifying win rates. Both lists are private to that member.
+
+**Avatar**\
+A profile illustration selected by ID from the shared catalog.
 
 **Ability rating**\
 An internal assessment used when balancing teams. It is separate from a player’s recorded game statistics.\

@@ -89,14 +89,6 @@
           White difference {{ result().score[0] - score[0] }} · Black difference
           {{ result().score[1] - score[1] }}
         }
-        <label
-          ><input
-            type="checkbox"
-            [checked]="sheet().acknowledged"
-            (change)="flag('acknowledged', $any($event.target).checked)"
-          />
-          Acknowledge discrepancy</label
-        >
       </div>
     }
     <div class="row">
@@ -339,8 +331,8 @@
       </section>
     } @else {
       <p>
-        Blank means unknown. Orange cells override event totals. Clear a cell to restore its
-        recorded events. Points follow shooting when available.
+        Confirm missing tracked counts before publishing. Orange cells override event totals. Clear
+        a cell to restore its recorded events. Points follow shooting when available.
       </p>
       <div class="row">
         <select aria-label="Filter player" (change)="single.set(+$any($event.target).value)">
@@ -349,7 +341,7 @@
             <option [value]="id" [selected]="single() === id">{{ p.label(id) }}</option>
           }
         </select>
-        <button (click)="zeroes()">Confirm blank core stats as zero</button>
+        <button (click)="zeroes()">Confirm blank tracked stats as zero</button>
       </div>
       @for (team of result().all; track $index; let i = $index) {
         @if (!single() || team.includes(single())) {
@@ -374,7 +366,12 @@
                   @for (id of team; track id) {
                     @if (!single() || id === single()) {
                       <tr>
-                        <td>{{ p.name(id) }}</td>
+                        <td>
+                          {{ p.name(id) }}
+                          @if (invalidLines().get(id); as problem) {
+                            <small role="alert">{{ problem }}</small>
+                          }
+                        </td>
                         @for (k of keys(); track k) {
                           <td>
                             <label
@@ -384,7 +381,9 @@
                                 min="0"
                                 inputmode="numeric"
                                 [attr.aria-label]="p.label(id) + ' ' + labels[k]"
+                                [attr.aria-invalid]="invalidLines().has(id) ? true : null"
                                 [class.override]="sheet().totals[id]?.[k] != null"
+                                [placeholder]="tracked().includes(k) ? '0' : '—'"
                                 [value]="result().lines[id][k] ?? ''"
                                 [title]="'Events: ' + (result().eventLines[id][k] ?? '—')"
                                 (change)="cell(id, k, $any($event.target))"
@@ -419,25 +418,48 @@
       }
     }
   }
+  <dialog #discrepancy class="review" aria-label="Review score difference">
+    <section class="panel stack">
+      <h2>Review score difference</h2>
+      <p>
+        Recorded {{ result().score.join(' – ') }} · Official
+        {{ game().score?.join(' – ') ?? 'No score' }}
+      </p>
+      @if (game().score; as final) {
+        @for (name of sides; track name; let i = $index) {
+          @let difference = result().score[i] - final[i];
+          @if (difference) {
+            <strong
+              >{{ name }} · {{ difference < 0 ? -difference : difference }}
+              {{ difference < 0 ? 'short' : 'over' }}</strong
+            >
+          }
+        }
+      }
+      @if (result().conflict) {
+        <p>Play log differs from individual totals.</p>
+      }
+      @if (result().score[game().winner] <= result().score[1 - game().winner]) {
+        <p>Resolve the winner in Results or correct the player lines before publishing.</p>
+      } @else {
+        @if (p.can('result') && result().mismatch) {
+          <button (click)="save(true, 'recorded')">Use recorded score</button>
+        }
+        <button (click)="save(true, 'keep')">Keep official result and publish</button>
+      }
+      <button class="primary" (click)="discrepancy.close(); mode.set('Box score')">
+        Review player statistics
+      </button>
+    </section>
+  </dialog>
   <div class="actions toolbar">
     @if (p.canRecord(game())) {
       <button [disabled]="incomplete() || issues().size" (click)="save(false)">Save draft</button>
       @if (p.can('publishStats')) {
-        <button [disabled]="incomplete() || issues().size" (click)="save(true)">
-          Publish partial
-        </button>
-        <button
-          class="primary"
-          [disabled]="incomplete() || issues().size"
-          (click)="save(true, true)"
-        >
-          Publish complete
-        </button>
+        <button class="primary" (click)="save(true)">Publish</button>
       }
     } @else if (p.can('publishStats') && game().draft) {
-      <button class="primary" [disabled]="changed()" (click)="save(true, sheet().complete)">
-        Publish draft
-      </button>
+      <button class="primary" [disabled]="changed()" (click)="save(true)">Publish draft</button>
     }
   </div>
 </div>

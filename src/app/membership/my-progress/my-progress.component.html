@@ -1,6 +1,17 @@
 @if (history()) {
   <div class="stack">
     <h1>History</h1>
+    <div class="actions">
+      @for (filter of [false, true]; track filter) {
+        <button
+          [class.selected]="mine() === filter"
+          [attr.aria-pressed]="mine() === filter"
+          (click)="mine.set(filter)"
+        >
+          {{ filter ? 'My games' : 'All games' }}
+        </button>
+      }
+    </div>
     @for (n of nights(); track n.id) {
       <section class="panel stack">
         <div class="row">
@@ -8,11 +19,39 @@
           <small>{{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}</small>
         </div>
         @for (g of n.games; track g.id) {
-          <div class="row">
-            <span>Game {{ $index + 1 }}</span
-            ><b>{{ g.score?.join(' – ') ?? 'Final' }}</b
-            ><span>{{ sides[g.winner] }} won</span>
-          </div>
+          @let me = byGame().get(g.id);
+          <details>
+            <summary>
+              Game {{ g.number }} · {{ g.score?.join(' – ') ?? 'Final' }} ·
+              {{ sides[g.winner] }} won
+              @if (me) {
+                <b class="tag">You · {{ me.won ? 'W' : 'L' }}</b>
+              }
+            </summary>
+            @if (p.can('lineups')) {
+              <div class="pair">
+                @for (team of g.roster?.starters ?? g.teams; track $index; let side = $index) {
+                  <div class="stack">
+                    <strong>{{ sides[side] }}</strong>
+                    @for (id of team.concat(g.roster?.subs?.[side] ?? []); track id) {
+                      <div class="actions" [class.you]="id === p.subject()">
+                        <pf-face [id]="id" [avatar]="p.player(id)?.avatar" />{{ p.name(id) }}
+                        {{ id === p.subject() ? '· You' : '' }}
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            @if (me?.published) {
+              <div class="actions">
+                @for (k of keys.slice(0, 5); track k) {
+                  <span class="tag">{{ labels[k] }} {{ me?.stats?.[k] ?? '—' }}</span>
+                }
+                <a href="#progress/{{ g.id }}">Your stats</a>
+              </div>
+            }
+          </details>
         }
       </section>
     } @empty {
@@ -33,38 +72,49 @@
         {{ p.member()?.attendance?.length === 1 ? 'night' : 'nights' }}</span
       >
     </div>
+    <app-progress-chart [games]="games()" />
+    @if (insights().length) {
+      <section class="panel stack">
+        <h2>Personal notes</h2>
+        @for (message of insights(); track message) {
+          <p>{{ message }}</p>
+        }
+      </section>
+    }
+    <h2>Career</h2>
     <div class="metrics">
       @for (m of metrics(); track m.key) {
         <article class="card pad stack">
           <small>{{ labels[m.key] }} / game</small>
           <h2>{{ display(m.average) }}</h2>
           <span>Best {{ m.best ?? '—' }}</span>
-          @if (m.change != null) {
-            <strong
-              >{{ m.change > 0 ? '+' : '' }}{{ display(m.change) }}
-              <small>last 5 vs prior 5</small></strong
-            >
-          }
           <small>{{ m.count }} recorded</small>
         </article>
       }
     </div>
-    @if (recent().length) {
-      <section class="panel stack">
-        <h2>Recent points</h2>
-        <div class="bars">
-          @for (g of recent(); track g.id) {
-            <div [title]="g.date">
-              <strong>{{ g.stats.pts ?? '—' }}</strong><i
-                [style.height.px]="((g.stats.pts ?? 0) * 80) / max()"
-              ></i
-              ><small>{{ g.won ? 'W' : 'L' }}</small>
+    <div class="pair">
+      @for (list of lists(); track list.name) {
+        <section class="panel stack">
+          <h2>{{ list.name }}</h2>
+          <small
+            >{{ list.name === 'Chemistry' ? 'Winning together' : 'Toughest opponents' }} ·
+            Career</small
+          >
+          @for (m of list.entries; track m.id) {
+            <div class="row">
+              <pf-face [id]="m.id" [avatar]="p.player(m.id)?.avatar" /><strong>{{
+                p.name(m.id)
+              }}</strong
+              ><span
+                >{{ m.wins }}–{{ m.games - m.wins }} · {{ display(m.wins / m.games, true) }}</span
+              >
             </div>
+          } @empty {
+            <p>Keep playing. Matchups need five shared games and a qualifying record.</p>
           }
-        </div>
-        <small>Oldest to newest · Missing stats stay out of your averages.</small>
-      </section>
-    }
+        </section>
+      }
+    </div>
     <details>
       <summary>Attendance</summary>
       <div class="actions">
@@ -76,7 +126,7 @@
     <app-reviews />
     <h2>Game log</h2>
     @for (g of games(); track g.id) {
-      <details>
+      <details [open]="p.section() === g.id.toString()">
         <summary>
           {{ g.date }} · Game {{ g.id }} · {{ g.won ? 'Win' : 'Loss' }} {{ g.score?.join(' – ') }}
         </summary>

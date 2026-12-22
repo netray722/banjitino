@@ -1,5 +1,5 @@
 @if (player(); as person) {
-  <pf-face [id]="person.id" [photo]="person.photo" />
+  <pf-face [id]="person.id" [avatar]="person.avatar" />
   <div>
     <strong>{{ person.nickname || person.name }}</strong><small
       >{{ person.archived ? 'Archived' : '#' + (person.jersey ?? person.id) }}

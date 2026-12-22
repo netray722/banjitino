@@ -4,18 +4,10 @@
     <button (click)="p.send({ type: 'logout' })">Sign out</button>
   </div>
   @let m = p.member();
-  @if (m?.elevated && !m?.recovery && !p.lockdown()) {
-    <section class="panel row">
-      <span>{{ p.roleName() }} mode</span>
-      <button class="primary" (click)="switchMode()">
-        Switch to {{ p.admin() ? 'Player' : m?.elevated }}
-      </button>
-    </section>
-  }
   @if (player(); as v) {
     <section class="panel stack">
       <div class="identity">
-        <pf-face [id]="v.id" [photo]="v.photo" />
+        <pf-face [id]="v.id" [avatar]="v.avatar" />
         <div>
           <h2>{{ p.label(v.id) }}</h2>
           <small>{{ m?.email }}</small>
@@ -24,7 +16,21 @@
       @if (p.can('ownProfile')) {
         <form class="stack" #editForm (submit)="$event.preventDefault(); edit(editForm)">
           <label>Nickname<input name="nickname" maxlength="40" [value]="v.nickname ?? ''" /></label>
-          <label>Photo<input type="file" accept="image/*" name="photo" /></label>
+          <details>
+            <summary>Choose avatar</summary>
+            <div class="avatars">
+              @for (a of avatars; track a) {
+                <label
+                  ><input
+                    type="radio"
+                    name="avatar"
+                    [value]="a"
+                    [checked]="a === v.avatar"
+                    [attr.aria-label]="'Avatar ' + a" /><pf-face [id]="v.id" [avatar]="a"
+                /></label>
+              }
+            </div>
+          </details>
           <div class="actions">
             @for (position of positions; track position) {
               <label class="position"
@@ -77,17 +83,7 @@
       </p>
       <app-sign-in [link]="true" />
     </details>
-    <details>
-      <summary>Player directory</summary>
-      @for (person of p.activePlayers(); track person.id) {
-        <div class="identity">
-          <pf-face [id]="person.id" [photo]="person.photo" />{{ p.label(person.id) }}
-          @if (person.nickname) {
-            · {{ person.name }}
-          }
-        </div>
-      }
-    </details>
+
     <details>
       <summary>Delete account</summary>
       <p>

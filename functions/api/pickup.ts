@@ -1,6 +1,6 @@
 import type { Env } from '../../server/pickup-env.types';
 import type { Context, Transaction } from '../../server/member.types';
-import { context, response, changeSession, switchMode } from '../../server/member-session';
+import { context, response, changeSession } from '../../server/member-session';
 import { authenticate, invitation, limit } from '../../server/member-auth';
 import { load, persist, snapshot } from '../../server/member-store';
 import { memberAction } from '../../server/member-actions';
@@ -38,7 +38,7 @@ async function get(c: Context, url: URL) {
       : null;
     return response({
       lockdown: c.lockdown,
-      googleClient: c.lockdown ? undefined : env.GOOGLE_CLIENT_ID,
+      googleClient: env.GOOGLE_CLIENT_ID,
       player: player ? player.name + ' #' + player.jersey : undefined,
       invalid: !!value && !player,
     });
@@ -71,35 +71,7 @@ async function get(c: Context, url: URL) {
     return response(null);
   const s = await load(db);
   if (s.revision !== revision) return stale();
-  if (photo) {
-    if (
-      role === 'kiosk' ||
-      !/^[a-f0-9-]{36}$/.test(photo) ||
-      !s.league.players.some(
-        (p) =>
-          p.photo === photo &&
-          (!p.archived || p.id === subject || owner || can('lineups', 'restorePlayer')),
-      )
-    )
-      return response({}, 404);
-    const stored = await env.PHOTOS?.get(photo);
-    const bytes = stored
-      ? null
-      : await db
-          .prepare('SELECT body FROM profile_photos WHERE photo=?')
-          .bind(photo)
-          .first<number[]>('body');
-    const image = stored?.body ?? (bytes && new Uint8Array(bytes));
-    return image
-      ? new Response(image, {
-          headers: {
-            'Content-Type': 'image/jpeg',
-            'X-Content-Type-Options': 'nosniff',
-            'Cache-Control': 'private, no-store',
-          },
-        })
-      : response({}, 404);
-  }
+  if (photo) return response({}, 404);
   if (backup) {
     if (!can('export')) return blocked(c);
     if (
@@ -128,42 +100,6 @@ async function handle(request: Request, env: Env) {
   if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin)
     return response({ error: 'Same-origin POST required.' }, 403);
   const content = request.headers.get('content-type') ?? '';
-  if (content === 'image/jpeg') {
-    if ((lockdown && !owner) || !can('profile', 'ownProfile')) return blocked(c);
-    const maxBytes = env.PHOTOS ? 500000 : 128000;
-    const hint = 'Use a JPEG up to ' + maxBytes / 1000 + ' KB.';
-    requireRule(Number(request.headers.get('content-length')) <= maxBytes, hint);
-    await limit(c, 'photo:' + subject, 12);
-    const image = new Uint8Array(await request.arrayBuffer());
-    requireRule(
-      image.length <= maxBytes &&
-        image[0] === 255 &&
-        image[1] === 216 &&
-        image.at(-2) === 255 &&
-        image.at(-1) === 217,
-      hint,
-    );
-    const photo = crypto.randomUUID();
-    const pending = db
-      .prepare('INSERT INTO photo_uploads VALUES(?,?,?)')
-      .bind(photo, subject, now + 3600000);
-    if (env.PHOTOS) {
-      await pending.run();
-      await env.PHOTOS.put(photo, image);
-    } else {
-      await db.batch([
-        db
-          .prepare(
-            'DELETE FROM profile_photos WHERE photo IN (SELECT photo FROM photo_uploads WHERE expires<=?)',
-          )
-          .bind(now),
-        db.prepare('DELETE FROM photo_uploads WHERE expires<=?').bind(now),
-        pending,
-        db.prepare('INSERT INTO profile_photos(photo,body) VALUES(?,?)').bind(photo, image.buffer),
-      ]);
-    }
-    return response({ photo });
-  }
   if (!content.startsWith('application/json')) return response({}, 415);
   const data = await request.json<Command>().catch(() => null);
   if (!data || typeof data.type !== 'string') return response({ error: 'Missing request.' }, 400);
@@ -188,11 +124,11 @@ async function handle(request: Request, env: Env) {
       return stale();
     return changeSession({ ...c, revision: revision + 1 }, 0, 'admin');
   }
-  if (lockdown && !owner) return blocked(c);
+  if (lockdown && !owner && !['signIn', 'sendCode'].includes(action)) return blocked(c);
   const auth = ['sendCode', 'signIn', 'linkAccount'].includes(action);
   if (auth) await limit(c, 'identity:' + ip, 30);
   if (!auth && role === 'public') return blocked(c);
-  if (action === 'mode') return switchMode(c, data['elevate'] === true);
+  if (action === 'mode') return blocked(c);
   // Only a claim needs the roster. Session creation and writes still check the revision.
   const s = auth && data['purpose'] !== 'claim' ? { league: EMPTY, revision } : await load(db);
   if (revision !== s.revision || (!auth && data['revision'] !== revision)) return stale();
@@ -263,6 +199,7 @@ async function handle(request: Request, env: Env) {
   )
     return stale();
   if (t.saveLeague) await cleanPhotos(t).catch(() => undefined);
+  if (t.autoClaim) return changeSession({ ...c, revision: revision + 1 }, t.autoClaim);
   return response(reply ?? { role, key: t.key });
 }
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {

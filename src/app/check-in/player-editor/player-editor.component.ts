@@ -24,29 +24,23 @@ export class PlayerEditor {
   protected async save(el: HTMLFormElement) {
     const v = this.player();
     const f = new FormData(el);
-    const file = f.get('photo') as File;
-    try {
-      const photo = file.size ? await this.p.upload(file) : v.photo;
-      if (
-        await this.p.send(
-          {
-            type: 'profile',
-            id: v.id,
-            player: {
-              name: f.get('name'),
-              nickname: f.get('nickname'),
-              positions: f.getAll('pos'),
-              rating: Number(f.get('rating')) || undefined,
-              jersey: Number(f.get('jersey')),
-              photo,
-            },
+
+    if (
+      await this.p.send(
+        {
+          type: 'profile',
+          id: v.id,
+          player: {
+            name: f.get('name'),
+            nickname: f.get('nickname'),
+            positions: f.getAll('pos'),
+            rating: Number(f.get('rating')) || undefined,
+            jersey: Number(f.get('jersey')),
           },
-          'Profile saved',
-        )
+        },
+        'Profile saved',
       )
-        this.saved.emit();
-    } catch {
-      this.p.error.set('Photo upload failed. Check image and storage configuration.');
-    }
+    )
+      this.saved.emit();
   }
 }

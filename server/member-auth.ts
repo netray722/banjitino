@@ -76,7 +76,7 @@ async function passwordHash(c: Context, passwordKey: string, salt: string = cryp
 function equal(a: string, b: string) {
   return crypto.subtle.timingSafeEqual(new TextEncoder().encode(a), new TextEncoder().encode(b));
 }
-async function sendCode(c: Context, email: string, address: string) {
+async function sendCode(c: Context, email: string, address: string, purpose: string) {
   const { db, env, now } = c;
   requireRule(env.RESEND_API_KEY && env.EMAIL_FROM, 'Email delivery is not configured.');
   await limit(c, 'mail:' + (await accessDigest(email)), 3);
@@ -93,6 +93,12 @@ async function sendCode(c: Context, email: string, address: string) {
     .prepare('INSERT OR REPLACE INTO verification VALUES(?,?,?,5,?)')
     .bind(address, digest, now + 600000, await accessDigest(email))
     .run();
+  const title =
+    purpose === 'reset'
+      ? 'Reset your password'
+      : purpose === 'login'
+        ? 'Sign in to your league'
+        : 'Verify your email';
   const mail = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -103,9 +109,11 @@ async function sendCode(c: Context, email: string, address: string) {
     body: JSON.stringify({
       from: env.EMAIL_FROM.trim(),
       to: [email],
-      subject: 'Your Pickup Five verification code',
+      subject: 'Pickup Five · ' + title,
+      html: `<div style="max-width:420px;margin:auto;padding:32px;background:#131519;color:#fff;font:16px/1.55 Arial,sans-serif"><strong style="color:#ff783e">PICKUP FIVE</strong><h1 style="font-size:24px">${title}</h1><p>Enter this code to continue</p><div style="font:bold 36px monospace;letter-spacing:5px;color:#ff9159;user-select:all">${code}</div><p>Expires in 10 minutes. Never share this code.</p><small>If you did not request it, ignore this email.</small></div>`,
       text:
-        'Your Pickup Five code is ' +
+        title +
+        ' · Your Pickup Five code is ' +
         code +
         '. It expires in 10 minutes. Never share this code. If you did not request it, ignore this email.',
     }),
@@ -174,6 +182,20 @@ export async function authenticate(t: Transaction, raw: unknown) {
     .prepare('SELECT * FROM members WHERE email=?')
     .bind(email)
     .first<MemberRow>();
+  if (t.lockdown && !t.owner) {
+    requireRule(a.purpose === 'login', unavailable);
+    if (a.type === 'sendCode' && existing?.role !== 'owner') return response({ message: sent });
+  }
+  if (claim && id) {
+    const recipient = await db
+      .prepare('SELECT recipient FROM invitations WHERE player=?')
+      .bind(id)
+      .first<string>('recipient');
+    requireRule(
+      !recipient || recipient === (await accessDigest(email)),
+      'Use the invited email address.',
+    );
+  }
   const address = await accessDigest(
     [a.purpose, email, link ? subject : '', a.invite ?? ''].join('|'),
   );
@@ -185,7 +207,7 @@ export async function authenticate(t: Transaction, raw: unknown) {
           ? !existing || existing.player === subject
           : existing?.status === 'claimed'
     )
-      await sendCode(t, email, address);
+      await sendCode(t, email, address, a.purpose);
     return response({ message: sent });
   }
   if (a.code) await verifyCode(t, address, a.code);
@@ -196,18 +218,28 @@ export async function authenticate(t: Transaction, raw: unknown) {
     const password = a.passwordKey ? await passwordHash(t, a.passwordKey) : null;
     if (claim) {
       requireRule(profile && !existing, 'This email is already linked. Sign in instead.');
+      const reclaim = !!(await db
+        .prepare('SELECT player FROM unclaimed_history WHERE player=?')
+        .bind(profile.id)
+        .first());
+      if (!reclaim) t.autoClaim = profile.id;
       guarded(
         t,
-        "INSERT INTO members(player,email,google,password,status) SELECT ?,?,?,?,'pending' WHERE ",
+        'INSERT INTO members(player,email,google,password,status,avatar) SELECT ?,?,?,?,?,1+abs(random()%40) WHERE ',
         profile.id,
         email,
         google?.sub ?? null,
         password,
+        reclaim ? 'pending' : 'claimed',
       );
       guarded(t, 'DELETE FROM invitations WHERE player=? AND ', profile.id);
       return {
-        summary: 'Requested claim for player ' + profile.id,
-        reply: { pending: true, message: 'Claim sent. Sign in after approval.' },
+        summary:
+          (reclaim ? 'Requested reclaim for player ' : 'Verified first claim for player ') +
+          profile.id,
+        reply: reclaim
+          ? { pending: true, message: 'Returning account sent for owner review.' }
+          : undefined,
       };
     }
     const target = link ? subject : existing?.player;
@@ -253,7 +285,12 @@ export async function authenticate(t: Transaction, raw: unknown) {
     requireRule(member?.password?.startsWith('v1:') && equal(hash, member.password), unavailable);
   }
   requireRule(member && member.status !== 'suspended', unavailable);
+  requireRule(!t.lockdown || member.role === 'owner', unavailable);
   if (member.status === 'pending')
     return response({ pending: true, message: 'Awaiting administrator approval.' });
-  return changeSession(t, member.player);
+  const effective =
+    member.temporary && (!member.until_ms || member.until_ms > now)
+      ? member.temporary
+      : member.role;
+  return changeSession(t, member.player, effective === 'player' ? 'player' : 'admin');
 }

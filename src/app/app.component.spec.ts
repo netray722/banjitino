@@ -62,7 +62,8 @@ describe('App', () => {
       const fixture = TestBed.createComponent(App);
       await fixture.whenStable();
       const el: HTMLElement = fixture.nativeElement;
-      expect(el.querySelector('input[type=password]')).toBeTruthy();
+      expect(el.querySelector('app-sign-in')).toBeTruthy();
+      expect(el.textContent).not.toContain('Owner recovery');
       expect(
         el.querySelector('header, nav, footer, app-organizer, app-check-in, app-court'),
       ).toBeNull();
@@ -73,7 +74,8 @@ describe('App', () => {
   it('unlocks the court only after verifying the owner and locks again on expiry', async () => {
     await refresh('public');
     const p = TestBed.inject(Pickup);
-    p.route.set('history');
+    history.replaceState(null, '', '#owner-recovery');
+    p.route.set('owner-recovery');
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
@@ -136,7 +138,7 @@ describe('App', () => {
     expect(el.querySelectorAll('pf-jersey')).toHaveLength(2);
     expect(el.textContent).toContain('No active night');
     expect(el.textContent).not.toContain('Saturday Run');
-    expect(el.querySelectorAll('nav button')).toHaveLength(4);
+    expect(el.querySelectorAll('nav button')).toHaveLength(5);
     expect(el.querySelector('a[href="#check-in"]')).toBeNull();
     await refresh('admin', true, false);
     expect(TestBed.inject(Pickup).canLock()).toBe(true);
@@ -157,7 +159,8 @@ describe('App', () => {
     await fixture.whenStable();
     expect(p.online()).toBe(true);
     expect(el.querySelector('app-court')).toBeNull();
-    expect(el.querySelector('input[type=password]')).toBeTruthy();
+    expect(el.querySelector('app-sign-in')).toBeTruthy();
+    expect(el.textContent).not.toContain('Owner recovery');
     await refresh('player', false, false);
     await fixture.whenStable();
     expect(el.querySelector('app-court')).toBeTruthy();

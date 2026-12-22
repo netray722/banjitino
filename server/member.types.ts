@@ -35,10 +35,11 @@ export interface Context {
   owner: boolean;
   access: AccessRole;
   assigned?: AccessRole;
-  eligible: boolean;
+
   can: (...permissions: Permission[]) => boolean;
 }
 export interface Transaction extends Context {
+  autoClaim?: number;
   league: League;
   writer: string;
   statements: D1PreparedStatement[];

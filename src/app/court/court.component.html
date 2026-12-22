@@ -172,7 +172,7 @@
                 (click)="mark(id)"
               >
                 @if (person) {
-                  <pf-face [id]="id" [photo]="person.photo" /><span class="jersey"
+                  <pf-face [id]="id" [avatar]="person.avatar" /><span class="jersey"
                     >#{{ person.jersey ?? id }}</span
                   ><strong
                     ><span class="long">{{ p.name(id) }}</span
@@ -212,7 +212,11 @@
         @for (slot of slots; track slot) {
           @let spot = night?.spots?.[slot];
           @if (spot) {
-            <pf-face [id]="spot.id" [photo]="p.player(spot.id)?.photo" [title]="p.name(spot.id)" />
+            <pf-face
+              [id]="spot.id"
+              [avatar]="p.player(spot.id)?.avatar"
+              [title]="p.name(spot.id)"
+            />
           } @else {
             <span>{{ slot + 1 }}</span>
           }
@@ -249,7 +253,7 @@
         >
           <span class="order">{{ i + 1 }}</span><pf-face
             [id]="spot.id"
-            [photo]="p.player(spot.id)?.photo"
+            [avatar]="p.player(spot.id)?.avatar"
           />
           <strong
             >{{ p.name(spot.id) }}

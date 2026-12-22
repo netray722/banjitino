@@ -10,6 +10,14 @@ Start with the [domain overview](../CONTEXT.md) and [glossary](../GLOSSARY.md). 
 | How do I configure sign-in, open enrollment or recover data?               | [Release guide](pickup-five-release.md)                           |
 | What was deployed or tested, and what stayed locked?                       | [Rollout record](pickup-five-rollout.md)                          |
 
+## Player experience v2
+
+Read the [player experience and acceptance criteria](pickup-five-experience.md) with the [visibility matrix](pickup-five-permissions.md#visibility). Release and rollout guides describe the existing system. Earlier decisions below preserve the reasoning behind that system.
+
+- [0012 · Verified claims and automatic role access](adr/0012-verified-claims-and-roles.md)
+- [0013 · Shared participation and private progress](adr/0013-shared-participation.md)
+- [0014 · Catalog avatars](adr/0014-catalog-avatars.md)
+
 ## Architecture decision records
 
 Each record explains a choice and the consequence that matters when changing it. The numbers below identify decisions, independently of database migrations and GitHub issues.

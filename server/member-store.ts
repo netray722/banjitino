@@ -7,7 +7,7 @@ import type {
   MemberSummary,
   ChangeRequest,
 } from '../src/app/membership/membership.types';
-import { personalGames, leagueView } from './member-privacy';
+import { personalGames, leagueView, participation } from './member-privacy';
 
 export async function load(db: D1Database) {
   const [meta, parts] = await db.batch<Record<string, unknown>>([
@@ -104,7 +104,7 @@ export async function snapshot(c: Context, league: League) {
             .first<{ email: string; google: number; password: number }>()
         : null;
     const members: MemberSummary[] = [];
-    if (can('invite', 'approve', 'deletePlayer')) {
+    if (owner || can('invite', 'deletePlayer')) {
       const list = (
         await db
           .prepare(
@@ -126,7 +126,7 @@ export async function snapshot(c: Context, league: League) {
         members.push({
           player: p.id,
           status: m?.status ?? (invites.some((i) => i.player === p.id) ? 'invited' : 'unclaimed'),
-          email: can('approve') ? m?.email : undefined,
+          email: owner ? m?.email : undefined,
           reclaim: deleted.some((d) => d.player === p.id),
         });
       }
@@ -141,10 +141,11 @@ export async function snapshot(c: Context, league: League) {
     ).results.map((r) => ({ ...r, details: JSON.parse(r.details) }));
     const personal = subject > 0 && can('ownStats');
     membership = {
+      ...(can('history') && can('lineups') ? participation(league, personal ? subject : -1) : {}),
       email: self?.email,
       google: !!self?.google,
       password: !!self?.password,
-      elevated: c.eligible ? assigned?.name : undefined,
+
       recovery: subject === 0,
       members,
       requests,
@@ -153,6 +154,20 @@ export async function snapshot(c: Context, league: League) {
         ? league.nights.filter((n) => n.attendance.includes(subject)).map((n) => n.date)
         : [],
     };
+  }
+  const view = leagueView(league, c);
+  if (role !== 'kiosk') {
+    const avatars = new Map(
+      (
+        await db
+          .prepare("SELECT player,avatar FROM members WHERE status!='pending'")
+          .all<{ player: number; avatar: number }>()
+      ).results.map((m) => [m.player, m.avatar]),
+    );
+    for (const player of view.players) {
+      delete player.photo;
+      player.avatar = avatars.get(player.id);
+    }
   }
   return {
     role,
@@ -168,6 +183,6 @@ export async function snapshot(c: Context, league: League) {
       !lockdown &&
       can('register', 'checkIn', 'checkout') &&
       league.nights.some((n) => !n.closed),
-    league: leagueView(league, c),
+    league: view,
   };
 }

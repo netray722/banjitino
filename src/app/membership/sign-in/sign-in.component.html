@@ -8,7 +8,7 @@
           ? 'Claim ' + claim
           : mode() === 'reset'
             ? 'Reset password'
-            : 'Member sign-in'
+            : 'Welcome back'
     }}
   </h2>
   @if (link()) {
@@ -19,9 +19,12 @@
     </p>
   }
   @if (claim) {
-    <p>Your history stays private until an administrator approves this claim.</p>
+    <p>Check the name and jersey before verifying. Returning accounts need owner review.</p>
   }
-  <div #googleButton [hidden]="options()?.invalid || mode() === 'reset'"></div>
+  <div class="google" #googleButton [hidden]="options()?.invalid || mode() === 'reset'"></div>
+  @if (options()?.googleClient && !options()?.invalid && mode() !== 'reset') {
+    <div class="divider">or</div>
+  }
   @if (options()?.invalid) {
     <p>This invitation expired or was replaced. Ask for a fresh invitation.</p>
     <button (click)="decline()">Return to sign-in</button>
@@ -46,12 +49,20 @@
                 : 'Password'
           }}
           <input
-            type="password"
+            [type]="reveal() ? 'text' : 'password'"
             [attr.autocomplete]="
               mode() === 'reset' || claim || link() ? 'new-password' : 'current-password'
             "
             [formField]="fields.password"
         /></label>
+        <div class="row">
+          <button type="button" class="text" (click)="reveal.set(!reveal())">
+            {{ reveal() ? 'Hide' : 'Show' }} password
+          </button>
+          @if (!link() && !claim && mode() === 'password') {
+            <button type="button" class="text" (click)="choose('reset')">Forgot password?</button>
+          }
+        </div>
         @if (link() || claim || mode() === 'reset') {
           <small>Use 15 or more characters. You can also sign in with an email code.</small>
         }
@@ -62,7 +73,7 @@
             ? 'Please wait…'
             : sent()
               ? claim
-                ? 'Request approval'
+                ? 'Confirm and join'
                 : link()
                   ? 'Save and sign out'
                   : mode() === 'reset'
@@ -84,7 +95,6 @@
         <button class="text" (click)="choose('password')">Use a password</button>
       } @else {
         <button class="text" (click)="choose('code')">Sign in with an email code</button>
-        <button class="text" (click)="choose('reset')">Forgot password?</button>
       }
       <small>New player? Ask an administrator for your invitation.</small>
     }

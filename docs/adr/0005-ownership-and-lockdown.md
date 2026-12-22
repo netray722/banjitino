@@ -1,5 +1,7 @@
 # Separate sole ownership, emergency recovery and enrollment
 
+> Historical decision. See [ADR 0012](0012-verified-claims-and-roles.md) for the approved v2 changes.
+
 The owner must be able to recover access before any player has claimed a profile and when normal sign-in is unavailable. Keep an independent recovery credential alongside a single transferable Owner role. Reserve role definitions, grants, suspensions, ownership transfer, backup restoration, activity oversight and lockdown for the owner.
 
 ## Consequences

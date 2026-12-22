@@ -1,5 +1,7 @@
 # Keep small private profile photos in D1
 
+> Historical decision. See [ADR 0014](0014-catalog-avatars.md) for the approved v2 changes.
+
 The league chose to keep billing off. R2 would require separate activation, so store small JPEGs in a dedicated table in the league’s existing D1 database. Keep photo bytes out of routine league snapshots and authorize each direct read.
 
 ## Consequences
