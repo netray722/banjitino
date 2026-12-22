@@ -1,6 +1,6 @@
 # Pickup Five membership and privacy
 
-**Approved product specification · v2.0 · Implemented on the feature branch · Deployment pending**
+**Approved product specification · Membership v2 with unified Players and owner preview**
 
 This document describes the target behavior. The [current operating instructions](../README.md#pickup-five) describe the deployed app. See the [glossary](../GLOSSARY.md) for terminology and the [decision records](README.md#architecture-decision-records) for the reasons behind these rules.
 
@@ -47,7 +47,7 @@ Keep Cloudflare Pages and Workers Free. Use D1 for league data and avatar IDs. U
 
 - Support Google, verified email and password, and single-use email codes. Provide self-service password recovery. Link additional verified methods from the same account without creating a second player.
 - Keep registration invitation-only. Sign-in alone never grants membership. The owner uses a regular player account with a separate emergency recovery path.
-- Activate the effective role immediately, including Owner on ordinary account sign-in. Remove all mode switches. Keep authenticated emergency recovery at a separate unlisted route, off the sign-in screen. During lockdown allow ordinary owner sign-in as well as recovery.
+- Activate the effective role immediately, including Owner on ordinary account sign-in. Apply no manual role switches. The [read-only owner preview](pickup-five-experience.md#preview-as-player) leaves the session and grants unchanged. Keep authenticated emergency recovery at a separate unlisted route, off the sign-in screen. During lockdown allow ordinary owner sign-in as well as recovery.
 
 | Context        | Maximum session                                |
 | -------------- | ---------------------------------------------- |
@@ -69,7 +69,8 @@ Enforce access on the server before sending data, including initial loads, refre
 | Owner                        | All administrative powers, subject to independent correction review.                                                |
 
 - Follow the [visibility matrix](pickup-five-permissions.md#visibility). Exclude other players’ individual lines, events, drafts, absence calendars and performance data from player responses. Shared lineups can reveal participation in individual games.
-- No player leaderboards, MVP lists, percentiles, sortable performance comparisons or attendance rankings. Keep comparative rankings off by default for administrators. Return only the signed-in member’s qualifying [Chemistry and Rivals](pickup-five-experience.md#chemistry-and-rivals).
+- Allow the owner and users with `allStats` to browse and sort the full table of published player statistics. Require both `allStats` and `viewRankings` for delegated access to ranks, podiums, leaderboards, MVP scores, percentiles and awards. Keep rankings off by default for Admin. See [decision 0015](adr/0015-players-and-rankings.md).
+- Keep attendance rankings out of the shared roster. Return only the signed-in member’s qualifying [Chemistry and Rivals](pickup-five-experience.md#chemistry-and-rivals).
 - Balance teams on the server using existing league calculations. Return usable lineups without leaking private ratings, derived ability values or form data. Even a player’s own internal rating stays private by default.
 - Keep owner-only lockdown as an emergency override. Turning it off restores members-only access. Kiosks and non-owner sessions cannot access league data during lockdown.
 
@@ -83,7 +84,7 @@ Each member has one permanent role and at most one temporary override. An overri
 
 The [permission map](pickup-five-permissions.md) distinguishes shipped controls from approved defaults. Retire routine claim approval. Owner review of exceptions remains independent of role settings.
 
-Each action below is independently configurable by the owner. The owner has all capabilities. These defaults apply on sign-in.
+The owner has all capabilities and configures grants for other roles. Ranking access depends on access to everyone’s statistics. These defaults apply on sign-in.
 
 | Capability                         | Player | Admin |
 | ---------------------------------- | :----: | :---: |
@@ -94,6 +95,8 @@ Each action below is independently configurable by the owner. The owner has all 
 | View live court                    |  Yes   |  Yes  |
 | View shared results                |  Yes   |  Yes  |
 | View everyone’s statistics         |   No   |  Yes  |
+| View rankings and awards           |   No   |  No   |
+| Configure award minimums           |   No   |  No   |
 | View historical lineups            |  Yes   |  Yes  |
 | View individual attendance history |   No   |  Yes  |
 | View internal ability ratings      |   No   |  No   |
@@ -115,7 +118,7 @@ Each action below is independently configurable by the owner. The owner has all 
 
 ### Owner-only powers
 
-1. Define roles and their permissions.
+1. Define roles, preview Player access on the owner’s linked profile and set season MVP qualification thresholds.
 2. Assign, revoke and schedule privileges.
 3. Suspend and reinstate accounts, transfer ownership and resolve disputed claims.
 4. Restore backups and control lockdown.
@@ -125,13 +128,11 @@ These powers cannot be delegated by creating or renaming a role. A data export c
 
 ## Member experience
 
-| Role   | Navigation                                                                                                                        |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Player | Court · My Progress · History · Roster · Profile                                                                                  |
-| Admin  | Player navigation plus authorized player management, statistics and settings                                                      |
-| Owner  | Admin navigation plus account and invitation oversight, role management, activity log, backups, lockdown and league configuration |
+Use Court, Players and History as the main destinations. Show Settings only when the effective role permits a settings task. Keep the avatar menu available for account settings and a shortcut to My Progress. See [navigation and default views](pickup-five-experience.md#navigation).
 
-See [experience and acceptance criteria](pickup-five-experience.md). Show the tools allowed by the effective role. My Progress includes personal trends, recent games, personal bests and participation. Profile supports avatar selection, nickname, preferred positions, verified email and password changes. Registered name and jersey changes require approval. Players cannot directly change statistics, roles or ability ratings.
+Players brings together Roster, My Progress and authorized league analysis. My Progress opens the member’s own player profile. Account settings support avatar selection, nickname, preferred positions, verified email and password changes. Registered name and jersey changes require approval. The Player role cannot directly change statistics, roles or ability ratings.
+
+Under [Membership & reviews](pickup-five-experience.md#settings-and-membership), the owner and authorized invitation managers can see effective role names and temporary expiry alongside claim status. Only the owner can change assignments. Keep sign-in details private and limit email disclosure to authorized account tasks.
 
 ### Statistical corrections
 
@@ -149,7 +150,7 @@ Record the actor, action, time, affected record and relevant changes for private
 Preserve permanent IDs, seasons, nights, games, attendance, ratings, team balancing and historical statistics. Keep claimed accounts, ownership, permissions, overrides and suspensions intact. Preserve existing custom restrictions. Apply the new lineup default to the standard Player role. Verify the intended owner account is linked before relying on ordinary owner sign-in. Keep independent recovery available.
 
 1. Rehearse a repeatable migration. Automatically approve only valid, verified, undisputed first claims still pending. Grant Player once, log the result and leave reclaims, conflicts and uncertain eligibility for owner review.
-2. Preserve legacy partial statistics and missing values. Retain the distinction between unavailable recordings and zero production.
+2. Preserve source records, including legacy partial statistics and missing values. Apply [complete-game counting rules](adr/0016-complete-game-counts.md) when reading published statistics. Leave `viewRankings` off for existing delegated roles.
 3. Assign an avatar to accounts without one. Verify the replacement before removing legacy photos and references in a separately approved cleanup. Check that restoration cannot reintroduce deleted data.
 
 Use a dedicated implementation branch and local test data. Before production rollout, verify permission boundaries through direct API requests as well as the UI. Rehearse migration and backup restoration with active, archived, claimed and deleted profiles. Verify revoked or expired sessions, stale invitations and old backups cannot restore access.

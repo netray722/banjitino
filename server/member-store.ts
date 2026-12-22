@@ -121,9 +121,22 @@ export async function snapshot(c: Context, league: League) {
       const deleted = (
         await db.prepare('SELECT player FROM unclaimed_history').all<{ player: number }>()
       ).results;
+      const grants = owner ? settings!.assignments : can('invite') ? await assignments(c) : [];
       for (const p of league.players.filter((p) => !p.archived)) {
         const m = list.find((m) => m.player === p.id);
+        const assignment = grants.find((a) => a.player === p.id);
         members.push({
+          roleName: c.roles.find((r) => r.id === (assignment?.temporary ?? assignment?.role))?.name,
+          temporary: !!assignment?.temporary,
+          expires: assignment?.temporary
+            ? assignment.night
+              ? 'End of night'
+              : assignment.season
+                ? 'End of season'
+                : assignment.until_ms
+                  ? new Date(assignment.until_ms).toISOString()
+                  : undefined
+            : undefined,
           player: p.id,
           status: m?.status ?? (invites.some((i) => i.player === p.id) ? 'invited' : 'unclaimed'),
           email: owner ? m?.email : undefined,

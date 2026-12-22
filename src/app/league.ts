@@ -317,6 +317,7 @@ export function apply(
       return l;
     }
     case 'minimums':
+      if (a.mvpMinimums) l.mvpMinimums = a.mvpMinimums;
       l.minimums = a.minimums;
       return l;
     case 'backfill': {

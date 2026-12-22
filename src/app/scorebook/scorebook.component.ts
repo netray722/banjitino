@@ -16,7 +16,7 @@ import type { Game, Sheet, Play, Night, Key } from '../pickup.types';
 import { TeamTotal } from './team-total/team-total.component';
 import { RosterEditor } from './roster-editor/roster-editor.component';
 import { initialRoster, preview } from './roster';
-import { lineup, shooting, validateLine } from './box-score';
+import { lineup, shooting, validateLine, completeCounts } from './box-score';
 @Component({
   selector: 'app-scorebook',
   imports: [RosterEditor, TeamTotal],
@@ -117,15 +117,8 @@ export class Scorebook implements OnInit {
     }
     return errors;
   });
-  protected readonly tracked = computed(() => {
-    const lines = Object.values(this.result().lines);
-    return [
-      ...CORE,
-      ...KEYS.filter((k) => ['pf', 'oreb', 'dreb'].includes(k) && lines.some((l) => l[k] != null)),
-    ];
-  });
   private readonly missing = computed(() =>
-    Object.values(this.result().lines).some((line) => this.tracked().some((k) => line[k] == null)),
+    Object.values(this.result().lines).some((line) => CORE.some((k) => line[k] == null)),
   );
   protected readonly changed = signal(false);
   private readonly undoStack: Sheet[] = [];
@@ -384,9 +377,14 @@ export class Scorebook implements OnInit {
     if (!confirm('Confirm blanks for tracked counts are zero? Save a draft if any are unknown.'))
       return;
     const next = structuredClone(this.sheet());
-    const tracked = this.tracked();
-    for (const [id, line] of Object.entries(this.result().lines))
-      for (const k of tracked) if (line[k] == null && k !== 'pts') (next.totals[+id] ??= {})[k] = 0;
+    for (const [id, line] of Object.entries(this.result().lines)) {
+      const completed = { ...line };
+      completeCounts(completed);
+      for (const k of KEYS) {
+        if (line[k] == null && completed[k] != null && k !== 'pts')
+          (next.totals[+id] ??= {})[k] = completed[k];
+      }
+    }
     this.update(next);
   }
   protected flag(key: 'fullLog', value: boolean) {

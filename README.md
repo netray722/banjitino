@@ -36,11 +36,17 @@ Use Node 24.15 or newer in the 24.x line. Run `npm ci`, then `npm test` for Angu
 
 ### Running a league
 
-1. Open `/pickup-five/`. Sign in with your linked owner account. For initial setup or emergency recovery open `/pickup-five/#owner-recovery`. Verify the setup and turn off **Settings → Lockdown** for members-only access.
-2. Create a season under **Settings → Seasons & games** and open a night. Under **Settings → Players**, register guests and optionally check them in. Guests can play before claiming an account. **Lock to check-in** restricts that device to registration and attendance through the end of the night or 12 hours.
+1. Open `/pickup-five/`. Sign in with your linked owner account. For initial setup or emergency recovery open `/pickup-five/#owner-recovery`. Verify the setup and turn off **Settings → League preferences → Lockdown** for members-only access.
+2. Create a season under **Settings → Seasons & games** and open a night. Under **Players → Add / manage players**, register guests and optionally check them in. Guests can play before claiming an account. **Lock to check-in** restricts that device to registration and attendance through the end of the night or 12 hours.
 3. Under **Settings → Membership & reviews**, share a private 48-hour invitation link or QR code. Bind the invitation to a verified email where possible. Verified first claims open immediately. The owner reviews returning accounts. Members can sign in with verified email, password or Google and link methods under **Profile**.
 4. With ten players, review lineups under **Court**, start play and select a player to substitute. A winner is sufficient to finish a game. Record stats under **History**. Save unfinished work as a draft. Confirm missing tracked counts are zero before publishing a complete box score. Review any mismatch and correct the lines, adopt the recorded score or explicitly keep the official score. Resolve winner conflicts first. Unknown values stay out of averages.
-5. Players use **My Progress** to review personal results and request corrections. An independent reviewer approves or rejects the request with a reason. History shows both teams and highlights the member. Roster shares participation totals. My Progress includes private Chemistry, Rivals and nightly trends. Select a night for game detail.
+5. Players use **Players → My Progress** to review personal results and request corrections. An independent reviewer approves or rejects the request with a reason. History shows both teams and highlights the member. Roster shares participation totals. My Progress includes private Chemistry, Rivals and nightly trends. Select a night for game detail.
+
+### Statistics and preview
+
+Under **Players → Statistics**, the owner and members with All individual statistics can search and sort published results. Enable **View rankings and awards** alongside that permission to grant Leaderboards, MVP Race and Awards. Change qualification thresholds under **Settings → Awards & eligibility**. Complete games count blank fouls as zero. [Recording coverage](docs/pickup-five-experience.md#zeros-and-missing-statistics) explains gaps.
+
+Signed in as the linked owner, choose **Avatar → Preview as Player** to see your own record with the configured Player permissions. Exit preview or reload to return. Preview is read-only and respects lockdown. Keep using the kiosk for shared devices.
 
 ### Access and retention
 

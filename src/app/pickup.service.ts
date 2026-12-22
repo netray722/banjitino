@@ -3,7 +3,7 @@ import { Service, computed, signal, inject, DestroyRef } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, fromEvent, timer } from 'rxjs';
-import type { Game, League, Command, Snapshot, Score } from './pickup.types';
+import type { Game, League, BoardRow, Command, Snapshot, Score } from './pickup.types';
 import type { LoginOptions, LoginResult, PersonalGame } from './membership/membership.types';
 import { EMPTY } from './pickup.constants';
 import { board } from './leaders/standings';
@@ -42,6 +42,10 @@ export class Pickup {
   readonly night = computed(() => this.league().nights.find((n) => !n.closed));
   readonly directory = computed(() => new Map(this.league().players.map((p) => [p.id, p])));
   readonly tonight = computed(() => board(this.night() ? [this.night()!] : []));
+  readonly preview = signal(false);
+  readonly playersView = signal('');
+  readonly boardRows = signal<BoardRow[]>([]);
+  readonly rankings = computed(() => this.can('allStats') && this.can('viewRankings'));
   readonly reviewedGames = signal<PersonalGame[]>([]);
   readonly editing = signal(0);
   readonly focusPlayer = signal(0);
@@ -86,12 +90,33 @@ export class Pickup {
     const p = this.player(id);
     return (p?.archived ? 'Archived · ' : '#' + (p?.jersey ?? id) + ' ') + this.name(id);
   }
+  private get previewHeaders(): Record<string, string> {
+    return this.preview() ? { 'X-Pickup-Preview': 'player' } : {};
+  }
+  async togglePreview() {
+    if (this.busy()) return;
+    if (
+      !this.preview() &&
+      (!this.owner() || !this.subject() || !(await this.send({ type: 'previewPlayer' })))
+    )
+      return;
+    this.preview.update((v) => !v);
+    this.loading.set(true);
+    this.accept({ league: EMPTY, revision: -1, role: 'public' });
+    this.message.set('');
+    this.error.set('');
+    location.hash = 'court';
+    await this.refresh(true);
+  }
+  returnScroll = 0;
   async visit(id: number) {
-    if (!this.can('allStats')) return;
-    if (!(await this.send({ type: 'viewStats', id }))) return;
-    if (!this.can('allStats')) return;
+    this.returnScroll = window.scrollY;
+    if (this.can('allStats') && (id !== this.subject() || !this.can('ownStats'))) {
+      if (!(await this.send({ type: 'viewStats', id })) || !this.can('allStats')) return;
+    }
     this.focusPlayer.set(id);
-    location.hash = 'statistics';
+    if (!['players', 'statistics', 'progress', 'roster'].includes(this.page()))
+      location.hash = 'players';
     window.scrollTo(0, 0);
   }
   showNight(id: number) {
@@ -107,8 +132,10 @@ export class Pickup {
       s.role !== this.role() ||
       s.subject !== this.subject() ||
       s.permissionsKey !== this.state().permissionsKey ||
-      !s.access?.permissions.includes('allStats')
+      JSON.stringify(s.access) !== JSON.stringify(this.state().access)
     ) {
+      this.boardRows.set([]);
+      this.playersView.set('');
       this.focusPlayer.set(0);
       this.reviewedGames.set([]);
       this.screen.set(false);
@@ -124,6 +151,7 @@ export class Pickup {
     try {
       const reply = await firstValueFrom(
         this.http.get<Snapshot | null>(this.api, {
+          headers: this.previewHeaders,
           params: {
             permissions: s.permissionsKey ?? '',
             role: s.role,
@@ -159,16 +187,20 @@ export class Pickup {
   }
   async send(data: Command, msg = '', onKey?: (key: string) => void) {
     if (this.busy() || !this.online()) return false;
+    if (this.preview() && !['viewBoard', 'viewStats', 'viewGame'].includes(data.type)) {
+      this.error.set('Read-only Player preview. Exit preview to make changes.');
+      return false;
+    }
     this.busy.set(true);
     this.error.set('');
     this.message.set('');
     ++this.request;
     try {
       const reply = await firstValueFrom(
-        this.http.post<Snapshot & { key?: string; games?: PersonalGame[] }>(
+        this.http.post<Snapshot & { key?: string; games?: PersonalGame[]; rows?: BoardRow[] }>(
           this.api,
           { ...data, revision: this.state().revision },
-          { timeout: 20000 },
+          { headers: this.previewHeaders, timeout: 20000 },
         ),
       );
       if (reply.league) {
@@ -177,6 +209,7 @@ export class Pickup {
         if (key) onKey?.(key);
       } else {
         if (reply.key) onKey?.(reply.key);
+        if (reply.rows) this.boardRows.set(reply.rows);
         if (reply.games) this.reviewedGames.set(reply.games);
         if (
           this.role() !== reply.role ||
@@ -209,6 +242,7 @@ export class Pickup {
     return firstValueFrom(this.http.get<LoginOptions>(this.api, { params: { auth: '', invite } }));
   }
   async authenticate(data: Command) {
+    if (this.preview()) throw Error('Exit Player preview to sign in.');
     const result = await firstValueFrom(
       this.http.post<LoginResult>(this.api, data, { timeout: 20000 }),
     );
@@ -216,11 +250,13 @@ export class Pickup {
     return result;
   }
   async activity(before?: number) {
+    if (this.preview()) return [];
     return firstValueFrom(
       this.http.get<Activity[]>(this.api + '?activity&before=' + (before ?? '')),
     );
   }
   async backup() {
+    if (this.preview()) throw Error('Exit Player preview first.');
     return firstValueFrom(this.http.get<League>(this.api + '?backup'));
   }
 }

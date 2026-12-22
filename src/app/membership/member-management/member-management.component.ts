@@ -1,14 +1,48 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Pickup } from '../../pickup.service';
+import { PlayerFace } from '../../player-face/player-face.component';
 import { Reviews } from '../reviews/reviews.component';
 @Component({
   selector: 'app-member-management',
-  imports: [Reviews],
+  imports: [Reviews, PlayerFace],
   templateUrl: './member-management.component.html',
   styleUrl: './member-management.component.scss',
 })
 export class MemberManagement {
   protected readonly p = inject(Pickup);
+  protected readonly query = signal('');
+  protected readonly status = signal('');
+  protected readonly role = signal('');
+  protected readonly open = signal(0);
+  protected readonly roles = computed(
+    () => new Set(this.p.member()?.members.map((m) => m.roleName ?? 'Unassigned')),
+  );
+  protected readonly members = computed(() =>
+    (this.p.member()?.members ?? []).filter(
+      (m) =>
+        (!this.status() || m.status === this.status()) &&
+        (!this.role() || (m.roleName ?? 'Unassigned') === this.role()) &&
+        (this.p.label(m.player) + ' ' + this.p.player(m.player)?.name)
+          .toLowerCase()
+          .includes(this.query().toLowerCase().trim()),
+    ),
+  );
+  protected readonly assignable = computed(
+    () =>
+      this.p.settings()?.roles.filter((r) => !['owner', 'public', 'kiosk'].includes(r.id)) ?? [],
+  );
+  protected expiry(value: string) {
+    return value.includes('T') && value.endsWith('Z') ? new Date(value).toLocaleString() : value;
+  }
+  protected assign(id: number, role: string, duration: string) {
+    if (confirm('Change access for ' + this.p.label(id) + '?'))
+      void this.p.send({ type: 'assign', id, role, duration }, 'Assignment saved');
+  }
+  protected toggle(id: number) {
+    this.open.update((current) => (current === id ? 0 : id));
+    this.link.set('');
+    this.qr.set('');
+  }
   protected readonly link = signal('');
   protected readonly qr = signal('');
   protected readonly invited = signal(0);

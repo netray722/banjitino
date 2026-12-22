@@ -1,4 +1,4 @@
-import { DEFAULT_ROLES, KIOSK_ACTIONS } from '../src/app/organizer/access.constants';
+import { DEFAULT_ROLES, KIOSK_ACTIONS, PERMISSIONS } from '../src/app/organizer/access.constants';
 import type { AccessRole } from '../src/app/organizer/access.types';
 import type { Env } from './pickup-env.types';
 import type { Context, SessionRow } from './member.types';
@@ -35,8 +35,10 @@ export async function context(env: Env, db: D1Database, request: Request): Promi
     subject === 0 ? 'owner' : s.status === 'claimed' ? (override ? s.temporary : s.role) : null;
   const assigned = roles.find((r) => r.id === grant);
   for (const r of roles) {
+    if (r.id === 'owner') r.permissions = [...PERMISSIONS];
     r.permissions = r.permissions.filter((k) => String(k) !== 'approve');
   }
+  const preview = request.headers.get('X-Pickup-Preview') === 'player';
   const personal = DEFAULT_ROLES.find((r) => r.id === 'player')!.permissions;
   const playerOnly =
     assigned?.id === 'player' && assigned.permissions.every((p) => personal.includes(p));
@@ -55,6 +57,26 @@ export async function context(env: Env, db: D1Database, request: Request): Promi
     access.permissions = access.permissions.filter(
       (p) => KIOSK_ACTIONS.includes(p) && assigned!.permissions.includes(p),
     );
+  if (preview) {
+    requireRule(owner && subject > 0, 'Only a linked owner can preview Player.');
+    const player = roles.find((r) => r.id === 'player')!;
+    return {
+      db,
+      env,
+      request,
+      token,
+      now,
+      revision: s.revision,
+      lockdown: s.lockdown !== 0,
+      roles,
+      subject,
+      owner: false,
+      access: player,
+      assigned: player,
+      role: player.permissions.every((p) => personal.includes(p)) ? 'player' : 'admin',
+      can: (...keys) => keys.some((k) => player.permissions.includes(k)),
+    };
+  }
   return {
     db,
     env,

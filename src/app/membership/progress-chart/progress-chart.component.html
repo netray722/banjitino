@@ -17,11 +17,11 @@
     </div>
   </div>
   @if (night()) {
-    <button (click)="night.set(0)">← Back · {{ c.points[0]?.n?.date }}</button>
+    <button (click)="drill(0)">← Back · {{ c.points[0]?.n?.date }}</button>
   }
   <div class="row">
     <div>
-      <small>Average · {{ key() }}</small>
+      <small>Average · {{ key().toUpperCase() }}</small>
       <h2>{{ format(c.average.value) }}</h2>
     </div>
     <div>
@@ -31,93 +31,139 @@
     <small>{{ c.recorded }} of {{ c.played }} {{ night() ? 'games' : 'nights' }} recorded</small>
   </div>
   @if (c.points.length) {
-    <div class="scroll">
-      <div class="plot" [style.min-width.px]="82 * c.points.length">
-        <svg
-          [attr.viewBox]="'0 0 ' + 82 * c.points.length + ' 160'"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          @for (pt of c.points; track $index; let i = $index) {
-            @let prev = c.points[i - 1];
-            @if (pt.reference != null) {
-              <line
-                [attr.x1]="pt.x - 41"
-                [attr.x2]="pt.x + 41"
-                [attr.y1]="pt.reference"
-                [attr.y2]="pt.reference"
-                class="reference"
-              />
-            }
-            @if (pt.start) {
-              <line
-                [attr.x1]="pt.x - 40"
-                [attr.x2]="pt.x - 40"
-                y1="0"
-                y2="160"
-                stroke="currentColor"
-                stroke-dasharray="4 4"
-              />
-            }
-            @if (pt.y != null) {
-              @if (prev?.y != null) {
-                <line [attr.x1]="prev.x" [attr.y1]="prev.y" [attr.x2]="pt.x" [attr.y2]="pt.y" />
-              }
-              <line
-                class="point"
-                [attr.x1]="pt.x"
-                [attr.x2]="pt.x"
-                [attr.y1]="pt.y"
-                [attr.y2]="pt.y + 0.01"
-              />
-            }
-            @if (pt.trend != null && prev?.trend != null) {
-              <line
-                class="trend"
-                [attr.x1]="prev.x"
-                [attr.y1]="prev.trend"
-                [attr.x2]="pt.x"
-                [attr.y2]="pt.trend"
-              />
-            }
-          }
-        </svg>
-        @for (pt of c.points; track $index) {
-          <button
-            [attr.aria-disabled]="!!night() || !pt.games.length"
-            (click)="!night() && pt.games.length && night.set(pt.n.id)"
-            [title]="pt.n.date + ' · ' + pt.count + ' recorded'"
+    @if (current(); as point) {
+      <div class="readout" aria-live="polite">
+        <strong>{{ point.n.date }} {{ night() ? '· Game ' + point.label.slice(1) : '' }}</strong>
+        <b>{{ key().toUpperCase() }} {{ format(point.value) }}</b>
+        @if (point.mean != null) {
+          <span
+            >{{ night() ? 'Night average' : c.trendSize + '-night average' }}
+            {{ format(point.mean) }}</span
           >
-            <small>{{ pt.start ? pt.seasonName : ' ' }}</small><strong>{{
-              format(pt.value)
-            }}</strong
-            ><span>{{ pt.label }}</span
-            ><small>{{
-              pt.games.length === 0
-                ? 'No game'
-                : pt.count
-                  ? pt.count + '/' + pt.games.length + (pt.games.length === 1 ? ' game' : ' games')
-                  : pt.pending
-                    ? 'Pending'
-                    : 'No data'
-            }}</small>
-          </button>
+          @if (point.value != null) {
+            @let diff = point.value - point.mean;
+            <span
+              >Difference {{ diff > 0 ? '+' : ''
+              }}{{ key().endsWith('%') ? diff.toFixed(2) + ' pp' : format(diff) }}</span
+            >
+          }
         }
+        @if (point.seasonAverage != null) {
+          <span>Season average {{ format(point.seasonAverage) }}</span>
+        }
+        <small>{{ point.count }} of {{ point.games.length }} recorded</small>
+        @if (!night() && point.games.length) {
+          <button (click)="drill(point.n.id)">View games</button>
+        }
+      </div>
+    }
+    <div class="graph">
+      <div class="axis" aria-hidden="true">
+        @for (tick of c.ticks; track tick) {
+          <span [style.top.px]="44 + ((22 + $index * 29) * 150) / 160">{{ format(tick) }}</span>
+        }
+      </div>
+      <div class="scroll">
+        <div class="plot" [style.min-width.px]="82 * c.points.length">
+          <svg
+            [attr.viewBox]="'0 0 ' + 82 * c.points.length + ' 160'"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            @for (tick of c.ticks; track tick) {
+              <line
+                class="gridline"
+                x1="0"
+                x2="100%"
+                [attr.y1]="22 + $index * 29"
+                [attr.y2]="22 + $index * 29"
+              />
+            }
+            @for (pt of c.points; track $index; let i = $index) {
+              @let prev = c.points[i - 1];
+              @if (pt.reference != null) {
+                <line
+                  [attr.x1]="pt.x - 41"
+                  [attr.x2]="pt.x + 41"
+                  [attr.y1]="pt.reference"
+                  [attr.y2]="pt.reference"
+                  class="reference"
+                />
+              }
+              @if (pt.start) {
+                <line
+                  [attr.x1]="pt.x - 40"
+                  [attr.x2]="pt.x - 40"
+                  y1="0"
+                  y2="160"
+                  stroke="currentColor"
+                  stroke-dasharray="4 4"
+                />
+              }
+              @if (pt.y != null) {
+                @if (prev?.y != null) {
+                  <line [attr.x1]="prev.x" [attr.y1]="prev.y" [attr.x2]="pt.x" [attr.y2]="pt.y" />
+                }
+                <line
+                  class="point"
+                  [attr.x1]="pt.x"
+                  [attr.x2]="pt.x"
+                  [attr.y1]="pt.y"
+                  [attr.y2]="pt.y + 0.01"
+                />
+              }
+              @if (pt.trend != null && prev?.trend != null) {
+                <line
+                  class="trend"
+                  [attr.x1]="prev.x"
+                  [attr.y1]="prev.trend"
+                  [attr.x2]="pt.x"
+                  [attr.y2]="pt.trend"
+                />
+              }
+            }
+          </svg>
+          @for (pt of c.points; track $index) {
+            <button
+              [attr.aria-label]="pt.n.date + ' ' + pt.label + ' ' + key() + ' ' + format(pt.value)"
+              [attr.aria-pressed]="current() === pt"
+              (pointerenter)="inspected.set($index)"
+              (focus)="inspected.set($index)"
+              (click)="inspected.set($index)"
+            >
+              <small>{{ pt.start ? pt.seasonName : ' ' }}</small><span></span
+              ><span>{{ pt.label }}</span
+              ><small>{{
+                pt.games.length === 0
+                  ? 'No game'
+                  : pt.count
+                    ? pt.count +
+                      '/' +
+                      pt.games.length +
+                      (pt.games.length === 1 ? ' game' : ' games')
+                    : pt.pending
+                      ? 'Pending'
+                      : 'No data'
+              }}</small>
+            </button>
+          }
+        </div>
       </div>
     </div>
     <small
-      >● {{ key() }} · ┄ {{ night() ? 'Night average' : c.trendSize + '-night average' }}
+      >● {{ key().toUpperCase() }} · ┄
+      {{ night() ? 'Night average' : c.trendSize + '-night average' }}
       @if (season() === -1 && !night()) {
         · Blue = season average
       }
       · Gaps excluded
       @if (!night()) {
-        · Select a night for games
+        · Select a night, then View games
       }
     </small>
     @if (c.change != null) {
       <p>
-        {{ key() }} {{ c.change > 0 ? '+' : '' }}{{ c.change.toFixed(2)
+        {{ key().toUpperCase() }} {{ c.change > 0 ? '+' : '' }}{{ c.change.toFixed(2)
         }}{{ key().endsWith('%') ? ' pp' : '' }}
         {{
           season() === -1

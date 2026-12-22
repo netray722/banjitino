@@ -815,18 +815,16 @@ footer {
   }
 }
 
-.mast nav {
-  overflow-x: auto;
-  min-width: 0;
-  scrollbar-width: thin;
-}
+.brand,
 .mast nav button {
-  flex-shrink: 0;
-  min-width: 62px;
   white-space: nowrap;
 }
-@media (max-width: 760px) {
+@media (min-width: 851px) and (max-width: 960px) {
   .mast nav button {
-    white-space: normal;
+    font-size: 0.86rem;
+    gap: 5px;
+  }
+  .brand {
+    font-size: 24px;
   }
 }

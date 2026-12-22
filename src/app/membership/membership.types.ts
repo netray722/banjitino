@@ -8,6 +8,9 @@ export interface LeagueViewer {
   can: (...keys: Permission[]) => boolean;
 }
 export interface MemberSummary {
+  roleName?: string;
+  expires?: string;
+  temporary?: boolean;
   player: number;
   status: 'claimed' | 'pending' | 'suspended' | 'invited' | 'unclaimed';
   email?: string;

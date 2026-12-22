@@ -13,12 +13,29 @@ import type { Key } from '../../pickup.types';
 })
 export class MyProgress {
   protected readonly p = inject(Pickup);
+  readonly other = input(false);
   readonly history = input(false);
   protected readonly sides = SIDES;
   protected readonly keys = KEYS;
   protected readonly labels = LABELS;
   protected readonly display = display;
-  protected readonly games = computed(() => this.p.member()?.games ?? []);
+  protected readonly section = signal(this.p.section() ? 'Game Log' : 'Overview');
+  protected readonly games = computed(() =>
+    this.other() ? this.p.reviewedGames() : (this.p.member()?.games ?? []),
+  );
+  protected readonly shooting = computed(() => {
+    const shots = this.games().filter((g) => g.published && g.stats.fga && g.stats.fgm != null);
+    const attempts = shots.reduce((sum, g) => sum + g.stats.fga!, 0);
+    return attempts ? shots.reduce((sum, g) => sum + g.stats.fgm!, 0) / attempts : undefined;
+  });
+  protected readonly attendance = computed(() =>
+    this.other()
+      ? this.p
+          .league()
+          .nights.filter((n) => n.attendance.includes(this.p.focusPlayer()))
+          .map((n) => n.date)
+      : this.p.member()?.attendance,
+  );
   protected readonly mine = signal(false);
   protected readonly byGame = computed(() => new Map(this.games().map((g) => [g.id, g])));
   protected readonly lists = computed(() => [
@@ -77,7 +94,7 @@ export class MyProgress {
   });
   protected readonly wins = computed(() => this.games().filter((g) => g.won).length);
   protected readonly metrics = computed(() =>
-    (['pts', 'reb', 'ast'] as const).map((key) => {
+    (this.section() === 'Personal Bests' ? KEYS : (['pts', 'reb', 'ast'] as const)).map((key) => {
       const values = this.games()
         .map((g) => g.stats[key])
         .filter((v) => v != null);

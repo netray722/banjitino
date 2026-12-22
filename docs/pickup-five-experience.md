@@ -1,6 +1,105 @@
 # Pickup Five player experience
 
-Approved design for [membership v2](pickup-five-membership.md). Use these acceptance criteria for release verification.
+Approved design for [Pickup Five membership](pickup-five-membership.md). Use these criteria alongside the [permission map](pickup-five-permissions.md).
+
+## Navigation
+
+For signed-in members, use one navigation bar in the desktop header and a fixed bottom bar on mobile. Keep the Pickup Five wordmark on one line. Show only destinations the effective role can use. Keep theme and avatar controls reachable. The avatar menu opens account options and links to My Progress for a linked member with personal access. Keep the restricted kiosk and display screens separate.
+
+| Destination | What belongs here                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| Court       | Check-in, teams, queue, live games and scoring                                                  |
+| Players     | Registration, roster management, player profiles, statistics and rankings                       |
+| History     | Past nights, games, results and authorized box score work                                       |
+| Settings    | League configuration, membership, roles and system controls. Hide when no section is available. |
+
+Remove the separate header links for My Progress, Roster and Statistics. Keep links from tasks such as check-in to the appropriate player action. Avoid duplicating the management screen in Settings.
+
+Keep the orange accent, circular avatars and light and dark themes. Use condensed sports lettering for branding and major headings. Use legible text for names, controls and numeric data. Align columns, reduce empty panel space and use consistent tabs, badges and menus.
+
+**Acceptance check.** Try the full owner navigation at 375, 768, 862 and 1280 CSS pixels, including just above the current mobile breakpoint. Every destination, the active indicator, theme control and avatar must remain reachable without horizontal navigation scrolling, clipped labels or a wrapped logo. Check keyboard focus and both themes. A wide table or long chart can scroll within its own region.
+
+## Preview as Player
+
+A signed-in owner with a linked player chooses **Avatar → Preview as Player**. Show the owner's own games, progress and matchups under the league's configured Player role. Keep the banner **Viewing as Player · Read only** and **Exit preview** in view, even during lockdown. Let the owner browse, change filters and inspect charts. Disable actions that save changes. Exit or reload restores the regular session. The emergency recovery session has no linked player.
+
+**Acceptance check.** Open an owner session in two tabs. Preview in one. Verify the other remains an owner, the preview sees the configured Player navigation, and a direct preview write fails. During lockdown the preview sees the locked screen. Exit, confirm owner access and check the activity log. See [decision 0017](adr/0017-player-preview.md).
+
+## Players
+
+Offer My Progress, Roster, Statistics, Leaderboards, MVP Race and Awards in one place. Filter before rendering. A standard Player sees My Progress and Roster. Linked administrators keep My Progress with personal access. Use secondary tabs where they fit and a labeled view selector on narrow screens.
+
+| First visit this session                                    | Open        |
+| ----------------------------------------------------------- | ----------- |
+| Owner or a role with `allStats`                             | Statistics  |
+| Registration or attendance helper without league statistics | Roster      |
+| Standard Player                                             | My Progress |
+
+Remember the last permitted view during the session. Returning from a profile restores the originating view, period, search, filters, sort and scroll position. If access changes, discard restricted content and choose an available view. Clear remembered state on sign-out.
+
+### Roster and player profiles
+
+Display active players in a searchable grid with position filters. Aim for three or four cards per desktop row and two on phones where names and totals fit. Group avatar, jersey, name, “You” and preferred positions together. Align three labeled career totals below them. Use correct singulars and plurals, for example “1 night · 6 games · 1 season”. Show Add Player and management actions only when permitted.
+
+Opening a card, a statistics row or a leaderboard entry leads to the same player profile. My Progress opens that profile for the signed-in member. Keep identity and participation visible above the available sections.
+
+| Viewer                                  | What the profile shows                                                                                                                 |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Teammate with standard Player access    | Identity and permitted participation totals only                                                                                       |
+| Self with personal access               | Overview, Progress, Game Log, Personal Bests, private Chemistry and Rivals, and permitted correction and profile actions               |
+| Owner or another viewer with `allStats` | Overview, Progress, Game Log and Personal Bests. Check management actions separately. Never show another player’s Chemistry or Rivals. |
+
+Use the Overview for per-game highlights, shooting, participation and a trend preview. Keep administrative actions in a separate menu. Keep account credentials and sign-in settings out of other players’ profiles.
+
+### Statistics and rankings
+
+Open Statistics on the current season’s **Per Game** table. Put summary highlights above the table. Offer Night, Season including past seasons, and Career. Switch among Per Game, Totals, Advanced and Coverage. Keep the player column and headers visible while scrolling. Support player search and keyboard sorting. Show the active sort direction. Open the selected profile without losing table position.
+
+Include every player who appeared in the selected period, including guests and players later archived. Retain participation when a game has no recorded statistics. Distinguish an empty period from a search with no matches. Keep a player with zero production visible.
+
+Sorting is available with `allStats`. Apply the [ranking permission](pickup-five-permissions.md#players-access-checks) to every ranked view and any highlights naming leaders. A sorted table alone shows no rank numbers.
+
+| View         | Content                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leaderboards | Show the top three places with avatars, then compact ranked rows. Include points, three-pointers made, FG%, 3P%, FT%, rebounds, assists, steals, blocks, win percentage, EFF and plus/minus. |
+| MVP Race     | Show seasonal standings, qualification progress and a score breakdown.                                                                                                                       |
+| Awards       | Select a night or season. Show category winners, including ties, and applicable qualification minimums.                                                                                      |
+
+Show the metric, unit, period and applicable game or shooting-attempt minimum. Give equal results the same rank and include tied winners. Never pad an empty podium. Show when nobody qualifies.
+
+### MVP Race
+
+Keep the [existing season scoring calculation](../src/app/leaders/standings.ts). The owner can change the following qualification thresholds under Settings → Awards & eligibility. Keep them independent of nightly and seasonal category award minimums.
+
+| Requirement                                         | Default |
+| --------------------------------------------------- | ------: |
+| Complete published games                            |       5 |
+| Attendance across closed season nights              |     30% |
+| Complete published games as a share of games played |     60% |
+
+Require all three. Rank qualifiers first. Show provisional players separately with a score, no rank and an explanation of each unmet requirement. If nobody qualifies, show provisional progress without declaring a winner. Exact ties share a place, for example 1, 1, 3.
+
+Explain the score using the existing percentile weights of 40% production, 25% adjusted wins, 15% effective shooting, 10% plus/minus and 10% participation. Keep the existing handling of missing categories. These scores are separate from internal ability ratings.
+
+**Acceptance check.** With default thresholds, a player with three complete games in five appearances and 50% attendance sees “3 of 5 complete games · Needs 2 more to qualify”. At five complete games in eight appearances and 50% attendance, they qualify. At five in nine they fall below 60% coverage.
+
+## Settings and membership
+
+Use a grouped sidebar on desktop and a drill-down menu with a clear return action on mobile. Hide unavailable items and empty groups.
+
+| Group  | Destinations                                              |
+| ------ | --------------------------------------------------------- |
+| League | League preferences, Seasons & games, Awards & eligibility |
+| Access | Membership & reviews, Roles & permissions                 |
+| System | Backup & export, Activity log                             |
+
+In Membership & reviews, keep review queues available to their authorized reviewers. For the owner and invitation managers, show a searchable member table with avatar, jersey, name, effective role, claim or invitation status and permitted actions. Offer role and status filters. Keep names and actions readable on narrow screens.
+
+- Show Unassigned for a player without a role. Label an outstanding invitation as Invited while the roster record remains unclaimed. Distinguish pending, claimed and suspended accounts.
+- Show the temporary role and expiry while an override applies. Restore the permanent role when it ends. Let only the owner change assignments directly from the row. Keep role definitions, permission editing and ownership controls in Roles & permissions.
+- Open the email field and private invitation options only after choosing Invite or Replace invitation. Explain optional email binding, single use, 48-hour expiry and link replacement there. Preserve QR, copy, hide and revoke actions and the [reclaim rules](pickup-five-membership.md#membership-and-registration).
+
+**Acceptance check.** Find a player by name, filter by role, open a single invitation and return to the same results. Verify an invitation manager can see role names without changing them. A reviewer without invitation access sees only the reviews they can handle.
 
 ## Sign-in and Profile
 
@@ -13,7 +112,7 @@ Approved design for [membership v2](pickup-five-membership.md). Use these accept
 
 Offer All games and My games. Show date, final score and expandable named teams with avatars even to members who sat out. Mark the member with “You” and a personal W/L badge only when they played. Show only their own published line and a link to their details. Check that a nonparticipant receives no individual lines.
 
-Roster cards show avatar, display name, jersey, preferred positions, nights attended, games and seasons played. Label the time range for each total. No individual matchup lookup, participation rankings or detailed absence calendars. Apply the [visibility matrix](pickup-five-permissions.md#visibility) on the server.
+Keep the [shared roster](#roster-and-player-profiles) free of individual matchup lookup, participation rankings and detailed absence calendars. Apply the [visibility matrix](pickup-five-permissions.md#visibility) on the server.
 
 ## My Progress
 
@@ -25,7 +124,11 @@ Use the same chart in My Progress and authorized individual player views. Defaul
 | Career | Nightly per-game average across seasons | Rolling mean of five recorded nights  |
 | Night  | One game in play order                  | Nightly average                       |
 
-Group by stable season and night IDs. Show dates and game counts on tap, focus or hover. Display oldest first, distinguish points from the trend line and provide readable values without relying on color. Separate seasons visually in Career, support horizontal scrolling and show each season’s average. Selecting a night opens its games.
+Group by stable season and night IDs. Display oldest first. Use a numbered, automatically scaled Y-axis with units and readable tick labels. Include negative values for metrics such as plus/minus. Keep the axis readable when the timeline scrolls. Distinguish actual values, averages and trends by labels and line style. Remove detached numbers above the plot. Separate seasons visually in Career and show each season’s average.
+
+On hover, keyboard focus or tap, show a tooltip with the date, game or night, coverage, exact values for all visible lines at that point and the difference from the reference when available. Give keyboard and touch users a separate way to open the selected night’s games so inspecting a value keeps the chart visible.
+
+**Acceptance check.** For scores of 4, 4, 2, 7, 8 and 0 on December 19, inspecting Game 5 shows 8 PTS, night average 4.17 and difference +3.83. Game 6 sits at zero. Verify the same values by mouse, touch and keyboard on both the personal and authorized profile.
 
 **EFF per game** = PTS + REB + AST + STL + BLK − (FGA − FGM) − (FTA − FTM) − TOV. Require every input. Keep EFF separate from internal ability ratings and existing weighted calculations.
 
@@ -51,9 +154,31 @@ Break ties by more games. Filter before returning at most three entries per list
 
 ## Scorebook and publication
 
-1. Keep drafts and save progress. Remove Publish partial for new games. A game can end with a result and no statistics. For tracked counts initialize blanks to zero and confirm completeness before publication. Leave untracked optional fields unavailable. Show PF 0 for confirmed no fouls, PF — when untracked, 0% for zero makes on positive attempts and — for zero attempts or unavailable plus/minus.
+1. Keep drafts and save progress. Remove Publish partial for new games. A game can end with a result and no statistics. Confirm the counting statistics and [zero rules](#zeros-and-missing-statistics) before publishing a complete box score.
 2. Check shooting, rebound and scoring arithmetic. Flag impossible entries at the field. Show each team’s recorded points, final score and difference. Keep Publish available to start review.
 3. If totals differ, offer review and edit, use the recorded score as final, or retain the official final and explicitly acknowledge the difference. Resolve a conflicting winner explicitly before completing publication. Never distribute missing points automatically. Log the choice and preserve the discrepancy for authorized review.
 4. Publish complete statistics once resolved. Retain old partial records exactly, including unknown fields. Include their known values in applicable metrics. Apply [independent correction review](pickup-five-membership.md#statistical-corrections) to later changes and refresh derived views.
 
 **Acceptance example.** For recorded 19–17 and official 21–17, identify White as two points short. Test each review path. Keeping 21–17 retains the entered player lines. Test a reversed winner separately.
+
+## Zeros and missing statistics
+
+Apply one interpretation to game logs, team totals, per-game averages, advanced statistics, profiles, charts, leaderboards and awards. Use the publication state of the box score. A game ending with a final score alone does not imply a complete recording. Preserve original data, including historical blanks. See [decision 0016](adr/0016-complete-game-counts.md).
+
+| Published data                                | Display and calculation                                                                                                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Complete game, blank counting statistic       | Count as 0, including PF in historical complete games. Preserve every explicit value. Apply rebound arithmetic first.                     |
+| REB 2, DREB 2, blank OREB                     | Show OREB 0.                                                                                                                              |
+| REB 5, DREB 3, blank OREB                     | Show OREB 2. Apply the same subtraction when DREB is missing.                                                                             |
+| Both splits recorded                          | Use their sum for REB. Flag conflicting totals during review.                                                                             |
+| REB 5, both splits missing                    | Keep REB 5. Both splits are unavailable. Never invent a distribution or show a negative inferred count.                                   |
+| REB 0, both splits missing in a complete game | Show OREB 0 and DREB 0.                                                                                                                   |
+| Zero makes from five attempts                 | Show 0%.                                                                                                                                  |
+| Zero attempts or unavailable rate inputs      | Show —. Compute aggregate percentages from total eligible makes and attempts.                                                             |
+| Insufficient information for plus/minus       | Show —. A known even margin is 0.                                                                                                         |
+| Legacy partial game                           | Include each known value, including explicit zeros. Exclude unknown values from that metric’s denominator.                                |
+| No published statistics                       | Show “No stats recorded” or “Pending” for an unpublished draft. Count participation and known results. Leave a gap in performance charts. |
+
+Remove the `* Partial` label and asterisk suffixes. Show coverage separately in plain language at the relevant level, for example “4 of 5 players recorded” for a team total or “3 of 5 games recorded” for an average. Make coverage available without hovering. Use a dash only for genuinely unavailable values.
+
+**Acceptance check.** A complete game with blank PF, a partial game with missing PF and a complete game with 2 PF produce 2 total fouls, 1.00 per recorded game and coverage of 2 out of 3. Verify that opening these views leaves the original records unchanged.

@@ -25,6 +25,8 @@ export async function leagueAction(t: Transaction, data: Command) {
     t.statements.push(...change.statements);
     return change.summary;
   }
+  if (data.type === 'minimums' && data['mvpMinimums'] !== undefined)
+    requireRule(owner, 'Only the owner can change MVP eligibility.');
   if (data.type === 'restore' || data.type === 'purgeHistory')
     requireRule(owner, 'Owner access required.');
   const target = league.players.find(

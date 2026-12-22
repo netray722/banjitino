@@ -3,86 +3,169 @@
   @if (p.can('invite')) {
     <section class="panel stack">
       <h2>Membership</h2>
-      <p>
-        Send each invitation privately. A new link replaces the previous one and expires after 48
-        hours. Restrict it to an email to prevent someone else from claiming a forwarded link.
-      </p>
-      @for (m of p.member()?.members; track m.player) {
-        <article>
-          <div class="row">
-            <strong
-              >{{ p.label(m.player) }}
-              @if (p.player(m.player)?.nickname) {
-                · {{ p.player(m.player)?.name }}
-              }</strong
-            ><small>{{ m.status }}</small>
-          </div>
-          @if (m.reclaim && !p.owner() && m.status !== 'claimed' && m.status !== 'suspended') {
-            <p>The owner handles returning accounts.</p>
-          } @else {
-            @if (m.email) {
-              <p>Confirm the player’s identity before approving {{ m.email }}.</p>
-            }
-            <div class="actions">
-              @if (p.can('invite') && (m.status === 'unclaimed' || m.status === 'invited')) {
-                <form
-                  class="actions"
-                  (submit)="$event.preventDefault(); act('invite', m.player, address.value)"
-                >
-                  <label
-                    >Verified email (optional)<input
-                      #address
-                      type="email"
-                      autocomplete="off"
-                      maxlength="254"
-                      placeholder="Leave blank for any verified address" /></label
-                  ><button class="primary" type="submit">
-                    {{ m.status === 'invited' ? 'Replace invitation' : 'Invite' }}
-                  </button>
-                </form>
-                @if (m.status === 'invited') {
-                  <button (click)="act('cancelInvite', m.player)">Revoke invitation</button>
-                }
-              }
-              @if (p.owner() && m.status === 'pending') {
-                <button class="primary" (click)="act('approve', m.player)">Approve claim</button>
-                <button (click)="act('reject', m.player)">Reject</button>
-              }
-              @if (p.owner() && m.player !== p.subject()) {
-                @if (m.status === 'claimed') {
-                  <button (click)="act('suspend', m.player)">Suspend</button>
-                }
-                @if (m.status === 'suspended') {
-                  <button (click)="act('reinstate', m.player)">Reinstate</button>
-                }
-              }
-            </div>
-            @if (m.status === 'invited' && invited() === m.player && link()) {
-              <div class="stack">
-                @if (qr()) {
-                  <img [src]="qr()" alt="Scan to claim this profile" />
-                }
-                <input
-                  aria-label="Private invitation"
-                  readonly
-                  [value]="link()"
-                  (focus)="$any($event.target).select()"
-                />
-                <div class="actions">
-                  <button (click)="copy()">
-                    {{ copied() ? 'Copied' : 'Copy invitation' }}</button><button
-                    (click)="link.set(''); qr.set('')"
-                  >
-                    Hide
-                  </button>
-                </div>
-              </div>
-            }
+      <div class="filters">
+        <input
+          type="search"
+          placeholder="Search name or jersey"
+          aria-label="Search members"
+          (input)="query.set($any($event.target).value)"
+        />
+        <select aria-label="Filter by role" (change)="role.set($any($event.target).value)">
+          <option value="">All roles</option>
+          @for (r of roles(); track r) {
+            <option>{{ r }}</option>
           }
-        </article>
-      } @empty {
-        <p>Register a player first.</p>
-      }
+        </select>
+        <select aria-label="Filter by status" (change)="status.set($any($event.target).value)">
+          <option value="">All statuses</option>
+          @for (v of ['claimed', 'unclaimed', 'invited', 'pending', 'suspended']; track v) {
+            <option [value]="v">{{ v }}</option>
+          }
+        </select>
+      </div>
+      <div class="members" role="table" aria-label="League membership">
+        <div class="member headings" role="row">
+          @for (h of ['Player', 'Role', 'Status', 'Actions']; track h) {
+            <small role="columnheader">{{ h }}</small>
+          }
+        </div>
+        @for (m of members(); track m.player) {
+          <article role="rowgroup">
+            <div class="member" role="row">
+              <strong role="cell"
+                ><pf-face [id]="m.player" [avatar]="p.player(m.player)?.avatar" /><span
+                  >{{ p.label(m.player) }}
+                  @if (p.player(m.player)?.nickname) {
+                    <small>{{ p.player(m.player)?.name }}</small>
+                  }
+                </span></strong
+              >
+              <span role="cell"
+                >{{ m.roleName ?? 'Unassigned' }}
+                @if (m.temporary) {
+                  <small>Temporary · {{ expiry(m.expires ?? '') }}</small>
+                }
+              </span>
+              <span role="cell"
+                ><small class="state" [class.claimed]="m.status === 'claimed'">{{
+                  m.status
+                }}</small></span
+              >
+              <div role="cell">
+                @if (
+                  m.reclaim && !p.owner() && m.status !== 'claimed' && m.status !== 'suspended'
+                ) {
+                  <small>The owner handles returning accounts.</small>
+                } @else if (m.status !== 'claimed' || (p.owner() && m.player !== p.subject())) {
+                  <button [attr.aria-expanded]="open() === m.player" (click)="toggle(m.player)">
+                    {{
+                      open() === m.player ? 'Close' : m.status === 'unclaimed' ? 'Invite' : 'Manage'
+                    }}
+                  </button>
+                }
+              </div>
+            </div>
+            @if (open() === m.player) {
+              <fieldset [disabled]="p.preview()">
+                @if (p.owner() && m.status === 'claimed' && m.player !== p.subject()) {
+                  <div class="actions">
+                    <label
+                      >Role<select #choice>
+                        @for (r of assignable(); track r.id) {
+                          <option [value]="r.id" [selected]="r.name === m.roleName">
+                            {{ r.name }}
+                          </option>
+                        }
+                      </select></label
+                    >
+                    <label
+                      >Duration<select #duration>
+                        <option value="permanent">Permanent</option>
+                        <option value="tonight">Tonight</option>
+                        <option value="day">24 hours</option>
+                        <option value="season">End of season</option>
+                        @if (m.temporary) {
+                          <option value="cancel">End temporary access</option>
+                        }
+                      </select></label
+                    >
+                    <button (click)="assign(m.player, choice.value, duration.value)">
+                      Apply role
+                    </button>
+                  </div>
+                }
+
+                @if (m.email) {
+                  <p>Confirm the player’s identity before approving {{ m.email }}.</p>
+                }
+                <div class="actions">
+                  @if (p.can('invite') && (m.status === 'unclaimed' || m.status === 'invited')) {
+                    <p>
+                      Share this single-use invitation privately. It expires in 48 hours and
+                      replaces any previous link. Add a verified email to restrict who can claim it.
+                    </p>
+                    <form
+                      class="actions"
+                      (submit)="$event.preventDefault(); act('invite', m.player, address.value)"
+                    >
+                      <label
+                        >Verified email (optional)<input
+                          #address
+                          type="email"
+                          autocomplete="off"
+                          maxlength="254"
+                          placeholder="Email address" /></label
+                      ><button class="primary" type="submit">
+                        {{ m.status === 'invited' ? 'Replace invitation' : 'Invite' }}
+                      </button>
+                    </form>
+                    @if (m.status === 'invited') {
+                      <button (click)="act('cancelInvite', m.player)">Revoke invitation</button>
+                    }
+                  }
+                  @if (p.owner() && m.status === 'pending') {
+                    <button class="primary" (click)="act('approve', m.player)">
+                      Approve claim
+                    </button>
+                    <button (click)="act('reject', m.player)">Reject</button>
+                  }
+                  @if (p.owner() && m.player !== p.subject()) {
+                    @if (m.status === 'claimed') {
+                      <button (click)="act('suspend', m.player)">Suspend</button>
+                    }
+                    @if (m.status === 'suspended') {
+                      <button (click)="act('reinstate', m.player)">Reinstate</button>
+                    }
+                  }
+                </div>
+                @if (m.status === 'invited' && invited() === m.player && link()) {
+                  <div class="stack">
+                    @if (qr()) {
+                      <img [src]="qr()" alt="Scan to claim this profile" />
+                    }
+                    <input
+                      aria-label="Private invitation"
+                      readonly
+                      [value]="link()"
+                      (focus)="$any($event.target).select()"
+                    />
+                    <div class="actions">
+                      <button (click)="copy()">
+                        {{ copied() ? 'Copied' : 'Copy invitation' }}</button><button
+                        (click)="link.set(''); qr.set('')"
+                      >
+                        Hide
+                      </button>
+                    </div>
+                  </div>
+                }
+              </fieldset>
+            }
+          </article>
+        } @empty {
+          <p>No matching members.</p>
+        }
+      </div>
     </section>
   }
 </div>

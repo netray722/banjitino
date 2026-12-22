@@ -118,7 +118,7 @@ export function describeChange(league: League, a: Command) {
     case 'restore':
       return 'Restored basketball backup';
     case 'minimums':
-      return 'Changed award minimums ' + JSON.stringify(league.minimums);
+      return 'Changed award minimums ' + JSON.stringify([league.minimums, league.mvpMinimums]);
     case 'undo':
       return 'Undid result on ' + night?.name;
     case 'closeNight':

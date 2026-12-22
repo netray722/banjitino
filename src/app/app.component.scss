@@ -20,3 +20,45 @@ footer a {
     padding-top: 14px;
   }
 }
+.preview {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 700;
+  padding: 6px;
+  font-size: 0.86rem;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+#accountMenu {
+  position: fixed;
+  inset: 74px max(4vw, calc(50vw - 580px)) auto auto;
+  margin: 0;
+  padding: 6px;
+  background: var(--panel);
+  color: var(--fg);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 42px #0004;
+  min-width: 190px;
+}
+#accountMenu button {
+  display: block;
+  text-align: left;
+  padding: 12px;
+  width: 100%;
+  border-radius: 9px;
+}
+#accountMenu button:hover {
+  background: var(--hover);
+}

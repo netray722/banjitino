@@ -145,7 +145,8 @@ describe('History', () => {
     const footers = () => Array.from(el.querySelectorAll('tfoot'));
     expect(footers()).toHaveLength(2);
     expect(footers()[0].querySelector('td')?.textContent.trim()).toBe('14');
-    expect(footers()[0].textContent).toContain('1*');
+    expect(footers()[0].textContent).not.toContain('*');
+    expect(footers()[0].textContent).toContain('1 of 2 players recorded');
     expect(footers()[0].textContent).toContain('50.0%');
     expect(footers()[0].textContent).toContain('+5');
     expect(footers()[1].textContent).toContain('-5');

@@ -166,7 +166,13 @@ export type TrashItem =
   | { kind: 'season'; season: Season; nights: Night[] }
   | { kind: 'night'; night: Night }
   | { kind: 'game'; game: Game; parent: number; index: number };
+export interface MvpMinimums {
+  games: number;
+  attendance: number;
+  coverage: number;
+}
 export interface League {
+  mvpMinimums?: MvpMinimums;
   trash?: TrashItem[];
   players: Player[];
   seasons: Season[];
@@ -201,6 +207,7 @@ export interface Appearance {
   margin?: number;
 }
 export interface BoardRow {
+  defenseGames?: number;
   id: number;
   gp: number;
   wins: number;

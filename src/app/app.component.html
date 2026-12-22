@@ -6,8 +6,18 @@
   [class.still]="device.still()"
   [class.tv]="!p.locked() && p.screen()"
 >
+  @if (p.preview()) {
+    <div class="preview" role="status">
+      Viewing as Player · Read only
+      <button class="btn" [disabled]="p.busy()" (click)="p.togglePreview()">Exit preview</button>
+    </div>
+  }
   @if (p.locked()) {
-    <app-owner-login />
+    @if (p.preview()) {
+      <fieldset disabled><app-owner-login /></fieldset>
+    } @else {
+      <app-owner-login />
+    }
   } @else {
     <header class="mast">
       <div class="wrap row">
@@ -27,12 +37,10 @@
           <nav aria-label="Primary">
             @for (t of nav(); track t) {
               <button
-                [attr.aria-current]="
-                  view() === (t === 'My Progress' ? 'progress' : t.toLowerCase()) ? 'page' : null
-                "
+                [attr.aria-current]="view() === t.toLowerCase() ? 'page' : null"
                 (click)="navigate(t)"
               >
-                <pf-icon [name]="icons[t] || t" />{{ t }}
+                <pf-icon [name]="t" />{{ t }}
               </button>
             }
           </nav>
@@ -44,15 +52,25 @@
             >
               <pf-icon [name]="device.light() ? 'moon' : 'sun'" />
             </button>
-            @if (me(); as v) {
-              <button class="account" aria-label="My profile" (click)="navigate('Profile')">
+            <button class="account" aria-label="Account menu" popovertarget="accountMenu">
+              @if (me(); as v) {
                 <pf-face [id]="v.id" [avatar]="v.avatar" />
-              </button>
-            } @else {
-              <button class="icon" aria-label="My profile" (click)="navigate('Profile')">
+              } @else {
                 <pf-icon name="Players" />
+              }
+            </button>
+            <div id="accountMenu" popover="auto" #menu (click)="menu.hidePopover()">
+              @if (p.subject() && p.can('ownStats')) {
+                <button (click)="navigate('My Progress')">My Progress</button>
+              }
+              <button (click)="navigate('Profile')">My profile</button>
+              @if (p.owner() && p.subject()) {
+                <button [disabled]="p.busy()" (click)="p.togglePreview()">Preview as Player</button>
+              }
+              <button [disabled]="p.preview()" (click)="p.send({ type: 'logout' })">
+                Sign out
               </button>
-            }
+            </div>
           </div>
         }
       </div>
@@ -86,62 +104,19 @@
         }
       } @else {
         @switch (view()) {
-          @case ('roster') {
-            <div class="stack">
-              <h1>Roster</h1>
-              <small>Career participation</small>
-              @for (person of p.activePlayers(); track person.id) {
-                @let d = p.member()?.directory?.[person.id];
-                <article class="panel row">
-                  <pf-face [id]="person.id" [avatar]="person.avatar" />
-                  <div>
-                    <strong>{{ p.label(person.id) }}</strong>
-                    {{ person.id === p.subject() ? ' · You' : '' }}
-                    <p>{{ person.positions.join(' · ') }}</p>
-                  </div>
-                  @if (p.member()?.directory) {
-                    <small
-                      >{{ d?.nights ?? 0 }} nights · {{ d?.games ?? 0 }} games ·
-                      {{ d?.seasons ?? 0 }} seasons</small
-                    >
-                  }
-                </article>
-              }
-            </div>
-          }
           @case ('history') {
             @if (p.admin() && p.can('lineups')) {
-              <app-history />
+              @defer (on immediate) {
+                <app-history />
+              } @placeholder {
+                <p>Loading history…</p>
+              }
             } @else {
               <app-my-progress [history]="true" />
             }
           }
           @case ('players') {
-            @if (
-              p.can('profile', 'register', 'checkIn', 'checkout', 'restorePlayer', 'deletePlayer')
-            ) {
-              <div class="stack">
-                <div class="row">
-                  <h1>Players</h1>
-                  @if (p.can('invite')) {
-                    <a href="#settings/membership" class="btn">Membership & reviews</a>
-                  }
-                </div>
-                <app-check-in [management]="true" />
-              </div>
-            } @else {
-              <app-players />
-            }
-          }
-          @case ('statistics') {
-            @if (p.can('allStats')) {
-              <app-players />
-            } @else {
-              <app-history />
-            }
-          }
-          @case ('progress') {
-            <app-my-progress />
+            <app-players />
           }
           @case ('profile') {
             <app-member-profile />

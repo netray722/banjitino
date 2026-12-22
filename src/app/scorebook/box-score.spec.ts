@@ -78,3 +78,19 @@ it('derives final score from a full log and blocks a conflicting winner', () => 
   expect(g.score).toEqual([3, 0]);
   expect(() => publish({ ...game, winner: 1 }, sheet, false)).toThrow();
 });
+it('normalizes only complete games and preserves uncertain splits and original totals', () => {
+  const sheet = {
+    ...BLANK,
+    complete: true,
+    totals: { 1: { reb: 2, dreb: 2 }, 2: { reb: 5, dreb: 3 }, 3: { reb: 5 }, 4: { pf: 2 } },
+  };
+  const original = structuredClone(sheet);
+  const { lines } = box(game, sheet, true);
+  expect(lines[1]).toMatchObject({ oreb: 0, pf: 0 });
+  expect(lines[2].oreb).toBe(2);
+  expect(lines[3].oreb).toBeUndefined();
+  expect(lines[3].dreb).toBeUndefined();
+  expect(lines[4]).toMatchObject({ pf: 2, reb: 0, oreb: 0, dreb: 0 });
+  expect(sheet).toEqual(original);
+  expect(box(game, { ...sheet, complete: false }, true).lines[1].pf).toBeUndefined();
+});

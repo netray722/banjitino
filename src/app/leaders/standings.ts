@@ -1,4 +1,4 @@
-import { KEYS, WEIGHTS } from '../pickup.constants';
+import { KEYS, WEIGHTS, MVP_MINIMUMS } from '../pickup.constants';
 import type { Appearance, BoardRow, League, Line, Night, Rating, Side } from '../pickup.types';
 import { box } from '../scorebook/box-score';
 
@@ -31,7 +31,7 @@ export function appearances(nights: Night[]) {
             game: g.id,
             side: index as Side,
             won: index === g.winner,
-            stats: lines[id],
+            stats: g.published ? lines[id] : {},
             complete: !!g.published?.complete,
             teammates: team.filter((p) => p !== id),
             rivals: all[1 - index],
@@ -52,7 +52,12 @@ export function percentile(n: number | null, values: (number | null)[]) {
     (valid.includes(n) ? valid.length - 1 : valid.length)
   );
 }
-function summarize(id: number, games: Appearance[], attendance: number): BoardRow {
+function summarize(
+  id: number,
+  games: Appearance[],
+  attendance: number,
+  limits: typeof MVP_MINIMUMS,
+): BoardRow {
   const totals: Line = {},
     averages: Line = {},
     coverage: Line = {};
@@ -117,6 +122,12 @@ function summarize(id: number, games: Appearance[], attendance: number): BoardRo
     ),
     DD: doubles.filter((n) => n >= 2).length,
     TD: doubles.filter((n) => n >= 3).length,
+    'EFF games': data.filter((l) =>
+      [l.pts, l.reb, l.ast, l.stl, l.blk, l.tov, l.fga, l.fgm, l.fta, l.ftm].every(
+        (n) => n != null,
+      ),
+    ).length,
+    'FT attempts': data.reduce((n, l) => n + (l.ftm == null ? 0 : (l.fta ?? 0)), 0),
     'FG attempts': data.reduce((n, l) => n + (l.fgm == null ? 0 : (l.fga ?? 0)), 0),
     '3P attempts': data.reduce((n, l) => n + (l.tpm == null ? 0 : (l.tpa ?? 0)), 0),
   };
@@ -138,7 +149,10 @@ function summarize(id: number, games: Appearance[], attendance: number): BoardRo
       averages.pm ?? null,
       0,
     ],
-    eligible: complete.length >= 5 && attendance >= 0.3 && complete.length >= games.length * 0.6,
+    eligible:
+      complete.length >= limits.games &&
+      attendance >= limits.attendance / 100 &&
+      complete.length * 100 >= games.length * limits.coverage,
     percentiles: [],
     weights: [],
     rank: 0,
@@ -149,7 +163,7 @@ function summarize(id: number, games: Appearance[], attendance: number): BoardRo
 export function mvpScore(percentiles: number[], weights: number[]) {
   return percentiles.reduce((s, v, i) => s + (v * weights[i]) / 100, 0);
 }
-export function board(nights: Night[], previous: number[] = []) {
+export function board(nights: Night[], previous: number[] = [], limits = MVP_MINIMUMS) {
   const games = appearances(nights);
   const closed = nights.filter((n) => n.closed);
   const rows = [...new Set(games.map((g) => g.id))].map((id) =>
@@ -157,6 +171,7 @@ export function board(nights: Night[], previous: number[] = []) {
       id,
       games.filter((g) => g.id === id),
       closed.filter((n) => n.attendance.includes(id)).length / (closed.length || 1),
+      limits,
     ),
   );
   const eligible = rows.filter((r) => r.eligible);
@@ -239,5 +254,6 @@ export function seasonBoard(league: League, id: number) {
   return board(
     league.nights.filter((n) => n.season === id),
     league.previous[id],
+    league.mvpMinimums,
   );
 }

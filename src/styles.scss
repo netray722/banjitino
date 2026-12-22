@@ -21,7 +21,18 @@ a {
 .management {
   --orange: var(--accent);
   min-width: 0;
-  button:not(.btn, .link, .preference, .player, .icon, .segments button, .numbers button),
+  button:not(
+    .btn,
+    .link,
+    .preference,
+    .player,
+    .icon,
+    .segments button,
+    .numbers button,
+    .person,
+    .place,
+    .plot button
+  ),
   .button {
     display: inline-flex;
     align-items: center;

@@ -331,8 +331,9 @@
       </section>
     } @else {
       <p>
-        Confirm missing tracked counts before publishing. Orange cells override event totals. Clear
-        a cell to restore its recorded events. Points follow shooting when available.
+        Publishing counts blank fouls as zero and derives rebound splits where possible. Orange
+        cells override event totals. Clear a cell to restore its recorded events. Points follow
+        shooting when available.
       </p>
       <div class="row">
         <select aria-label="Filter player" (change)="single.set(+$any($event.target).value)">
@@ -383,7 +384,11 @@
                                 [attr.aria-label]="p.label(id) + ' ' + labels[k]"
                                 [attr.aria-invalid]="invalidLines().has(id) ? true : null"
                                 [class.override]="sheet().totals[id]?.[k] != null"
-                                [placeholder]="tracked().includes(k) ? '0' : '—'"
+                                [placeholder]="
+                                  (k === 'oreb' || k === 'dreb') && result().lines[id].reb
+                                    ? '—'
+                                    : '0'
+                                "
                                 [value]="result().lines[id][k] ?? ''"
                                 [title]="'Events: ' + (result().eventLines[id][k] ?? '—')"
                                 (change)="cell(id, k, $any($event.target))"

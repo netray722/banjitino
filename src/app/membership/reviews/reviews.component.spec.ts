@@ -16,6 +16,7 @@ it('removes personal requests from the reviewer queue', async () => {
           subject: () => 1,
           label: String,
           busy: () => false,
+          preview: () => false,
         },
       },
     ],

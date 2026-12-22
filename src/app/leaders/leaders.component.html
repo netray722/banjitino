@@ -1,55 +1,43 @@
-<div class="stack">
-  <div class="row">
-    <div>
-      <div class="eyebrow">{{ season()?.end ? 'Final standings' : 'Season standings' }}</div>
-      <h1>{{ metric() === 'mvp' ? 'MVP race' : 'Leaders' }}</h1>
-    </div>
-    <select aria-label="Season" (change)="selected.set(+$any($event.target).value); night.set(0)">
-      @for (s of p.league().seasons; track s.id) {
-        <option [value]="s.id" [selected]="season()?.id === s.id">{{ s.name }}</option>
-      }
-    </select>
-  </div>
-  <div class="segments">
-    @for (m of metrics; track m[0]) {
-      <button
-        [class.on]="metric() === m[0]"
-        [attr.aria-pressed]="metric() === m[0]"
-        (click)="metric.set(m[0])"
+<section class="stack">
+  @if (view() === 'Leaderboards') {
+    <div class="row">
+      <select aria-label="Leaderboard metric" (change)="metric.set($any($event.target).value)">
+        @for (m of metrics; track m[0]) {
+          <option [value]="m[0]">{{ m[1] }}</option>
+        }
+      </select>
+      <small
+        >Minimum {{ threshold() }}
+        {{
+          metric().endsWith('%')
+            ? 'attempts'
+            : metric() === 'wins'
+              ? 'games'
+              : 'recorded games · Per game'
+        }}</small
       >
-        {{ m[1] }}
-      </button>
-    }
-  </div>
-  @if (metric() !== 'mvp') {
-    <div class="panel">
-      <div class="row">
-        <h2>
-          {{
-            metric() === 'wins'
-              ? 'Win rate'
-              : metric() === 'pts'
-                ? 'Points'
-                : metric() === 'reb'
-                  ? 'Rebounds'
-                  : 'Assists'
-          }}
-        </h2>
-        <small>{{ metric() === 'wins' ? 'Season' : 'Per game' }}</small>
-      </div>
+    </div>
+    <div class="podium">
       @for (item of sorted(); track item.id) {
-        <button class="player" (click)="p.visit(item.id)">
-          <span class="order">{{ $index + 1 }}</span><app-profile-badge [id]="item.id" /><b
-            class="push"
-            >{{ display(item.value, metric() === 'wins') }}</b
-          >
+        <button
+          class="place"
+          [class.top]="item.rank <= 3"
+          [class.first]="item.rank === 1"
+          (click)="p.visit(item.id)"
+        >
+          <span>#{{ item.rank }}</span
+          ><app-profile-badge [id]="item.id" />
+          <strong>{{ display(item.value, metric() === 'wins' || metric().endsWith('%')) }}</strong>
         </button>
       } @empty {
-        <p>No published results for this category yet.</p>
+        <p>No players qualify yet.</p>
       }
     </div>
-  } @else {
-    <p>Qualify with five complete games, 30% attendance and 60% complete box scores.</p>
+  } @else if (view() === 'MVP Race') {
+    <p>
+      Qualify with {{ limits().games }} complete games, {{ limits().attendance }}% attendance and
+      {{ limits().coverage }}% complete box scores.
+    </p>
     <details>
       <summary>How MVP scores work</summary>
       <p>
@@ -75,7 +63,7 @@
             <app-profile-badge [id]="r.id" /><span class="status">{{
               r.eligible ? r.wins + 'W · ' + (r.gp - r.wins) + 'L' : 'Provisional'
             }}</span>
-            @if (r.movement) {
+            @if (r.eligible && r.movement) {
               <small
                 >{{ r.movement > 0 ? '↑' : '↓'
                 }}{{ r.movement > 0 ? r.movement : -r.movement }}</small
@@ -83,6 +71,9 @@
             }
             <b>{{ display(r.mvp) }}</b>
           </summary>
+          @if (!r.eligible) {
+            <p>{{ qualification(r) }}</p>
+          }
           <p>{{ r.complete }}/{{ r.gp }} complete · {{ display(r.attendance, true) }} attendance</p>
           <div class="scroll">
             <table>
@@ -116,25 +107,21 @@
         <p class="panel">The race starts with the first recorded game.</p>
       }
     </div>
-  }
-  <div class="row">
-    <h2>Awards</h2>
-    <select aria-label="Award period" (change)="night.set(+$any($event.target).value)">
-      <option value="0">Full season</option>
-      @for (n of nights(); track n.id) {
-        <option [value]="n.id">{{ n.date }} · {{ n.name }}</option>
-      }
-    </select>
-  </div>
-  <div class="cols">
-    @for (a of awards(); track a.name) {
-      <div class="panel row">
-        <div>
-          <div class="eyebrow">{{ a.name }}</div>
-          <h3>{{ a.leaders }}</h3>
+  } @else {
+    <p>
+      Minimums · {{ minimum().games }} games · {{ minimum().field }} FG attempts ·
+      {{ minimum().three }} 3PT attempts · {{ minimum().win }} games for win rate
+    </p>
+    <div class="cols">
+      @for (a of awards(); track a.name) {
+        <div class="panel row">
+          <div>
+            <div class="eyebrow">{{ a.name }}</div>
+            <h3>{{ a.leaders }}</h3>
+          </div>
+          <strong>{{ a.value }}</strong>
         </div>
-        <strong>{{ a.value }}</strong>
-      </div>
-    }
-  </div>
-</div>
+      }
+    </div>
+  }
+</section>

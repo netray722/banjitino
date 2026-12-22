@@ -7,6 +7,7 @@ it('keeps the emergency session separate from a personal account', async () => {
       {
         provide: Pickup,
         useValue: {
+          preview: () => false,
           member: () => ({ recovery: true, elevated: 'Owner' }),
           subject: () => 0,
           player: () => undefined,

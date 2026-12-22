@@ -1,3 +1,4 @@
+import { playerStatistics } from '../../server/player-statistics';
 import type { Env } from '../../server/pickup-env.types';
 import type { Context, Transaction } from '../../server/member.types';
 import { context, response, changeSession } from '../../server/member-session';
@@ -94,8 +95,11 @@ async function handle(request: Request, env: Env) {
   const db = env.PICKUP;
   if (!db) return response({ error: 'The Pickup Five database is not connected.' }, 503);
   const c = await context(env, db, request);
+  const preview = request.headers.get('X-Pickup-Preview') === 'player';
   const { role, subject, lockdown, owner, now, can, revision } = c;
   const url = new URL(request.url);
+  if (preview && (lockdown || url.searchParams.has('backup') || url.searchParams.has('activity')))
+    return blocked(c);
   if (request.method === 'GET') return get(c, url);
   if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin)
     return response({ error: 'Same-origin POST required.' }, 403);
@@ -104,6 +108,7 @@ async function handle(request: Request, env: Env) {
   const data = await request.json<Command>().catch(() => null);
   if (!data || typeof data.type !== 'string') return response({ error: 'Missing request.' }, 400);
   const action = data.type;
+  if (preview && !['viewStats', 'viewGame', 'viewBoard'].includes(action)) return blocked(c);
   const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
   if (action === 'logout') return changeSession(c, null);
   if (action === 'login') {
@@ -163,6 +168,17 @@ async function handle(request: Request, env: Env) {
     if (result instanceof Response) return result;
     summary = result.summary;
     reply = result.reply;
+  } else if (action === 'previewPlayer') {
+    if (!owner || subject <= 0) return blocked(c);
+    summary = 'Opened read-only Player preview';
+  } else if (action === 'viewBoard') {
+    const rows = playerStatistics(league, c, data);
+    reply = { role, rows };
+    summary =
+      (data['ranked'] ? 'Viewed league rankings' : 'Viewed league statistics') +
+      ' · ' +
+      rows.length +
+      ' players';
   } else if (action === 'viewGame') {
     const game = league.nights.flatMap((n) => n.games).find((g) => g.id === data['id']);
     requireRule(
@@ -177,8 +193,7 @@ async function handle(request: Request, env: Env) {
       'Private access not permitted.',
     );
     summary = 'Viewed statistics for player ' + id;
-    if (!can('lineups') || !can('history'))
-      reply = { role, games: personalGames(league, Number(id)) };
+    reply = { role, games: personalGames(league, Number(id)) };
   } else {
     summary = (await memberAction(t, data)) ?? (await leagueAction(t, data));
   }

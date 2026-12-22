@@ -10,9 +10,15 @@ Start with the [domain overview](../CONTEXT.md) and [glossary](../GLOSSARY.md). 
 | How do I configure sign-in, open enrollment or recover data?               | [Release guide](pickup-five-release.md)                           |
 | What was deployed or tested, and what stayed locked?                       | [Rollout record](pickup-five-rollout.md)                          |
 
-## Player experience v2
+## Player experience
 
-Read the [player experience and acceptance criteria](pickup-five-experience.md) with the [visibility matrix](pickup-five-permissions.md#visibility). Release and rollout guides describe the existing system. Earlier decisions below preserve the reasoning behind that system.
+The [unified Players page](pickup-five-experience.md#navigation), [membership table](pickup-five-experience.md#settings-and-membership), [statistics and rankings](pickup-five-experience.md#statistics-and-rankings) and [box score rules](pickup-five-experience.md#zeros-and-missing-statistics) define the current design. Check the [visibility matrix](pickup-five-permissions.md#visibility) alongside the acceptance criteria. Release and rollout guides describe the existing system.
+
+- [0017 · Read-only Player preview](adr/0017-player-preview.md)
+- [0015 · One Players page and separate ranking access](adr/0015-players-and-rankings.md)
+- [0016 · Interpret blank counts in complete games](adr/0016-complete-game-counts.md)
+
+### Membership v2
 
 - [0012 · Verified claims and automatic role access](adr/0012-verified-claims-and-roles.md)
 - [0013 · Shared participation and private progress](adr/0013-shared-participation.md)
