@@ -46,15 +46,18 @@ async function emulator(t) {
       PICKUP_PASSWORD: 'owner-local',
       GOOGLE_CLIENT_ID: 'test-client',
       AUTH_PEPPER: crypto.randomUUID(),
-      RESEND_API_KEY: 'test-only',
-      EMAIL_FROM: 'league@example.test',
+      RESEND_API_KEY: ' test-only\r\n',
+      EMAIL_FROM: 'league@example.test\n',
     },
     outboundService: async (request) => {
       if (request.url === 'https://www.googleapis.com/oauth2/v3/certs')
         return Response.json({ keys: [publicJwk] });
       assert.equal(request.url, 'https://api.resend.com/emails');
+      assert.match(request.headers.get('User-Agent'), /^PickupFive\//);
+      assert.equal(request.headers.get('Authorization'), 'Bearer test-only');
       if (!deliver) return new Response('', { status: 503 });
       const body = await request.json();
+      assert.equal(body.from, 'league@example.test');
       mail.set(body.to[0], body.text.match(/\d{6}/)[0]);
       return Response.json({ id: 'stub' });
     },

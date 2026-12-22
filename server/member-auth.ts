@@ -95,9 +95,13 @@ async function sendCode(c: Context, email: string, address: string) {
     .run();
   const mail = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: 'Bearer ' + env.RESEND_API_KEY.trim(),
+      'Content-Type': 'application/json',
+      'User-Agent': 'PickupFive/1.0 (https://banjitino.com)',
+    },
     body: JSON.stringify({
-      from: env.EMAIL_FROM,
+      from: env.EMAIL_FROM.trim(),
       to: [email],
       subject: 'Your Pickup Five verification code',
       text:
@@ -107,6 +111,8 @@ async function sendCode(c: Context, email: string, address: string) {
     }),
   }).catch(() => null);
   if (!mail?.ok) {
+    // Provider messages can contain recipient or sender details. Log only the status.
+    console.warn('Pickup Five email delivery failed', mail?.status ?? 'network');
     await db
       .prepare('DELETE FROM verification WHERE address=? AND digest=?')
       .bind(address, digest)

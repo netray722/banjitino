@@ -22,7 +22,11 @@ To use the local Pages emulator, set local configuration in the ignored `.dev.va
 
 The dedicated [staging site](https://pickup-five-staging-banjitino.pages.dev/pickup-five/) uses the `pickup-five-staging` D1 database, synthetic players and separate test secrets. Keep it locked between checks. Use the origin `https://pickup-five-staging-banjitino.pages.dev` for a staging Google web client. Never attach live storage to this site. A Pages production deployment **of this separate staging project** is independent of the `banjitino` project.
 
-The staging rehearsal applied all five migrations, exercised recovery and membership sign-in, checked access to ratings and balanced ten synthetic players. Wrangler reported 3 ms CPU for each of three password sign-ins and 7 ms for the team rebalance after the sign-in change. These numbers describe a small fixture. Recheck with a representative amount of history, real provider credentials and expected concurrency before rollout. The staging project has no R2 bucket.
+The staging rehearsal applied migrations 0001 through 0005, exercised recovery and membership sign-in, checked access to ratings and balanced ten synthetic players. A real Google claim stayed pending until approval. After approval Google sign-in and an email code delivered by Resend to Gmail both opened the same test player. The session was signed out and staging returned to lockdown. The staging project has no R2 bucket.
+
+The Google project is in Testing with a designated tester. Google documents an [exception for basic sign-in](https://support.google.com/cloud/answer/15549945) with only profile, email and OpenID scopes. Revisit the audience before adding scopes. The Google sign-in button never grants league access by itself.
+
+Wrangler measured 3 ms CPU for each of three password sign-ins and 7 ms for a team rebalance on a small fixture. With 70 synthetic games and a 38 KB snapshot, password sign-in took 3–4 ms and a rebalance reached 10 ms. One owner backup restore succeeded at 25 ms, above the [Workers Free CPU budget](https://developers.cloudflare.com/workers/platform/limits/#cpu-time). Rehearse restores under lockdown, check the resulting data before retrying a timeout and keep a D1 recovery point. These samples do not guarantee throughput under concurrent load.
 
 ## Password handling
 
@@ -46,7 +50,7 @@ Keep test and production values separate. Store secrets in the Pages environment
 2. Verify a sending domain or subdomain in [Resend](https://resend.com/docs/dashboard/domains/introduction). Publish the DNS records shown there and wait for verified status. Set a sender on that domain. Allow server requests to the [Resend email endpoint](https://resend.com/docs/api-reference/emails/send-email) and Google signing keys.
 3. The app uses a ten-minute code with five attempts. It limits sends by address and caps attempted sends at 100 per UTC day. Monitor the shared provider quota, bounces and delivery errors. The [free plan](https://resend.com/pricing) also has a monthly allowance. Failed sends invalidate their codes. Players can still use an existing password or linked Google account.
 4. Before real enrollment, test delivery to an authorized mailbox and a real test Google account in an isolated, configured environment. Verify password recovery and session revocation. Measure authentication and team balancing against [Workers CPU limits](https://developers.cloudflare.com/workers/platform/limits/) and check D1 usage under polling. Local tests cannot establish production latency or quota headroom.
-5. Record only pass/fail, environment, time and sanitized error categories. If delivery fails, check sender verification, API scopes and quota. For Google errors, compare the exact origin and audience. Keep enrollment closed until these checks pass.
+5. Record only pass/fail, environment, time and sanitized error categories. If delivery fails, check the status-only Worker warning against [Resend errors](https://resend.com/docs/api-reference/errors). A 400 with an empty provider log can indicate an invalid key. Check sender verification, API scopes and quota. Use the provider's copy control for a new key and store it as an encrypted Pages secret. For Google errors, compare the exact origin and audience. Keep enrollment closed until these checks pass.
 
 ## Production change order
 
