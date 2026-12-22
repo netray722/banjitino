@@ -82,9 +82,16 @@ async function get(c: Context, url: URL) {
       )
     )
       return response({}, 404);
-    const image = await env.PHOTOS?.get(photo);
+    const stored = await env.PHOTOS?.get(photo);
+    const bytes = stored
+      ? null
+      : await db
+          .prepare('SELECT body FROM profile_photos WHERE photo=?')
+          .bind(photo)
+          .first<number[]>('body');
+    const image = stored?.body ?? (bytes && new Uint8Array(bytes));
     return image
-      ? new Response(image.body, {
+      ? new Response(image, {
           headers: {
             'Content-Type': 'image/jpeg',
             'X-Content-Type-Options': 'nosniff',
@@ -123,18 +130,38 @@ async function handle(request: Request, env: Env) {
   const content = request.headers.get('content-type') ?? '';
   if (content === 'image/jpeg') {
     if ((lockdown && !owner) || !can('profile', 'ownProfile')) return blocked(c);
-    if (!env.PHOTOS) return response({ error: 'Photo storage is not configured.' }, 503);
-    const image = await request.arrayBuffer();
+    const maxBytes = env.PHOTOS ? 500000 : 128000;
+    const hint = 'Use a JPEG up to ' + maxBytes / 1000 + ' KB.';
+    requireRule(Number(request.headers.get('content-length')) <= maxBytes, hint);
+    await limit(c, 'photo:' + subject, 12);
+    const image = new Uint8Array(await request.arrayBuffer());
     requireRule(
-      image.byteLength <= 500000 && new Uint8Array(image)[0] === 255,
-      'Use a JPEG under 500 KB.',
+      image.length <= maxBytes &&
+        image[0] === 255 &&
+        image[1] === 216 &&
+        image.at(-2) === 255 &&
+        image.at(-1) === 217,
+      hint,
     );
     const photo = crypto.randomUUID();
-    await db
+    const pending = db
       .prepare('INSERT INTO photo_uploads VALUES(?,?,?)')
-      .bind(photo, subject, now + 3600000)
-      .run();
-    await env.PHOTOS.put(photo, image);
+      .bind(photo, subject, now + 3600000);
+    if (env.PHOTOS) {
+      await pending.run();
+      await env.PHOTOS.put(photo, image);
+    } else {
+      await db.batch([
+        db
+          .prepare(
+            'DELETE FROM profile_photos WHERE photo IN (SELECT photo FROM photo_uploads WHERE expires<=?)',
+          )
+          .bind(now),
+        db.prepare('DELETE FROM photo_uploads WHERE expires<=?').bind(now),
+        pending,
+        db.prepare('INSERT INTO profile_photos(photo,body) VALUES(?,?)').bind(photo, image.buffer),
+      ]);
+    }
     return response({ photo });
   }
   if (!content.startsWith('application/json')) return response({}, 415);

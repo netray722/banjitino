@@ -26,7 +26,7 @@ To change the live message after setup, update the row with `id = 1` in the `cov
 
 ## Pickup Five
 
-See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch requires migration 0005. It turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.
+See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch requires migrations 0005 and 0006. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.
 
 ### Local checks
 
@@ -50,8 +50,8 @@ Suspension blocks account access. Archiving retires a roster entry and releases 
 
 ### Cloudflare resources for Pickup Five
 
-The `PICKUP` binding in `wrangler.jsonc` connects production to the dedicated `pickup-five` D1 database. The homepage still uses `DB`. To rotate the production owner password, run `npx wrangler pages secret put PICKUP_PASSWORD --project-name banjitino --env production` and enter the new value at the prompt. Redeploy production to load the new secret. Keep local credentials separate. Optional player photos require a dedicated R2 bucket bound as `PHOTOS` under `env.production.r2_buckets`.
+The `PICKUP` binding in `wrangler.jsonc` connects production to the dedicated `pickup-five` D1 database. The homepage still uses `DB`. To rotate the production owner password, run `npx wrangler pages secret put PICKUP_PASSWORD --project-name banjitino --env production` and enter the new value at the prompt. Redeploy production to load the new secret. Keep local credentials separate. Migration 0006 stores private profile JPEGs up to 128 KB in a separate table in the Pickup Five D1 database. This deployment requires no R2 subscription.
 
 Apply pending basketball migrations from `pickup-migrations/` with `npx wrangler d1 migrations apply PICKUP --env production --remote`. Keep the original `DB` entry and root migrations intact. Use separate bindings for any remote preview that needs live data.
 
-The owner can restore a validated JSON backup from **Settings → Backup & export**. Backups contain basketball records, private ratings, drafts and photo references. Store them privately. R2 photo files, roles, passwords and activity logs are separate from the JSON. The app rejects restores that conflict with current approved identities. Restoring a league invalidates pending invitations, claims and unresolved requests. Review the release guide first.
+The owner can restore a validated JSON backup from **Settings → Backup & export**. Backups contain basketball records, private ratings, drafts and photo references. Store them privately. Photo bytes, roles, passwords and activity logs are separate from the JSON. The app rejects restores that conflict with current approved identities. Restoring a league invalidates pending invitations, claims and unresolved requests. Review the release guide first.

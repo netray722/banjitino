@@ -23,7 +23,7 @@ const token = (email, audience = 'test-client') =>
     .setExpirationTime('5m')
     .sign(privateKey);
 
-async function emulator(t) {
+async function emulator(t, useR2 = true) {
   const { outputFiles } = await build({
     stdin: {
       contents: `import {onRequest} from './functions/api/pickup.ts';
@@ -41,7 +41,7 @@ async function emulator(t) {
     script: outputFiles[0].text,
     compatibilityDate: '2026-04-20',
     d1Databases: ['PICKUP'],
-    r2Buckets: ['PHOTOS'],
+    r2Buckets: useR2 ? ['PHOTOS'] : [],
     bindings: {
       PICKUP_PASSWORD: 'owner-local',
       GOOGLE_CLIENT_ID: 'test-client',
@@ -64,7 +64,7 @@ async function emulator(t) {
   });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database('PICKUP');
-  const bucket = await mf.getR2Bucket('PHOTOS');
+  const bucket = useR2 ? await mf.getR2Bucket('PHOTOS') : null;
   const migrations = (await readdir('pickup-migrations')).filter((f) => f.endsWith('.sql')).sort();
   for (const file of migrations) {
     if (file.startsWith('0005')) {
@@ -181,7 +181,8 @@ async function emulator(t) {
       post,
       raw: (data, status) => call('', data, status),
       get: (path = '', status = 200) => call(path, undefined, status),
-      upload: () => call('', new Uint8Array([255, 216, 255, 217]), 200, true),
+      upload: (body = new Uint8Array([255, 216, 255, 217]), status = 200) =>
+        call('', body, status, true),
     };
   }
   const owner = client();
@@ -314,6 +315,31 @@ test('verify Google, reject unlinked identities, link a password, handle provide
   await user.post('sendCode', { email });
   await db.prepare('UPDATE verification SET expires=0').run();
   await user.post('signIn', { email, code: mail.get(email) }, 400);
+});
+test('store private photos without R2, enforce limits and remove replaced and deleted bytes', async (t) => {
+  const { owner, client, db } = await emulator(t, false);
+  const player = client();
+  await owner.post('setLockdown', { enabled: false });
+  await claim(owner, player, 3, 'photos@example.test');
+  await player.upload(new Uint8Array([255, 0, 0, 0]), 400);
+  await player.upload(new Uint8Array(128001), 400);
+  const profile = (photo) => player.post('editSelf', { nickname: '', positions: [], photo });
+  const count = () => db.prepare('SELECT count(*) AS n FROM profile_photos').first('n');
+  const first = await player.upload();
+  await owner.get('?photo=' + first.photo, 404);
+  await profile(first.photo);
+  await client().get('?photo=' + first.photo, 403);
+  const image = await owner.get('?photo=' + first.photo);
+  assert.ok(image.length);
+  const next = await player.upload();
+  await profile(next.photo);
+  assert.equal(await count(), 1);
+  await owner.get('?photo=' + first.photo, 404);
+  await player.upload();
+  assert.equal(await count(), 2);
+  await player.post('deleteAccount');
+  assert.equal(await count(), 0);
+  await owner.get('?photo=' + next.photo, 404);
 });
 test('separate suspension, deletion and archive, remove R2 data and defend against old backups', async (t) => {
   const { owner, client, bucket } = await emulator(t);

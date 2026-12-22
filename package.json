@@ -6,7 +6,7 @@
   "scripts": {
     "build": "ng build && node scripts/build-cover.mjs",
     "db:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc && wrangler d1 migrations apply PICKUP --local --config wrangler.local.jsonc",
-    "start": "npm run build && npm run db:local && wrangler pages dev dist/cloudflare --d1 DB --d1 PICKUP --r2 PHOTOS",
+    "start": "npm run build && npm run db:local && wrangler pages dev dist/cloudflare --d1 DB --d1 PICKUP",
     "test": "ng test --watch=false && tsc --noEmit -p tsconfig.functions.json && node --test functions/api/pickup.spec.mjs"
   },
   "devDependencies": {

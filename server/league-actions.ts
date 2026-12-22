@@ -148,6 +148,9 @@ export async function protectPhotos(t: Transaction, prior: Map<number, string | 
     if (old && !t.league.players.some((p) => p.photo === old))
       guarded(t, 'INSERT OR IGNORE INTO photo_removals SELECT ? WHERE ', old);
   }
+  // Remove D1 bytes in the same guarded transaction as replacement or account deletion.
+  guarded(t, 'DELETE FROM profile_photos WHERE photo IN (SELECT photo FROM photo_removals) AND ');
+  if (!t.env.PHOTOS) guarded(t, 'DELETE FROM photo_removals WHERE ');
 }
 export async function cleanPhotos(t: Transaction) {
   if (!t.env.PHOTOS) return;

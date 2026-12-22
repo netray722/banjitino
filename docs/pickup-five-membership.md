@@ -43,7 +43,7 @@ The history remains identifiable. A new invitation and approval are required to 
 
 ## Sign-in and sessions
 
-Keep Cloudflare Pages, Workers Free, D1 and R2. Use Google Identity Services for Google sign-in and Resend Free for transactional mail, including verification, login codes and password recovery. Keep credentials on the server.
+Keep Cloudflare Pages and Workers Free. Use D1 for league data and small profile photos. Use Google Identity Services for Google sign-in and Resend Free for transactional mail, including verification, login codes and password recovery. Keep credentials on the server.
 
 - Support Google, verified email and password, and single-use email codes. Provide self-service password recovery. Link additional verified methods from the same account without creating a second player.
 - Keep registration invitation-only. Sign-in alone never grants membership. The owner uses a regular player account with a separate emergency recovery path.
