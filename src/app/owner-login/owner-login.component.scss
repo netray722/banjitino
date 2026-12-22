@@ -1,0 +1,29 @@
+main {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+section {
+  width: min(100%, 24rem);
+}
+.brand {
+  justify-content: center;
+  font-size: 2rem;
+  margin-block: 8px;
+}
+label {
+  display: grid;
+  gap: 8px;
+}
+input {
+  width: 100%;
+  font-size: 1rem;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+[role='alert'] {
+  color: var(--accent);
+}
