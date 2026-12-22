@@ -2,7 +2,7 @@
 
 **Approved product specification · v1.0** · [Implementation tracker #42](https://github.com/netray722/banjitino/issues/42)
 
-This document describes the target behavior. The [current operating instructions](../README.md#pickup-five) describe the deployed app.
+This document describes the target behavior. The [current operating instructions](../README.md#pickup-five) describe the deployed app. See the [glossary](../GLOSSARY.md) for terminology and the [decision records](README.md#architecture-decision-records) for the reasons behind these rules.
 
 ## League principles
 
@@ -80,6 +80,8 @@ The built-in Owner role is fixed. The owner may rename Player and Admin and edit
 Each member has one permanent role and at most one temporary override. An override **replaces** the permanent role for its duration. The owner can grant access for tonight, 24 hours, until a specified date, through season end or permanently. Expired or revoked overrides restore the underlying role. Check current permissions on every request, including from already signed-in devices.
 
 ### Default capabilities
+
+The [permission map](pickup-five-permissions.md) connects these 26 product capabilities to the 33 individual controls in Settings.
 
 Each action below is independently configurable by the owner. The owner has all capabilities. These defaults apply in the corresponding mode.
 

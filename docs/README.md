@@ -1,0 +1,35 @@
+# Pickup Five documentation
+
+Start with the [domain overview](../CONTEXT.md) and [glossary](../GLOSSARY.md). The league lets guests play immediately. A member can follow their own progress while the group shares the court and game results.
+
+| Question                                                                   | Where to look                                                     |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| How does someone claim an existing record? What survives account deletion? | [Membership and privacy specification](pickup-five-membership.md) |
+| Which settings should a helper or Admin have?                              | [Permission map and example](pickup-five-permissions.md)          |
+| How do I run a night?                                                      | [League operations](../README.md#running-a-league)                |
+| How do I configure sign-in, open enrollment or recover data?               | [Release guide](pickup-five-release.md)                           |
+| What was deployed or tested, and what stayed locked?                       | [Rollout record](pickup-five-rollout.md)                          |
+
+## Architecture decision records
+
+Each record explains a choice and the consequence that matters when changing it. The numbers below identify decisions, independently of database migrations and GitHub issues.
+
+### Membership and privacy
+
+- [0001 · Keep player history independent of accounts](adr/0001-player-identity.md)
+- [0002 · Require invitations and independent claim approval](adr/0002-invitation-and-approval.md)
+- [0003 · Share results and keep individual progress private](adr/0003-private-progress.md)
+
+### League authority
+
+- [0004 · Delegate through one effective role and explicit modes](adr/0004-delegated-access.md)
+- [0005 · Separate ownership, emergency recovery and enrollment](adr/0005-ownership-and-lockdown.md)
+- [0006 · Review corrections independently and log sensitive access](adr/0006-corrections-and-accountability.md)
+
+### Sign-in, storage and recovery
+
+- [0007 · Link Google, password and email codes to one account](adr/0007-verified-sign-in.md)
+- [0008 · Split password processing between browser and Worker](adr/0008-password-verification.md)
+- [0009 · Keep private profile photos in D1](adr/0009-private-photos.md)
+- [0010 · Preserve league history without restoring old authority](adr/0010-migration-and-recovery.md)
+- [0011 · Retire the legacy session lookup](adr/0011-retire-legacy-sessions.md)

@@ -4,7 +4,8 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`CONTEXT.md`** at the repository root.
+- **[`CONTEXT.md`](../../CONTEXT.md)** for the domain overview.
+- **[`GLOSSARY.md`](../../GLOSSARY.md)** for canonical terms.
 - **`docs/adr/`** for decisions relevant to the area being changed.
 
 If these files don't exist, proceed silently. The domain-modeling workflow creates them when terms or decisions are resolved.
@@ -16,13 +17,14 @@ This is a single-context repository:
 ```
 /
 ├── CONTEXT.md
+├── GLOSSARY.md
 ├── docs/adr/
 └── src/
 ```
 
 ## Use the glossary's vocabulary
 
-When output names a domain concept, use the term defined in `CONTEXT.md`. Avoid synonyms the glossary explicitly rejects.
+When output names a domain concept, use the term defined in `GLOSSARY.md`. Avoid synonyms the glossary explicitly rejects.
 
 ## Flag ADR conflicts
 

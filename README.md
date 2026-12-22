@@ -26,6 +26,8 @@ To change the live message after setup, update the row with `id = 1` in the `cov
 
 ## Pickup Five
 
+Start with the [Pickup Five docs](docs/README.md) for the glossary, architecture decisions, permission map and rollout record.
+
 See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch requires migrations 0005 and 0006. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.
 
 ### Local checks
