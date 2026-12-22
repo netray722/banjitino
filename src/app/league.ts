@@ -27,20 +27,6 @@ import {
   select,
 } from './court/rotation';
 
-export function publicLeague(source: League, permissions: Permission[] = []) {
-  const copy = structuredClone(source);
-  if (!permissions.includes('manageHistory')) delete copy.trash;
-  if (!permissions.some((k) => k === 'recordStats' || k === 'editStats' || k === 'publishStats'))
-    for (const g of (copy.trash ?? []).flatMap(deletedGames)) delete g.draft;
-  if (!permissions.includes('profile') && !permissions.includes('teams'))
-    for (const p of copy.players) delete p.rating;
-  for (const n of copy.nights) {
-    if (!permissions.includes('result')) delete n.undo;
-    if (!permissions.some((k) => k === 'recordStats' || k === 'editStats' || k === 'publishStats'))
-      for (const g of n.games) delete g.draft;
-  }
-  return copy;
-}
 function validate(l: League) {
   if (l.trash?.length) {
     const expanded = structuredClone(l);

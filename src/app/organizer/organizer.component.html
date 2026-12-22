@@ -29,13 +29,17 @@
         <div class="eyebrow">Restricted access</div>
         <h1>Settings</h1>
       </div>
-      <p>Enter your individual password to manage Pickup Five.</p>
+      <p>Sign out of this kiosk to return to member sign-in.</p>
+      <button type="button" (click)="p.send({ type: 'logout' })">Exit kiosk</button>
       <label
-        >Password<input type="password" [formField]="auth.password" autocomplete="current-password"
+        >Owner recovery password<input
+          type="password"
+          [formField]="auth.password"
+          autocomplete="current-password"
       /></label>
       <button class="primary" [disabled]="!p.online() || p.busy()">Sign in</button>
       @if (p.role() === 'public') {
-        <a class="text" href="#court">← Return to public court</a>
+        <a class="text" href="#court">← Return to sign-in</a>
       }
     </form>
   } @else {
@@ -48,6 +52,7 @@
         @if (p.canLock()) {
           <button (click)="p.send({ type: 'kiosk' })">Lock to check-in</button>
         }
+        <a href="#profile">My profile</a>
         <button (click)="p.send({ type: 'logout' })">Sign out</button>
       </div>
     </div>
@@ -59,7 +64,7 @@
             {{
               p.lockdown()
                 ? 'Only the owner can access Pickup Five.'
-                : 'Anyone can view the court, players and history.'
+                : 'Only approved members can access the league.'
             }}
           </p>
         </div>
@@ -110,6 +115,9 @@
             </div>
           </details>
         }
+      }
+      @case ('membership') {
+        <app-member-management />
       }
       @case ('roles') {
         <app-role-settings />
@@ -265,9 +273,13 @@
           <summary>{{ p.owner() ? 'Export & restore' : 'Export data' }}</summary>
           <div class="stack">
             <div class="actions">
-              <button (click)="export('players')">Players CSV</button
-              ><button (click)="export('games')">Results CSV</button>
-              <button (click)="backup()">JSON backup</button>
+              @if (p.can('allStats') && p.can('lineups')) {
+                <button (click)="export('players')">Players CSV</button>
+              }
+              <button (click)="export('games')">Results CSV</button>
+              <button (click)="backup()">
+                {{ p.owner() ? 'JSON backup' : 'Permitted data (JSON)' }}
+              </button>
             </div>
             @if (p.owner()) {
               <label

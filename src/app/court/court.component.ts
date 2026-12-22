@@ -15,13 +15,11 @@ import {
   DestroyRef,
   HostListener,
 } from '@angular/core';
-import { Pickup, display, readScore } from '../pickup.service';
+import { Pickup, readScore } from '../pickup.service';
 import { SIDES, EMPTY_TEAMS } from '../pickup.constants';
 
 import { waiting, select } from './rotation';
 import { lineup } from '../scorebook/box-score';
-import { evaluator } from './balance';
-import { ratings } from '../leaders/standings';
 @Component({
   selector: 'app-court',
   imports: [SportIcon, PlayerFace, TeamJersey],
@@ -30,10 +28,12 @@ import { ratings } from '../leaders/standings';
 })
 export class Court {
   protected readonly p = inject(Pickup);
-  protected readonly display = display;
 
   protected readonly sides = SIDES;
   protected readonly n = this.p.night;
+  protected readonly checkedIn = computed(() =>
+    this.n()?.spots.some((s) => s.id === this.p.subject()),
+  );
   protected readonly teams = computed(() => {
     const n = this.n();
     return n?.active ? lineup(n.active.teams, n.active.changes) : (n?.proposal ?? EMPTY_TEAMS);
@@ -55,13 +55,13 @@ export class Court {
   protected readonly tracker = computed(() => this.n()?.active?.tracker);
   protected readonly basket = computed(() => this.tracker()?.basket ?? this.setupBasket());
   protected readonly tracked = computed(() => this.mode() !== 'Quick');
-  protected readonly score = computed(() => liveScore(this.tracker()));
+  protected readonly score = computed(() => this.n()?.active?.score ?? liveScore(this.tracker()));
   protected readonly reached = computed(() => Math.max(...this.score()) >= 17);
   protected readonly gameNumber = computed(() =>
     String((this.n()?.games.length ?? 0) + 1).padStart(2, '0'),
   );
   protected readonly next = computed(
-    () => this.queue().findIndex((s) => s.id === this.device.me()) + 1,
+    () => this.queue().findIndex((s) => s.id === this.p.subject()) + 1,
   );
   protected readonly recent = computed(() =>
     this.p
@@ -113,12 +113,7 @@ export class Court {
   protected readonly review = computed(() => {
     const n = this.n();
     if (!n?.proposal || !this.p.can('teams')) return null;
-    const l = this.p.league(),
-      r = ratings(l);
-    return {
-      ...evaluator(l, n)(n.proposal),
-      avg: n.proposal.map((t) => t.reduce((sum, id) => sum + r[id].ability, 0) / 5),
-    };
+    return n.proposal;
   });
   private wake?: WakeLockSentinel;
   constructor() {

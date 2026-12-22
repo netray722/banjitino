@@ -1,59 +1,65 @@
 <div class="stack">
   <section class="panel stack">
     <h2>Player access</h2>
-    @if (unassigned().length) {
-      <div class="pair">
-        <label
-          >Player<select #person>
-            @for (v of unassigned(); track v.id) {
-              <option [value]="v.id">{{ p.label(v.id) }}</option>
-            }
-          </select></label
-        >
-        <label
-          >Role<select #role>
-            @for (r of assignable(); track r.id) {
-              <option [value]="r.id" [selected]="r.id === 'organizer'">{{ r.name }}</option>
-            }
-          </select></label
-        >
-        <button
-          class="primary"
-          [disabled]="p.busy()"
-          (click)="change('grant', +person.value, role.value)"
-        >
-          Issue password
-        </button>
-      </div>
-    }
-    @if (key()) {
-      <div class="notice stack" role="status">
-        <label
-          >Copy this password now. It will only appear once.<input
-            readonly
-            [value]="key()"
-            (focus)="$any($event.target).select()" /></label
-        ><button (click)="key.set('')">Hide password</button>
-      </div>
+    @if (p.settings()?.prior?.length) {
+      <details>
+        <summary>Previous assignments · review only</summary>
+        @for (old of p.settings()?.prior; track old.player) {
+          <p>{{ p.label(old.player) }} · {{ old.role }}</p>
+        }
+      </details>
     }
     @for (a of assignments(); track a.player) {
-      <div class="item">
-        <strong>{{ p.label(a.player) }}</strong>
-        <div class="actions">
-          <select #choice [attr.aria-label]="'Role for ' + p.label(a.player)">
-            @for (r of assignable(); track r.id) {
-              <option [value]="r.id" [selected]="r.id === a.role">{{ r.name }}</option>
-            }
-          </select>
-          <button [disabled]="p.busy()" (click)="change('assign', a.player, choice.value)">
-            Apply role
-          </button>
-          <button (click)="change('grant', a.player, a.role)">Reset password</button>
-          <button class="text danger" (click)="change('revoke', a.player)">Revoke</button>
-        </div>
+      <div class="item stack">
+        <strong>{{ p.label(a.player) }} · {{ name(a.role) }}</strong>
+        @if (a.temporary) {
+          <p>
+            Temporary role · {{ name(a.temporary) }} ·
+            {{
+              a.until_ms
+                ? (a.until_ms | date: 'medium')
+                : a.night
+                  ? 'Tonight'
+                  : 'Through season end'
+            }}
+          </p>
+        }
+        @if (a.role !== 'owner') {
+          <div class="actions">
+            <select #choice [attr.aria-label]="'Role for ' + p.label(a.player)">
+              @for (r of assignable(); track r.id) {
+                <option [value]="r.id" [selected]="a.role === r.id">{{ r.name }}</option>
+              }
+            </select>
+            <select
+              #duration
+              aria-label="Duration"
+              (change)="until.hidden = duration.value !== 'date'"
+            >
+              <option value="permanent">Permanent</option>
+              <option value="tonight">Tonight</option>
+              <option value="day">24 hours</option>
+              <option value="season">End of season</option>
+              <option value="date">Until date</option>
+              @if (a.temporary) {
+                <option value="cancel">End temporary access</option>
+              }</select
+            ><input hidden #until type="datetime-local" aria-label="End time" />
+            <button
+              (click)="assign(a.player, choice.value, duration.value, until.value)"
+              [disabled]="p.busy()"
+            >
+              Apply role
+            </button>
+          </div>
+          <details>
+            <summary>Ownership</summary>
+            <button class="danger" (click)="transfer(a.player)">Transfer ownership</button>
+          </details>
+        }
       </div>
     } @empty {
-      <p>No individual passwords assigned.</p>
+      <p>Approve a claim to assign a role.</p>
     }
   </section>
   <section class="panel stack">
@@ -71,19 +77,17 @@
     @for (r of [current()]; track r.id) {
       @if (r.id === 'owner') {
         <p>
-          Full access. Only the owner manages roles and passwords, restores backups and views the
+          Full access. Only the owner manages roles and access, restores backups and views the
           activity log.
         </p>
       } @else if (r.id === 'public') {
-        <p>
-          Visitors can view the court, profiles, history and standings. Public access is read-only.
-        </p>
+        <p>Visitors can sign in or respond to a private invitation.</p>
       } @else {
         <form #editor class="stack" (submit)="$event.preventDefault(); save(editor)">
           <label
             >Role name<input
               name="name"
-              [readOnly]="builtin()"
+              [readOnly]="r.id === 'kiosk'"
               required
               maxlength="40"
               [value]="r.name"
@@ -95,9 +99,14 @@
               device.
             </p>
           }
+          <p>
+            Scorekeepers who review past games need shared results and historical lineups. Grant
+            individual statistics separately. Extra Player permissions are available through the
+            mode switch.
+          </p>
           <div class="groups">
             @for (group of groups; track group.name) {
-              @if (r.id !== 'kiosk' || $index < 2) {
+              @if (r.id !== 'kiosk' || group.name === 'Players' || group.name === 'Attendance') {
                 <fieldset>
                   <legend>{{ group.name }}</legend>
                   @for (item of group.actions; track item[0]) {

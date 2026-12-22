@@ -1,0 +1,34 @@
+@if (items().length) {
+  <section class="panel stack">
+    <h2>{{ manage() ? 'Awaiting review' : 'My requests' }}</h2>
+    @for (item of items(); track item.id) {
+      @let d = item.details;
+      <article class="stack">
+        <strong>{{ p.label(item.player) }} · {{ item.decision ?? 'Pending' }}</strong>
+        @if (d.kind === 'profile') {
+          <p>Change registered name and jersey to {{ d.name }} #{{ d.jersey }}</p>
+        } @else {
+          <p>Game {{ d.game }} · {{ labels[d.stat] }} {{ d.original ?? '—' }} → {{ d.value }}</p>
+          <p>{{ d.explanation }}</p>
+        }
+        @if (manage()) {
+          <label>Review reason<input #reason required maxlength="400" /></label>
+          <div class="actions">
+            <button
+              class="primary"
+              [disabled]="p.busy()"
+              (click)="review(item.id, true, reason.value)"
+            >
+              Approve
+            </button>
+            <button [disabled]="p.busy()" (click)="review(item.id, false, reason.value)">
+              Reject
+            </button>
+          </div>
+        } @else if (item.reason) {
+          <p>{{ item.reason }}</p>
+        }
+      </article>
+    }
+  </section>
+}

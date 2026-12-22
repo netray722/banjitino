@@ -50,7 +50,14 @@ describe('History', () => {
         league,
         revision: 1,
         role: 'admin',
-        access: DEFAULT_ROLES.find((r) => r.id === role),
+        access:
+          role === 'scorekeeper'
+            ? {
+                id: role,
+                name: 'Custom scorekeeper',
+                permissions: ['recordStats', 'editStats', 'lineups', 'history'],
+              }
+            : DEFAULT_ROLES.find((r) => r.id === role),
       });
     await pending;
     fixture.detectChanges();
@@ -79,7 +86,7 @@ describe('History', () => {
   });
 
   it('shows managers title and game order controls', async () => {
-    const { el, click, http } = await renderRole('admin');
+    const { el, click, http } = await renderRole('owner');
     click('⋯ Game');
     const title = el.querySelector<HTMLInputElement>('[name=name]')!;
     expect(title.value).toBe('Final');
@@ -94,7 +101,7 @@ describe('History', () => {
     });
   });
   it('adds a historical game with different team sizes', async () => {
-    const { el, click, http } = await renderRole('admin');
+    const { el, click, http } = await renderRole('owner');
     click('＋ Add');
     click('Add past game');
     const choose = (name: string) => {

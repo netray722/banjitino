@@ -1,12 +1,11 @@
 import { PlayerFace } from '../player-face/player-face.component';
-import { DevicePreferences } from '../device-preferences';
 import { Component, inject, computed, signal } from '@angular/core';
 import { Pickup, display } from '../pickup.service';
 import { ProfileBadge } from '../profile-badge/profile-badge.component';
 import { Statistics } from '../statistics/statistics.component';
 import { board } from '../leaders/standings';
 import { KEYS, LABELS } from '../pickup.constants';
-import { records, chemistry } from './player-records';
+import { records } from './player-records';
 @Component({
   selector: 'app-players',
   imports: [PlayerFace, ProfileBadge, Statistics],
@@ -15,7 +14,7 @@ import { records, chemistry } from './player-records';
 })
 export class Players {
   protected readonly p = inject(Pickup);
-  protected readonly device = inject(DevicePreferences);
+
   protected readonly display = display;
 
   protected readonly mode = signal('Season');
@@ -30,7 +29,7 @@ export class Players {
       )
       .sort(
         (a, b) =>
-          Number(b.id === this.device.me()) - Number(a.id === this.device.me()) ||
+          Number(b.id === this.p.subject()) - Number(a.id === this.p.subject()) ||
           a.name.localeCompare(b.name),
       ),
   );
@@ -47,9 +46,9 @@ export class Players {
   protected readonly keys = KEYS;
   protected readonly labels = LABELS;
   protected readonly records = records;
-  protected readonly chemistry = chemistry;
+
   protected viewPlayer(id: number) {
-    this.p.focusPlayer.set(id);
+    this.p.visit(id);
     window.scrollTo(0, 0);
   }
   protected gameTitle(id: number, g: number) {

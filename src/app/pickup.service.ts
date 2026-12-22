@@ -4,6 +4,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, timer } from 'rxjs';
 import type { Game, League, Command, Snapshot, Score } from './pickup.types';
+import type { LoginOptions, LoginResult, PersonalGame } from './membership/membership.types';
 import { EMPTY } from './pickup.constants';
 import { board } from './leaders/standings';
 @Service()
@@ -26,8 +27,12 @@ export class Pickup {
   readonly role = computed(() => this.state().role);
   readonly admin = computed(() => this.role() === 'admin' && this.online());
   readonly owner = computed(() => this.admin() && !!this.state().owner);
+  readonly subject = computed(() => this.state().subject);
+  readonly member = computed(() => this.state().membership);
   readonly lockdown = computed(() => this.state().lockdown !== false);
-  readonly locked = computed(() => !this.online() || (this.lockdown() && !this.owner()));
+  readonly locked = computed(
+    () => !this.online() || this.role() === 'public' || (this.lockdown() && !this.owner()),
+  );
   readonly roleName = computed(() => this.state().access?.name ?? 'Public');
   readonly settings = computed(() => this.state().settings);
   readonly canLock = computed(() => !this.lockdown() && this.admin() && !!this.state().canLock);
@@ -37,6 +42,7 @@ export class Pickup {
   readonly night = computed(() => this.league().nights.find((n) => !n.closed));
   readonly directory = computed(() => new Map(this.league().players.map((p) => [p.id, p])));
   readonly tonight = computed(() => board(this.night() ? [this.night()!] : []));
+  readonly reviewedGames = signal<PersonalGame[]>([]);
   readonly editing = signal(0);
   readonly focusPlayer = signal(0);
   readonly selectedSeason = signal(0);
@@ -72,9 +78,12 @@ export class Pickup {
     const p = this.player(id);
     return (p?.archived ? 'Archived · ' : '#' + (p?.jersey ?? id) + ' ') + this.name(id);
   }
-  visit(id: number) {
+  async visit(id: number) {
+    if (!this.can('allStats')) return;
+    if (!(await this.send({ type: 'viewStats', id }))) return;
+    if (!this.can('allStats')) return;
     this.focusPlayer.set(id);
-    location.hash = 'players';
+    location.hash = 'statistics';
     window.scrollTo(0, 0);
   }
   showNight(id: number) {
@@ -86,6 +95,16 @@ export class Pickup {
     }
   }
   private accept(s: Snapshot) {
+    if (
+      s.role !== this.role() ||
+      s.subject !== this.subject() ||
+      s.permissionsKey !== this.state().permissionsKey ||
+      !s.access?.permissions.includes('allStats')
+    ) {
+      this.focusPlayer.set(0);
+      this.reviewedGames.set([]);
+      this.screen.set(false);
+    }
     this.state.set(s);
     if (s.role !== 'admin') this.editing.set(0);
   }
@@ -97,7 +116,12 @@ export class Pickup {
     try {
       const reply = await firstValueFrom(
         this.http.get<Snapshot | null>(this.api, {
-          params: { role: s.role, subject: s.subject ?? '', since: force ? -1 : s.revision },
+          params: {
+            permissions: s.permissionsKey ?? '',
+            role: s.role,
+            subject: s.subject ?? '',
+            since: force ? -1 : s.revision,
+          },
           timeout: 9000,
         }),
       );
@@ -108,8 +132,15 @@ export class Pickup {
       if (seq !== this.request) return;
       // A locked API is reachable. Keep login enabled without retaining the previous league.
       const locked =
-        e instanceof HttpErrorResponse && e.status === 403 && e.error?.lockdown === true;
-      this.accept({ league: EMPTY, revision: -1, role: 'public', lockdown: true });
+        e instanceof HttpErrorResponse &&
+        e.status === 403 &&
+        typeof e.error?.lockdown === 'boolean';
+      this.accept({
+        league: EMPTY,
+        revision: -1,
+        role: 'public',
+        lockdown: locked ? e.error.lockdown : true,
+      });
       this.online.set(locked);
       if (!locked && e instanceof HttpErrorResponse && e.error?.error)
         this.error.set(e.error.error);
@@ -126,7 +157,7 @@ export class Pickup {
     ++this.request;
     try {
       const reply = await firstValueFrom(
-        this.http.post<Snapshot & { key?: string }>(
+        this.http.post<Snapshot & { key?: string; games?: PersonalGame[] }>(
           this.api,
           { ...data, revision: this.state().revision },
           { timeout: 20000 },
@@ -137,8 +168,14 @@ export class Pickup {
         this.accept(snapshot);
         if (key) onKey?.(key);
       } else {
-        this.state.set({ league: EMPTY, revision: -1, role: reply.role });
-        this.editing.set(0);
+        if (reply.key) onKey?.(reply.key);
+        if (reply.games) this.reviewedGames.set(reply.games);
+        if (
+          this.role() !== reply.role ||
+          ['mode', 'logout', 'transfer', 'deleteAccount', 'login'].includes(data.type)
+        )
+          this.accept({ league: EMPTY, revision: -1, role: reply.role });
+        if (data.type !== 'viewStats' && data.type !== 'viewGame') this.editing.set(0);
         await this.refresh(true);
       }
       this.message.set(msg);
@@ -159,6 +196,16 @@ export class Pickup {
     } finally {
       this.busy.set(false);
     }
+  }
+  loginOptions(invite: string) {
+    return firstValueFrom(this.http.get<LoginOptions>(this.api, { params: { auth: '', invite } }));
+  }
+  async authenticate(data: Command) {
+    const result = await firstValueFrom(
+      this.http.post<LoginResult>(this.api, data, { timeout: 20000 }),
+    );
+    if (data.type !== 'sendCode' && !result.pending) await this.refresh(true);
+    return result;
   }
   async activity(before?: number) {
     return firstValueFrom(

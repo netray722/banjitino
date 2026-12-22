@@ -37,10 +37,12 @@ export function authorize(
     case 'editSeason':
     case 'editNight':
     case 'editGame':
-    case 'removeHistory':
     case 'restoreHistory':
     case 'purgeHistory':
       need('manageHistory');
+      return;
+    case 'removeHistory':
+      need('deleteHistory');
       return;
     case 'undo':
       need('result');

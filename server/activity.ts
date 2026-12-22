@@ -45,8 +45,6 @@ export function describeChange(league: League, a: Command) {
         ' · #' +
         player?.jersey +
         ' ' +
-        (player?.nickname ?? '') +
-        ' ' +
         player?.positions.join(', ') +
         ' · rating ' +
         (player?.rating ?? 'unset')

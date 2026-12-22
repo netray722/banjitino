@@ -5,13 +5,14 @@ import { ActivityLog } from './activity-log/activity-log.component';
 import { Component, inject, computed, signal } from '@angular/core';
 import { Pickup, download } from '../pickup.service';
 import { form, FormField } from '@angular/forms/signals';
+import { MemberManagement } from '../membership/member-management/member-management.component';
 import { CheckIn } from '../check-in/check-in.component';
 import { KEYS, LABELS, SIDES } from '../pickup.constants';
 import { box } from '../scorebook/box-score';
 import { board } from '../leaders/standings';
 @Component({
   selector: 'app-organizer',
-  imports: [SportIcon, CheckIn, FormField, RoleSettings, ActivityLog],
+  imports: [SportIcon, CheckIn, FormField, MemberManagement, RoleSettings, ActivityLog],
   templateUrl: './organizer.component.html',
   styleUrl: './organizer.component.scss',
 })
@@ -31,6 +32,11 @@ export class Organizer {
         key: 'games',
         title: 'Seasons & games',
         show: this.p.can('seasons', 'openNight', 'closeNight', 'manageHistory'),
+      },
+      {
+        key: 'membership',
+        title: 'Membership & reviews',
+        show: this.p.can('invite', 'approve', 'profile', 'review'),
       },
       { key: 'roles', title: 'Roles & permissions', show: this.p.owner() },
       { key: 'league', title: 'League preferences', show: this.p.can('minimums') },
@@ -58,7 +64,7 @@ export class Organizer {
     const enabled = !this.p.lockdown();
     void this.p.send(
       { type: 'setLockdown', enabled },
-      enabled ? 'Lockdown on. Owner access only.' : 'Lockdown off. Public viewing enabled.',
+      enabled ? 'Lockdown on. Owner access only.' : 'Lockdown off. Members only.',
     );
   }
   protected async login() {
@@ -118,8 +124,12 @@ export class Organizer {
       this.p.error.set('Select a valid JSON backup.');
     }
   }
-  protected export(kind: string) {
-    const l = this.p.league();
+  protected async export(kind: string) {
+    const l = await this.p.backup().catch(() => undefined);
+    if (!l) {
+      this.p.error.set('Could not export data.');
+      return;
+    }
     const rows =
       kind === 'games'
         ? [

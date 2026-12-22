@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
+import { SignIn } from '../membership/sign-in/sign-in.component';
 import { Pickup } from '../pickup.service';
 
 @Component({
-  imports: [FormField],
+  imports: [FormField, SignIn],
   selector: 'app-owner-login',
   styleUrl: './owner-login.component.scss',
   templateUrl: './owner-login.component.html',
@@ -12,6 +13,7 @@ export class OwnerLogin {
   protected readonly p = inject(Pickup);
   private readonly credentials = signal({ password: '' });
   protected readonly auth = form(this.credentials, (fields) => required(fields.password));
+  protected readonly recovery = signal(false);
   protected readonly error = signal('');
 
   protected async unlock() {

@@ -1,0 +1,512 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { build } from 'esbuild';
+import { Miniflare } from 'miniflare';
+import { generateKeyPair, exportJWK, SignJWT } from 'jose';
+
+const base = 'https://league.test';
+const api = base + '/api/pickup';
+const password = 'sample phrase for local tests';
+const mail = new Map();
+let deliver = true;
+const { privateKey, publicKey } = await generateKeyPair('RS256');
+const publicJwk = { ...(await exportJWK(publicKey)), kid: 'mock', alg: 'RS256', use: 'sig' };
+const token = (email, audience = 'test-client') =>
+  new SignJWT({ email, email_verified: true })
+    .setProtectedHeader({ alg: 'RS256', kid: 'mock' })
+    .setIssuer('https://accounts.google.com')
+    .setAudience(audience)
+    .setSubject('test-' + email)
+    .setIssuedAt()
+    .setExpirationTime('5m')
+    .sign(privateKey);
+
+async function emulator(t) {
+  const { outputFiles } = await build({
+    stdin: {
+      contents: `import {onRequest} from './functions/api/pickup.ts';
+ export default {fetch:(request,env)=>onRequest({request,env})}`,
+      resolveDir: process.cwd(),
+    },
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2023',
+  });
+  const mf = new Miniflare({
+    modules: true,
+    script: outputFiles[0].text,
+    compatibilityDate: '2026-04-20',
+    d1Databases: ['PICKUP'],
+    r2Buckets: ['PHOTOS'],
+    bindings: {
+      PICKUP_PASSWORD: 'owner-local',
+      GOOGLE_CLIENT_ID: 'test-client',
+      AUTH_PEPPER: crypto.randomUUID(),
+      RESEND_API_KEY: 'test-only',
+      EMAIL_FROM: 'league@example.test',
+    },
+    outboundService: async (request) => {
+      if (request.url === 'https://www.googleapis.com/oauth2/v3/certs')
+        return Response.json({ keys: [publicJwk] });
+      assert.equal(request.url, 'https://api.resend.com/emails');
+      if (!deliver) return new Response('', { status: 503 });
+      const body = await request.json();
+      mail.set(body.to[0], body.text.match(/\d{6}/)[0]);
+      return Response.json({ id: 'stub' });
+    },
+  });
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database('PICKUP');
+  const bucket = await mf.getR2Bucket('PHOTOS');
+  const migrations = (await readdir('pickup-migrations')).filter((f) => f.endsWith('.sql')).sort();
+  for (const file of migrations) {
+    if (file.startsWith('0005')) {
+      await db.prepare("INSERT INTO organizers VALUES (3,'discarded','admin')").run();
+      await db
+        .prepare("INSERT INTO court_sessions VALUES ('legacy','admin',?,3)")
+        .bind(Date.now() + 60000)
+        .run();
+      const old = {
+        serial: 7,
+        players: [
+          { id: 3, name: 'Jordan', positions: ['Wing'], jersey: 0, rating: 4, nickname: 'Jay' },
+          { id: 4, name: 'Jordan', positions: [], jersey: 12, rating: 3 },
+          { id: 5, name: 'Former', positions: [], jersey: 12, archived: true },
+        ],
+        seasons: [{ id: 1, name: 'Winter', start: '2026-01-01' }],
+        nights: [
+          {
+            id: 2,
+            name: 'Friday',
+            date: '2026-01-01',
+            season: 1,
+            free: true,
+            closed: true,
+            serial: 0,
+            spots: [],
+            departed: [],
+            stay: [],
+            color: 0,
+            attendance: [3, 4],
+            games: [
+              {
+                id: 6,
+                teams: [[3], [4]],
+                changes: [],
+                score: [17, 14],
+                winner: 0,
+                published: {
+                  events: [],
+                  totals: { 3: { pts: 7, ast: 2 }, 4: { pts: 14, reb: 3 } },
+                  acknowledged: false,
+                  fullLog: false,
+                  complete: false,
+                },
+              },
+            ],
+          },
+        ],
+        previous: { 1: [4, 3] },
+        minimums: [
+          { games: 2, field: 5, three: 3, win: 3 },
+          { games: 5, field: 30, three: 20, win: 10 },
+        ],
+      };
+      await db
+        .prepare('INSERT INTO court_parts VALUES(0,?)')
+        .bind(new TextEncoder().encode(JSON.stringify(old)).buffer)
+        .run();
+    }
+    const sql = await readFile('pickup-migrations/' + file, 'utf8');
+    for (const stmt of sql
+      .replace(/^--.*$/gm, '')
+      .split(';')
+      .filter((s) => s.trim()))
+      await db.prepare(stmt).run();
+  }
+  let clientId = 0;
+  function client() {
+    const ip = '192.0.2.' + ++clientId;
+    let cookie = '';
+    const call = async (path, body, status = 200, photo = false) => {
+      const res = await mf.dispatchFetch(api + path, {
+        method: body ? 'POST' : 'GET',
+        headers: {
+          Origin: base,
+          Cookie: cookie,
+          'CF-Connecting-IP': ip,
+          'Content-Type': photo ? 'image/jpeg' : 'application/json',
+        },
+        body: photo ? body : JSON.stringify(body),
+      });
+      if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
+      const text = await res.text();
+      assert.equal(res.status, status, (body?.type ?? path) + ' ' + text.slice(0, 170));
+      return res.headers.get('content-type')?.includes('application/json')
+        ? JSON.parse(text)
+        : text;
+    };
+    const post = async (type, data = {}, status = 200) =>
+      call(
+        '',
+        {
+          type,
+          revision: await db.prepare('SELECT revision FROM court_version').first('revision'),
+          ...data,
+        },
+        status,
+      );
+    return {
+      post,
+      get: (path = '', status = 200) => call(path, undefined, status),
+      upload: () => call('', new Uint8Array([255, 216, 255, 217]), 200, true),
+    };
+  }
+  const owner = client();
+  await owner.post('login', { password: 'owner-local' });
+  return { db, owner, client, bucket };
+}
+async function claim(owner, player, id, email) {
+  const { key: invite } = await owner.post('invite', { id });
+  const a = { purpose: 'claim', email, invite };
+  await player.post('sendCode', a);
+  await player.post('signIn', { ...a, password, code: mail.get(email) });
+  await player.get('', 403);
+  await owner.post('approve', { id });
+  await player.post('signIn', { email, password });
+}
+test('migrate, invite, approve, sign in, isolate records and protect owner controls', async (t) => {
+  const { owner, client, db } = await emulator(t);
+  const member = client(),
+    other = client();
+  const start = await owner.get();
+  assert.equal(start.lockdown, true);
+  assert.deepEqual(start.settings.prior, [{ player: 3, role: 'admin' }]);
+  assert.equal(start.settings.assignments.length, 0);
+  assert.equal(await db.prepare('SELECT count(*) FROM court_sessions').first('count(*)'), 0);
+  await member.get('', 403);
+  await owner.post('setLockdown', { enabled: false });
+  await member.get('', 403);
+  const email = 'jordan@example.test';
+  const first = await owner.post('invite', { id: 3 });
+  const { key: invite } = await owner.post('invite', { id: 3 });
+  assert.equal((await member.get('?auth&invite=' + first.key)).invalid, true);
+  assert.equal((await member.get('?auth&invite=' + invite)).player, 'Jordan #0');
+  const a = { invite, email, purpose: 'claim' };
+  await member.post('sendCode', a);
+  const code = mail.get(email);
+  assert.ok(code);
+  await member.post('signIn', { ...a, code, password });
+  await member.post('signIn', { ...a, code, password }, 400);
+  assert.equal((await owner.get()).membership.members[0].status, 'pending');
+  await member.get('', 403);
+  await owner.post('approve', { id: 3 });
+  await member.post('signIn', { email, password });
+  const s = await member.get();
+  assert.equal(s.subject, 3);
+  assert.equal(s.role, 'player');
+  assert.equal(s.membership.games[0].stats.pts, 7);
+  assert.equal(s.membership.games[0].stats.reb, undefined);
+  assert.equal(s.league.players.length, 2);
+  assert.ok(!s.league.players.some((p) => 'rating' in p));
+  assert.deepEqual(s.league.previous, {});
+  assert.deepEqual(s.league.nights[0].games[0].teams, [[], []]);
+  assert.equal(s.league.nights[0].games[0].published, undefined);
+  assert.deepEqual(s.league.nights[0].attendance, []);
+  await member.get('?backup', 403);
+  await member.get('?activity', 403);
+  await member.post('mode', { elevate: true }, 403);
+  await member.post('assign', { id: 3, role: 'admin' }, 400);
+  await member.post('profile', { id: 4, player: { name: 'New', positions: [] } }, 403);
+  await member.post('sendCode', { email });
+  const loginCode = mail.get(email);
+  await other.post('signIn', { email, code: loginCode });
+  await other.post('signIn', { email, code: loginCode }, 400);
+  assert.equal((await other.get()).subject, 3);
+  await member.post('sendCode', { purpose: 'reset', email });
+  await member.post('signIn', {
+    purpose: 'reset',
+    code: mail.get(email),
+    email,
+    password: password + '!',
+  });
+  await other.get('', 403);
+  await member.post('signIn', { email, password }, 400);
+  await member.post('signIn', { email, password: password + '!' });
+  await owner.post('suspend', { id: 3 });
+  await member.get('', 403);
+  await member.post('signIn', { email, password: password + '!' }, 400);
+  await owner.post('reinstate', { id: 3 });
+  await member.post('signIn', { email, password: password + '!' });
+  await owner.post('setLockdown', { enabled: true });
+  await member.get('', 403);
+});
+test('verify Google, reject unlinked identities, link a password, handle provider errors and expiration', async (t) => {
+  const { owner, client, db } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const user = client(),
+    email = 'member@gmail.com';
+  const { key: invite } = await owner.post('invite', { id: 3 });
+  const google = await token(email);
+  const a = { purpose: 'claim', invite };
+  await user.post('signIn', { ...a, google: await token(email, 'wrong-client') }, 400);
+  await user.post('signIn', { ...a, google });
+  await owner.post('approve', { id: 3 });
+  await user.post('signIn', { google });
+  assert.equal((await user.get()).subject, 3);
+  await user.post('sendCode', { purpose: 'link', email });
+  await user.post('linkAccount', { purpose: 'link', email, code: mail.get(email), password });
+  await user.get('', 403);
+  await user.post('signIn', { email, password });
+  assert.equal((await user.get()).membership.google, true);
+  const expired = await owner.post('invite', { id: 4 });
+  await db.prepare('UPDATE invitations SET expires=0').run();
+  await user.post('signIn', { ...a, invite: expired.key, google }, 400);
+  deliver = false;
+  try {
+    await user.post('sendCode', { email }, 400);
+  } finally {
+    deliver = true;
+  }
+  await user.post('signIn', { email, code: mail.get(email) }, 400);
+  await user.post('sendCode', { email });
+  await db.prepare('UPDATE verification SET expires=0').run();
+  await user.post('signIn', { email, code: mail.get(email) }, 400);
+});
+test('separate suspension, deletion and archive, remove R2 data and defend against old backups', async (t) => {
+  const { owner, client, bucket } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const p = client(),
+    email = 'return@example.test';
+  await claim(owner, p, 3, email);
+  const { photo } = await p.upload();
+  await p.post('editSelf', { photo, nickname: 'JJ', positions: ['Guard'] });
+  await p.get('?photo=' + photo);
+  await client().get('?photo=' + photo, 403);
+  const old = await owner.get('?backup');
+  await p.post('deleteAccount');
+  await p.get('', 403);
+  await p.post('signIn', { email, password }, 400);
+  const view = await owner.get();
+  assert.equal(view.membership.members[0].status, 'unclaimed');
+  assert.equal(view.membership.members[0].reclaim, true);
+  assert.deepEqual(view.league.players[0], {
+    name: 'Jordan',
+    id: 3,
+    jersey: 0,
+    positions: ['Guard'],
+    rating: 4,
+  });
+  assert.equal(await bucket.get(photo), null);
+  await owner.post('restore', { data: old });
+  const restored = await owner.get();
+  assert.equal(restored.league.players[0].nickname, undefined);
+  assert.equal(restored.league.players[0].photo, undefined);
+  await owner.get('?photo=' + photo, 404);
+  await claim(owner, p, 3, email);
+  assert.equal((await p.get()).membership.games.length, 1);
+  await owner.post('deletePlayer', { id: 3 });
+  assert.equal((await p.get()).membership.games.length, 1);
+  assert.ok((await owner.get()).league.players[0].archived);
+});
+test('temporary privileges, custom roles, independent corrections, activity and recovery', async (t) => {
+  const { owner, client, db } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const p = client(),
+    q = client();
+  await claim(owner, p, 3, 'first@example.test');
+  await claim(owner, q, 4, 'second@example.test');
+  await owner.post('assign', { id: 3, role: 'admin', duration: 'day' });
+  await p.post('mode', { elevate: true });
+  const view = await p.get();
+  assert.equal(view.role, 'admin');
+  assert.equal(view.league.players[0].rating, undefined);
+  assert.equal(view.league.nights[0].games[0].published.totals[4].pts, 14);
+  await p.post('viewStats', { id: 4 });
+  await p.post('requestStat', { game: 6, stat: 'ast', value: 3, explanation: 'Missed pass' });
+  const request = (await p.get()).membership.requests[0];
+  const decision = { id: request.id, approve: true, reason: 'Reviewed' };
+  await p.post('reviewRequest', decision, 403);
+  const sheet = structuredClone(view.league.nights[0].games[0].published);
+  sheet.totals[3].ast = 5;
+  await p.post('sheet', { id: 6, sheet, publish: true }, 400);
+  await owner.post('reviewRequest', decision);
+  await owner.post('reviewRequest', decision, 400);
+  assert.equal((await p.get()).membership.games[0].stats.ast, 3);
+  await p.post('requestProfile', { name: 'Jay Jordan', jersey: 12 });
+  const profile = (await p.get()).membership.requests[0];
+  await owner.post('reviewRequest', { ...decision, id: profile.id }, 400);
+  await owner.post('reviewRequest', { ...decision, id: profile.id, approve: false });
+  assert.equal((await p.get()).membership.requests[0].decision, 'rejected');
+  await db.prepare('UPDATE members SET until_ms=1 WHERE player=3').run();
+  assert.equal((await p.get()).role, 'player');
+  await owner.post('saveRole', {
+    name: 'Coach',
+    permissions: ['court', 'history', 'teams', 'lineups'],
+  });
+  const custom = (await owner.get()).settings.roles.find((r) => r.name === 'Coach');
+  await owner.post('assign', { id: 3, role: custom.id });
+  await p.post('mode', { elevate: true });
+  await owner.post('deleteRole', { role: custom.id }, 400);
+  await p.post('saveRole', { role: custom.id, name: 'Coach', permissions: ['ratings'] }, 400);
+  await p.post('mode', { elevate: false });
+  await owner.post('assign', { id: 3, role: 'player' });
+  await owner.post('deleteRole', { role: custom.id });
+  assert.ok(
+    (await owner.get('?activity')).some((e) => e.summary === 'Viewed statistics for player 4'),
+  );
+  await owner.post('transfer', { id: 4 });
+  await owner.get('', 403);
+  await q.post('signIn', { email: 'second@example.test', password });
+  assert.equal((await q.get()).role, 'player');
+  await q.post('mode', { elevate: true });
+  assert.equal((await q.get()).owner, true);
+  await q.post('deleteAccount', {}, 400);
+  await owner.post('login', { password: 'owner-local' });
+  assert.equal((await owner.get()).owner, true);
+});
+test('run a night with a guest kiosk and server-balanced teams, then close it', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const p = client(),
+    kiosk = client();
+  await claim(owner, p, 3, 'p@example.test');
+  await owner.post('night', {
+    season: 1,
+    name: 'Friday',
+    free: true,
+    date: '2026-02-01',
+    historical: false,
+  });
+  await owner.post('assign', { id: 3, role: 'admin', duration: 'tonight' });
+  await p.post('selfCheckIn');
+  await p.post('selfCheckIn', {}, 400);
+  await p.post('mode', { elevate: true });
+  await kiosk.post('login', { password: 'owner-local' });
+  await kiosk.post('kiosk');
+  assert.equal((await kiosk.get()).role, 'kiosk');
+  assert.ok(!(await kiosk.get()).membership);
+  await kiosk.get('?backup', 403);
+  await kiosk.post('mode', { elevate: true }, 403);
+  await kiosk.post('checkIn', { id: 4 });
+  for (let n = 0; n < 8; n++)
+    await kiosk.post('register', {
+      player: { name: 'Guest ' + n, positions: ['Big'], rating: 5 },
+      checkIn: true,
+    });
+  const league = (await p.get()).league;
+  const court = league.nights.at(-1);
+  assert.equal(new Set(court.proposal.flat()).size, 10);
+  assert.ok(league.players.every((p) => !('rating' in p)));
+  await p.post('start', { mode: 'Live' });
+  await p.post('score', { event: { kind: 'two', side: 0, substitutions: 0 } });
+  await p.post('mode', { elevate: false });
+  const live = (await p.get()).league.nights.at(-1).active;
+  assert.deepEqual(live.score, [2, 0]);
+  assert.equal(live.tracker.events.length, 0);
+  await p.post('mode', { elevate: true });
+  await p.post('finish', { winner: 0, score: [2, 0] });
+  await p.post('closeNight');
+  assert.equal((await p.get()).role, 'player');
+  await kiosk.get('', 403);
+});
+test('reject stale invitations and concurrent claims without transferring prior privileges', async (t) => {
+  const { owner, client, db } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const one = client(),
+    two = client();
+  const { key: invite } = await owner.post('invite', { id: 3 });
+  const purpose = 'claim';
+  const email = 'first@example.test',
+    second = 'other@example.test';
+  await one.post('sendCode', { purpose, invite, email });
+  await two.post('sendCode', { purpose, invite, email: second });
+  await one.post('signIn', { purpose, invite, email, code: mail.get(email) });
+  await two.post('signIn', { purpose, invite, email: second, code: mail.get(second) }, 400);
+  await owner.post('reject', { id: 3 });
+  await owner.post('approve', { id: 3 }, 403);
+  const stale = (await owner.get()).revision;
+  await owner.post('invite', { id: 3 });
+  await owner.post('cancelInvite', { id: 3, revision: stale }, 409);
+  await owner.post('cancelInvite', { id: 3 });
+  assert.equal(await db.prepare('SELECT count(*) FROM invitations').first('count(*)'), 0);
+  assert.equal(await db.prepare('SELECT count(*) FROM members').first('count(*)'), 0);
+  await claim(owner, two, 3, second);
+  const previous = await two.get();
+  assert.equal(previous.membership.elevated, undefined);
+  await one.post('signIn', { email: second, password });
+  await one.post('requestProfile', { name: 'Jordan Two', jersey: 24 });
+  const request = (await one.get()).membership.requests[0];
+  await owner.post('reviewRequest', { id: request.id, approve: true, reason: 'Verified' });
+  assert.equal((await one.get()).league.players[0].jersey, 24);
+});
+test('enforce expiry boundaries, protected roles and immediate permission changes', async (t) => {
+  const { owner, client, db } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const p = client();
+  await claim(owner, p, 3, 'grant@example.test');
+  const admin = (await owner.get()).settings.roles.find((r) => r.id === 'admin');
+  assert.ok(admin.permissions.includes('allStats'));
+  assert.ok(!admin.permissions.includes('ratings'));
+  await owner.post('saveRole', { name: 'Changed', role: 'owner', permissions: [] }, 400);
+  for (const role of ['player', 'admin', 'owner']) await owner.post('deleteRole', { role }, 400);
+  await owner.post('assign', { id: 3, role: 'owner' }, 400);
+  await owner.post(
+    'assign',
+    { id: 3, role: 'admin', duration: 'date', until: Date.now() - 5000 },
+    400,
+  );
+  await owner.post('assign', {
+    id: 3,
+    role: 'admin',
+    duration: 'date',
+    until: Date.now() + 3600000,
+  });
+  await p.post('mode', { elevate: true });
+  const elevated = await p.get();
+  const poll = '?role=admin&subject=3&permissions=admin&since=' + elevated.revision;
+  assert.equal(await p.get(poll), null);
+  await db.prepare('UPDATE member_sessions SET elevated=0 WHERE player=3').run();
+  assert.equal((await p.get(poll)).role, 'player');
+  await p.post('mode', { elevate: true });
+  await owner.post('saveRole', {
+    role: 'admin',
+    name: 'League helper',
+    permissions: ['court', 'export', 'profile', 'teams'],
+  });
+  const filtered = await p.get();
+  assert.equal(filtered.access.name, 'League helper');
+  assert.equal(filtered.league.players[0].rating, undefined);
+  assert.equal(filtered.league.nights.length, 0);
+  const exported = await p.get('?backup');
+  assert.equal(exported.players[0].rating, undefined);
+  assert.equal(exported.nights.length, 0);
+  await p.post('restore', { data: exported }, 400);
+  await owner.post('assign', { id: 3, duration: 'cancel' });
+  await p.post('mode', { elevate: true }, 403);
+  await owner.post('assign', { id: 3, role: 'admin', duration: 'season' });
+  await p.post('mode', { elevate: true });
+  await owner.post('closeSeason', { id: 1, date: '2026-02-01' });
+  assert.equal((await p.get()).role, 'player');
+  await db.prepare('UPDATE member_sessions SET expires=0 WHERE player=3').run();
+  await p.get('', 403);
+});
+test('reject a stale correction and never apply an approved value twice', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const p = client();
+  await claim(owner, p, 3, 'player@example.test');
+  await p.post('requestStat', { game: 6, stat: 'ast', value: 3, explanation: 'Review assist' });
+  const view = await owner.get();
+  const sheet = view.league.nights[0].games[0].published;
+  sheet.totals[3].ast = 4;
+  await owner.post('sheet', { id: 6, sheet, publish: true });
+  const review = { id: view.membership.requests[0].id, approve: true, reason: 'Recorded' };
+  await owner.post('reviewRequest', review, 400);
+  assert.equal((await p.get()).membership.games[0].stats.ast, 4);
+  await owner.post('reviewRequest', { ...review, approve: false });
+  await owner.post('reviewRequest', review, 400);
+});

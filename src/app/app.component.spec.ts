@@ -18,7 +18,15 @@ describe('App', () => {
     const pending = TestBed.inject(Pickup).refresh(true);
     TestBed.inject(HttpTestingController)
       .expectOne((r) => r.method === 'GET' && r.params.get('since') === '-1')
-      .flush({ league: EMPTY, revision: 1, role, owner, lockdown, canLock: true });
+      .flush({
+        league: EMPTY,
+        revision: 1,
+        role,
+        owner,
+        lockdown,
+        canLock: true,
+        access: { name: 'Member', permissions: ['court', 'history', 'ownStats'] },
+      });
     await pending;
   }
 
@@ -121,21 +129,21 @@ describe('App', () => {
   });
 
   it('uses the redesigned court for an empty night without showing sample games', async () => {
-    await refresh('public', false, false);
+    await refresh('player', false, false);
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelectorAll('pf-jersey')).toHaveLength(2);
     expect(el.textContent).toContain('No active night');
     expect(el.textContent).not.toContain('Saturday Run');
-    expect(el.querySelectorAll('nav button')).toHaveLength(5);
+    expect(el.querySelectorAll('nav button')).toHaveLength(4);
     expect(el.querySelector('a[href="#check-in"]')).toBeNull();
     await refresh('admin', true, false);
     expect(TestBed.inject(Pickup).canLock()).toBe(true);
   });
 
-  it('closes an open court on a lockdown response, keeps login available and reopens on the next public snapshot', async () => {
-    await refresh('public', false, false);
+  it('closes an open court on a lockdown response, keeps login available and reopens on the next verified player snapshot', async () => {
+    await refresh('player', false, false);
     const fixture = TestBed.createComponent(App);
     const p = TestBed.inject(Pickup);
     await fixture.whenStable();
@@ -150,11 +158,27 @@ describe('App', () => {
     expect(p.online()).toBe(true);
     expect(el.querySelector('app-court')).toBeNull();
     expect(el.querySelector('input[type=password]')).toBeTruthy();
-    await refresh('public', false, false);
+    await refresh('player', false, false);
     await fixture.whenStable();
     expect(el.querySelector('app-court')).toBeTruthy();
   });
 
+  it('requires membership even outside lockdown and blocks legacy deep links', async () => {
+    await refresh('public', false, false);
+    const fixture = TestBed.createComponent(App);
+    const p = TestBed.inject(Pickup);
+    p.route.set('leaders');
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('app-sign-in')).toBeTruthy();
+    expect(el.querySelector('nav,app-leaders,app-court')).toBeNull();
+    await refresh('player', false, false);
+    for (const page of ['leaders', 'players', 'statistics', 'settings/roles']) {
+      p.route.set(page);
+      await fixture.whenStable();
+      expect(el.querySelector('app-leaders,app-players,app-organizer')).toBeNull();
+    }
+  });
   it('shows the switch only to the owner and reflects the saved setting', async () => {
     await refresh('admin', false, false);
     const p = TestBed.inject(Pickup);

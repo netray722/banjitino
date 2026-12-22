@@ -1,0 +1,119 @@
+@if (history()) {
+  <div class="stack">
+    <h1>History</h1>
+    @for (n of nights(); track n.id) {
+      <section class="panel stack">
+        <div class="row">
+          <h2>{{ n.date }}</h2>
+          <small>{{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}</small>
+        </div>
+        @for (g of n.games; track g.id) {
+          <div class="row">
+            <span>Game {{ $index + 1 }}</span
+            ><b>{{ g.score?.join(' – ') ?? 'Final' }}</b
+            ><span>{{ sides[g.winner] }} won</span>
+          </div>
+        }
+      </section>
+    } @empty {
+      <p>No results yet.</p>
+    }
+  </div>
+} @else {
+  <div class="stack">
+    <div>
+      <div class="eyebrow">Private · {{ p.name(p.subject()!) }}</div>
+      <h1>My Progress</h1>
+    </div>
+    <div class="actions">
+      <span class="tag">{{ games().length }} {{ games().length === 1 ? 'game' : 'games' }}</span
+      ><span class="tag">{{ wins() }} {{ wins() === 1 ? 'win' : 'wins' }}</span
+      ><span class="tag"
+        >{{ p.member()?.attendance?.length }}
+        {{ p.member()?.attendance?.length === 1 ? 'night' : 'nights' }}</span
+      >
+    </div>
+    <div class="metrics">
+      @for (m of metrics(); track m.key) {
+        <article class="card pad stack">
+          <small>{{ labels[m.key] }} / game</small>
+          <h2>{{ display(m.average) }}</h2>
+          <span>Best {{ m.best ?? '—' }}</span>
+          @if (m.change != null) {
+            <strong
+              >{{ m.change > 0 ? '+' : '' }}{{ display(m.change) }}
+              <small>last 5 vs prior 5</small></strong
+            >
+          }
+          <small>{{ m.count }} recorded</small>
+        </article>
+      }
+    </div>
+    @if (recent().length) {
+      <section class="panel stack">
+        <h2>Recent points</h2>
+        <div class="bars">
+          @for (g of recent(); track g.id) {
+            <div [title]="g.date">
+              <strong>{{ g.stats.pts ?? '—' }}</strong><i
+                [style.height.px]="((g.stats.pts ?? 0) * 80) / max()"
+              ></i
+              ><small>{{ g.won ? 'W' : 'L' }}</small>
+            </div>
+          }
+        </div>
+        <small>Oldest to newest · Missing stats stay out of your averages.</small>
+      </section>
+    }
+    <details>
+      <summary>Attendance</summary>
+      <div class="actions">
+        @for (date of p.member()?.attendance; track $index) {
+          <span class="tag">{{ date }}</span>
+        }
+      </div>
+    </details>
+    <app-reviews />
+    <h2>Game log</h2>
+    @for (g of games(); track g.id) {
+      <details>
+        <summary>
+          {{ g.date }} · Game {{ g.id }} · {{ g.won ? 'Win' : 'Loss' }} {{ g.score?.join(' – ') }}
+        </summary>
+        <div class="stack">
+          <div class="actions">
+            @for (k of keys; track k) {
+              <span class="tag">{{ labels[k] }} {{ g.stats[k] ?? '—' }}</span>
+            }
+          </div>
+          @if (p.can('request') && g.published) {
+            <form
+              class="stack"
+              (submit)="$event.preventDefault(); request(g.id, stat.value, value.value, note.value)"
+            >
+              <h3>Request a correction</h3>
+              <div class="pair">
+                <label
+                  >Statistic<select #stat aria-label="Statistic">
+                    @for (k of keys; track k) {
+                      @if (k !== 'pm') {
+                        <option [value]="k">{{ labels[k] }}</option>
+                      }
+                    }
+                  </select></label
+                >
+                <label
+                  >Correct value<input required #value type="number" min="0" max="999"
+                /></label>
+              </div>
+              <label>Reason<input required #note maxlength="400" /></label>
+              <button [disabled]="p.busy()">Send for review</button>
+            </form>
+          }
+        </div>
+      </details>
+    } @empty {
+      <p>Your games and personal bests will appear here after you play.</p>
+    }
+  </div>
+}

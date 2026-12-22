@@ -3,9 +3,11 @@
   @if (g) {
     <button [attr.aria-expanded]="f === 'editGame'" (click)="toggle('editGame')">⋯ Game</button>
   } @else {
-    <button class="primary" [attr.aria-expanded]="f === 'add'" (click)="toggle('add')">
-      ＋ Add
-    </button>
+    @if (p.can('manageHistory')) {
+      <button class="primary" [attr.aria-expanded]="f === 'add'" (click)="toggle('add')">
+        ＋ Add
+      </button>
+    }
     @if (s) {
       <button [attr.aria-expanded]="f === 'editSeason'" (click)="toggle('editSeason')">
         ⋯ Season
@@ -16,7 +18,7 @@
         ⋯ Night
       </button>
     }
-    @if (trash().length) {
+    @if (p.can('manageHistory') && trash().length) {
       <button class="text" (click)="toggle('trash')">Trash ({{ trash().length }})</button>
     }
   }
@@ -168,10 +170,13 @@
       }
     }
     <div class="actions">
-      <button type="submit" class="primary" [disabled]="p.busy()">Save</button>
+      @if (p.can('manageHistory')) {
+        <button type="submit" class="primary" [disabled]="p.busy()">Save</button>
+      }
       <button type="button" (click)="form.set('')">Cancel</button>
       @if (
-        (f === 'editSeason' && s?.end) || ((f === 'editGame' || f === 'editNight') && n?.closed)
+        p.can('deleteHistory') &&
+        ((f === 'editSeason' && s?.end) || ((f === 'editGame' || f === 'editNight') && n?.closed))
       ) {
         <button class="text danger" type="button" (click)="remove()">Move to trash</button>
       }

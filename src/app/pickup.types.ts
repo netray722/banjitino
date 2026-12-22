@@ -1,8 +1,9 @@
+import type { Membership } from './membership/membership.types';
 import type { AccessRole, SettingsAccess } from './organizer/access.types';
 export type Side = 0 | 1;
 export type Teams = [number[], number[]];
 export type Score = [number, number];
-export type Role = 'public' | 'kiosk' | 'admin';
+export type Role = 'public' | 'player' | 'kiosk' | 'admin';
 export interface Player {
   jersey?: number;
   archived?: boolean;
@@ -117,6 +118,7 @@ export interface Game {
   changes: Play[];
 }
 export interface Live {
+  score?: Score;
   tracker?: ScoreTracker;
   rejoined?: number[];
   teams: Teams;
@@ -173,6 +175,8 @@ export interface League {
   previous: Record<string, number[]>;
 }
 export interface Snapshot {
+  membership?: Membership;
+  permissionsKey?: string;
   lockdown?: boolean;
   owner?: boolean;
   canLock?: boolean;

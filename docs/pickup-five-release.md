@@ -1,0 +1,56 @@
+# Pickup Five membership release guide
+
+[Implementation tracker](https://github.com/netray722/banjitino/issues/42) · [Approved behavior](pickup-five-membership.md)
+
+## Local verification
+
+Run from the repository root with Node 24.15+ in the 24.x line.
+
+```sh
+npm ci
+npm test
+npm run build
+npx wrangler pages functions build --outfile=dist/functions.js
+npx wrangler d1 migrations apply PICKUP --local --config wrangler.local.jsonc --persist-to .angular/pickup-migration-rehearsal
+```
+
+The last command uses a separate local D1 directory. Use a fresh directory for each clean migration rehearsal. The API tests in `functions/api/pickup.spec.mjs` use disposable Miniflare D1 and R2 instances. The fixture seeds a pre-membership snapshot with duplicate names, an archived player, a reused jersey, a partial box score and a legacy assignment. Local signed Google tokens, a test public key and an intercepted Resend endpoint exercise the production verifier and delivery code. No test provider is available through the deployed API.
+
+To use the local Pages emulator, set local configuration in the ignored `.dev.vars` file and run `npm start`. This updates the regular local development database. The recovery password works without external providers. Interactive email and Google sign-in require configured providers. PR previews have no live league binding.
+
+## Deployment configuration
+
+Keep test and production values separate. Store secrets in the Pages environment for the appropriate deployment and redeploy after changing them. Never paste secrets, verification codes, real invitations, mail bodies or player records into an issue or a build log.
+
+| Binding or variable               | Purpose                                                                                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PICKUP` and `PHOTOS`             | Dedicated D1 database and R2 photo bucket. The cover database `DB` stays independent.                                                                                       |
+| `PICKUP_PASSWORD`                 | Unique emergency owner password held separately from a regular account. Store it in a password manager and test recovery before enrolling users.                            |
+| `AUTH_PEPPER`                     | Independent secret with at least 32 random bytes encoded as text. Preserve it across deployments. Changing it invalidates existing password verification and pending codes. |
+| `GOOGLE_CLIENT_ID`                | Public web client ID for Google Identity Services. Use a separate OAuth client for development.                                                                             |
+| `RESEND_API_KEY` and `EMAIL_FROM` | Sending-only Resend key and a verified sender on a domain you control.                                                                                                      |
+
+### Google and Resend
+
+1. Configure a Google web application with authorized JavaScript origins for the exact production origin, such as `https://banjitino.com`, and a separate local client for `http://localhost` and the printed localhost port. Omit the path. The button uses a JavaScript callback, so this flow has no redirect endpoint. See [Google client setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid).
+2. Verify a sending domain or subdomain in [Resend](https://resend.com/docs/dashboard/domains/introduction). Publish the DNS records shown there and wait for verified status. Set a sender on that domain. Allow server requests to the [Resend email endpoint](https://resend.com/docs/api-reference/emails/send-email) and Google signing keys.
+3. The app uses a ten-minute code with five attempts. It limits sends by address and caps attempted sends at 100 per UTC day. Monitor the shared provider quota, bounces and delivery errors. The [free plan](https://resend.com/pricing) also has a monthly allowance. Failed sends invalidate their codes. Players can still use an existing password or linked Google account.
+4. Before real enrollment, test delivery to an authorized mailbox and a real test Google account in an isolated, configured environment. Verify password recovery and session revocation. Measure authentication and team balancing against [Workers CPU limits](https://developers.cloudflare.com/workers/platform/limits/) and check D1 usage under polling. Local tests cannot establish production latency or quota headroom.
+5. Record only pass/fail, environment, time and sanitized error categories. If delivery fails, check sender verification, API scopes and quota. For Google errors, compare the exact origin and audience. Keep enrollment closed until these checks pass.
+
+## Production change order
+
+Production deployment is a separate release decision. A merge may trigger Pages automatically. Coordinate migration and deployment before merging.
+
+1. Schedule a quiet period. Finish any active game, enable lockdown and confirm recovery access. Record the current deployment and a D1 recovery point. Export an encrypted copy of the league backup, safeguard R2 separately and record baseline counts of players, active and archived profiles, nights, games and seasons.
+2. Confirm the production bindings and secrets. Apply the pending `PICKUP` migrations to the intended target using the [repository instructions](../README.md#cloudflare-resources-for-pickup-five). Keep the old app locked. Migration 0005 retains the basketball snapshot, records prior assignments for review, removes old organizer digests and sessions, resets role definitions and forces lockdown.
+3. Deploy the matching Pages app and Functions. Verify emergency login, baseline counts, game results, private ratings and archived identities. Check that signed-out API reads and direct photos are denied. Before unlocking, make sure all clients are using the new version.
+4. Disable lockdown for a controlled enrollment. From the recovery session invite the owner’s player profile. Use another browser to verify and submit the claim. Confirm the applicant, approve the claim, then use **Roles & permissions → Ownership** to transfer sole owner access to the approved profile. Sign in again and test switching to Owner mode. Keep independent recovery available.
+5. Invite other players. Review prior assignments individually before granting roles. Confirm a fresh claim starts as Player, a revoked grant stops working and the kiosk closes with the night. Verify that two players see only their own individual history. Record the rollout result.
+
+## Rollback and recovery
+
+- Stop writes and enable lockdown. Preserve a restricted copy of the current state for reconciliation. Prefer a forward fix once new accounts or game records exist.
+- For a failed migration before enrollment, restore the matching database recovery point and Pages version together. Keep public access disabled on the previous version. [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) has a limited recovery window. Invalidate restored sessions and legacy credentials before considering access.
+- A full infrastructure rollback can reintroduce personal data. Reconcile deletions, changed grants, suspension and R2 objects against the latest state before allowing access. Do not restore deleted photos. A league JSON restore alone cannot roll back the identity schema.
+- Recheck counts, archive integrity, effective permissions and owner recovery. Leave lockdown in place if any check fails. Keep restored backups and data extracts private.

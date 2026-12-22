@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { Pickup } from '../../pickup.service';
 import type { Activity } from '../access.types';
 @Component({
@@ -11,6 +11,12 @@ import type { Activity } from '../access.types';
 export class ActivityLog implements OnInit {
   protected readonly p = inject(Pickup);
   protected readonly entries = signal<Activity[]>([]);
+  protected readonly filter = signal('');
+  protected readonly filtered = computed(() =>
+    this.entries().filter((e) =>
+      (e.actor + ' ' + e.summary).toLowerCase().includes(this.filter().toLowerCase()),
+    ),
+  );
   protected readonly more = signal(false);
   protected readonly loading = signal(false);
   ngOnInit() {

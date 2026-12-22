@@ -3,8 +3,14 @@
     <h2>Activity log</h2>
     <button [disabled]="loading()" (click)="load()">Refresh</button>
   </div>
+  <input
+    type="search"
+    aria-label="Filter loaded activity"
+    placeholder="Filter by person or action"
+    (input)="filter.set($any($event.target).value)"
+  />
   <div class="list">
-    @for (entry of entries(); track entry.id) {
+    @for (entry of filtered(); track entry.id) {
       <article class="item">
         <div>
           <strong>{{ entry.actor }}</strong>

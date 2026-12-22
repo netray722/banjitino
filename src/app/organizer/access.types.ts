@@ -8,6 +8,10 @@ export interface AccessRole {
 export interface Assignment {
   player: number;
   role: string;
+  temporary?: string | null;
+  until_ms?: number | null;
+  night?: number | null;
+  season?: number | null;
 }
 export interface Activity {
   id: number;
@@ -16,6 +20,7 @@ export interface Activity {
   time: number;
 }
 export interface SettingsAccess {
+  prior?: Assignment[];
   roles: AccessRole[];
   assignments: Assignment[];
 }

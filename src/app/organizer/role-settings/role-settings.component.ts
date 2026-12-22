@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Pickup } from '../../pickup.service';
 import { PERMISSION_GROUPS, DEFAULT_ROLES, KIOSK_ACTIONS } from '../access.constants';
@@ -5,12 +6,13 @@ import type { AccessRole } from '../access.types';
 
 @Component({
   selector: 'app-role-settings',
+  imports: [DatePipe],
   styleUrl: './role-settings.component.scss',
   templateUrl: './role-settings.component.html',
 })
 export class RoleSettings {
   protected readonly p = inject(Pickup);
-  protected readonly key = signal('');
+
   protected readonly selected = signal('admin');
   protected readonly groups = PERMISSION_GROUPS;
   protected readonly kiosk = KIOSK_ACTIONS;
@@ -19,9 +21,7 @@ export class RoleSettings {
     this.roles().filter((r) => !['owner', 'public', 'kiosk'].includes(r.id)),
   );
   protected readonly assignments = computed(() => this.p.settings()?.assignments ?? []);
-  protected readonly unassigned = computed(() =>
-    this.p.activePlayers().filter((p) => !this.assignments().some((a) => a.player === p.id)),
-  );
+
   protected readonly current = computed<AccessRole>(
     () =>
       this.roles().find((r) => r.id === this.selected()) ?? { id: '', name: '', permissions: [] },
@@ -30,7 +30,9 @@ export class RoleSettings {
     DEFAULT_ROLES.some((r) => r.id === this.current().id),
   );
   protected readonly used = computed(() =>
-    this.assignments().some((a) => a.role === this.current().id),
+    this.assignments().some(
+      (a) => a.role === this.current().id || a.temporary === this.current().id,
+    ),
   );
   protected async save(form: HTMLFormElement) {
     const values = new FormData(form);
@@ -52,28 +54,32 @@ export class RoleSettings {
     )
       this.selected.set('admin');
   }
-  protected async change(type: 'assign' | 'grant' | 'revoke', id: number, role?: string) {
-    const action = {
-      assign: 'Change role',
-      grant: 'Issue a new password',
-      revoke: 'Revoke access',
-    }[type];
+  protected name(id: string) {
+    return this.roles().find((r) => r.id === id)?.name;
+  }
+  protected assign(id: number, role: string, duration: string, date: string) {
+    if (duration === 'date' && (!date || Date.parse(date) <= Date.now())) {
+      this.p.error.set('Choose a future date.');
+      return;
+    }
+    if (confirm('Change permissions for ' + this.p.label(id) + '?'))
+      void this.p.send(
+        {
+          type: 'assign',
+          id,
+          role,
+          duration,
+          until: duration === 'date' ? Date.parse(date) : undefined,
+        },
+        'Assignment saved',
+      );
+  }
+  protected transfer(id: number) {
     if (
-      !id ||
-      !confirm(
-        action +
-          ' for ' +
-          this.p.label(id) +
-          '?' +
-          (type === 'assign' ? '' : ' Existing sessions will end.'),
+      confirm(
+        'Transfer sole owner access to ' + this.p.label(id) + '? Current owner sessions will end.',
       )
     )
-      return;
-    this.key.set('');
-    await this.p.send(
-      { type, id, role },
-      type === 'grant' ? 'Password issued' : 'Access updated',
-      (key) => this.key.set(key),
-    );
+      void this.p.send({ type: 'transfer', id });
   }
 }
