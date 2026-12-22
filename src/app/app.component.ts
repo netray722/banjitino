@@ -5,13 +5,14 @@ import { Component, inject, signal, computed } from '@angular/core';
 import { Pickup } from './pickup.service';
 import { Court } from './court/court.component';
 import { Organizer } from './organizer/organizer.component';
+import { OwnerLogin } from './owner-login/owner-login.component';
 import { History } from './history/history.component';
 import { Players } from './players/players.component';
 import { Leaders } from './leaders/leaders.component';
 import { CheckIn } from './check-in/check-in.component';
 @Component({
   selector: 'app-root',
-  imports: [PlayerFace, SportIcon, Court, Organizer, History, Players, Leaders, CheckIn],
+  imports: [PlayerFace, SportIcon, Court, Organizer, OwnerLogin, History, Players, Leaders, CheckIn],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })

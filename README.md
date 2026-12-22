@@ -26,10 +26,14 @@ To change the live message after setup, update the row with `id = 1` in the `cov
 
 ## Pickup Five
 
+The Pickup Five UI defaults to owner-only mode. Use the owner password to unlock the Court. The app hides league screens when offline or signed out and disables kiosk mode. This is a temporary display restriction. The public API and photo URLs remain accessible.
+
+To reopen the app, set the **build environment variable** `PICKUP_PRIVATE=false` and redeploy with `npm run build`. Remove the variable or set it to `true` and redeploy to lock the UI again. Existing tabs and installed apps may need to reconnect and reload after the service worker updates. The owner password belongs only in the server environment.
+
 Run the site with Node 24.15 or newer in the 24.x line. Keep the owner password outside Git in a local `.dev.vars` file. Use a unique random value for `PICKUP_PASSWORD`. The app has no default login. The owner can issue individual passwords, assign one role per player and revoke sessions in **Settings → Roles & permissions**. Existing organizers become Admins when migration 0003 runs.
 
 1. Run `npm ci`, then `npm start`. This builds both pages, applies both local D1 migrations and starts the Pages emulator.
-2. Open `/pickup-five/` at the printed local address. Sign in under **Settings**, then create a season and open a night under **Seasons & games**.
+2. Open `/pickup-five/` at the printed local address. Unlock with the owner password (or sign in under **Settings** in public mode), then create a season and open a night under **Settings → Seasons & games**.
 3. Register under **Settings → Players**. Choose a free jersey number or let the app assign one. Use **Register only** or **Register & check in** during an open night. Returning players can check in from **Court** on an authorized device. **Lock to check-in** limits that session to the shared registration and attendance screen. Unlock again to manage the court.
 4. With ten players, review lineups under **Court**, start play and tap a player to substitute. A winner is enough to record the game. Scores can follow later.
 5. Use **History → Record stats** to review events or edit totals. **Full play-by-play recorded** treats missing core counts as zeros. For incomplete information leave it off and publish partial stats. Unknown values stay out of averages.

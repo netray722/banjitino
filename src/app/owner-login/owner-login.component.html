@@ -1,0 +1,26 @@
+<main>
+  <section class="card pad stack">
+    <h1 class="brand">
+      <img src="mark.svg" alt="" width="44" height="44" />
+      <span>PICKUP <i>FIVE</i></span>
+    </h1>
+    @if (p.loading()) {
+      <p role="status">Checking access…</p>
+    } @else if (!p.online()) {
+      <p role="status">Can’t verify access. Reconnecting…</p>
+    } @else {
+      <form class="stack" (submit)="$event.preventDefault(); unlock()">
+        <label>
+          Owner password
+          <input type="password" autocomplete="current-password" [formField]="auth.password" />
+        </label>
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        <button class="btn primary" [disabled]="p.busy()">
+          {{ p.busy() ? 'Unlocking…' : 'Unlock' }}
+        </button>
+      </form>
+    }
+  </section>
+</main>
