@@ -1,5 +1,5 @@
 import { apply } from './league';
-import { leagueView } from '../../server/member-privacy';
+import { leagueView, participation } from '../../server/member-privacy';
 import type { LeagueViewer } from './membership/membership.types';
 const playerView: LeagueViewer = {
   role: 'player',
@@ -300,4 +300,28 @@ describe('Live court scoring', () => {
     send('sheet', { id: game.id, sheet: game.draft, publish: true });
     expect(board([n]).find((r) => r.id === next)?.totals).toMatchObject({ pts: 1, blk: 1 });
   });
+});
+
+it('limits positive Chemistry and challenging Rivals to three, counting games without stats', () => {
+  const { l, n } = setup(12);
+  n.attendance = [1];
+  n.games = [];
+  const pair = (id: number, wins: number, total: number, against: boolean) => {
+    for (let i = 0; i < total; i++)
+      n.games.push({
+        id: n.games.length + 1,
+        teams: against ? [[1], [id]] : [[1, id], [99]],
+        winner: i < wins ? 0 : 1,
+        changes: [],
+      });
+  };
+  for (const against of [false, true]) {
+    for (let i = 0; i < 4; i++) pair(2 + i, against ? i : 10 - i, 10, against);
+    pair(6, 2, 4, against);
+    pair(7, 5, 10, against);
+  }
+  const data = participation(l, 1);
+  expect(data.chemistry.map((m) => m.id)).toEqual([2, 3, 4]);
+  expect(data.rivals.map((m) => m.id)).toEqual([2, 3, 4]);
+  expect(data.directory[1]).toEqual({ games: 108, nights: 1, seasons: 1 });
 });

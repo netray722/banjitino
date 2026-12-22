@@ -21,3 +21,28 @@ input {
   min-width: 0;
   max-width: 100%;
 }
+
+.avatars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: 10px;
+  padding-block: 16px;
+}
+.avatars label {
+  position: relative;
+  cursor: pointer;
+  place-items: center;
+  display: grid;
+  --face: 46px;
+}
+.avatars input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.avatars input:is(:checked, :focus-visible) + pf-face {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

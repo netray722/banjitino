@@ -55,7 +55,7 @@ export async function leagueAction(t: Transaction, data: Command) {
     guarded(t, 'DELETE FROM invitations WHERE player=? AND ', id);
   }
   if (
-    data.type === 'result' &&
+    (data.type === 'result' || (data.type === 'sheet' && data['useRecorded'])) &&
     !can('manageHistory') &&
     league.nights.some((n) => n.closed && n.games.some((g) => g.id === data['id']))
   )
@@ -94,6 +94,10 @@ export async function leagueAction(t: Transaction, data: Command) {
     'restoreHistory',
   ].includes(data.type);
   const before = checkStats ? ownLines(t) : undefined;
+  if (data.type === 'sheet' && data['publish']) {
+    const sheet = data['sheet'] as { complete?: boolean };
+    requireRule(sheet?.complete === true, 'Publish a complete box score or save a draft.');
+  }
   const updated = apply(league, data, t.role, t.access.permissions, owner);
   if (data.type === 'restore') {
     const accounts = await db

@@ -21,6 +21,7 @@ export class SignIn implements OnInit {
   protected readonly busy = signal(false);
   protected readonly notice = signal('');
   protected readonly error = signal('');
+  protected readonly reveal = signal(false);
   private invite = '';
   async ngOnInit() {
     this.invite = this.link() ? '' : (location.hash.match(/^#claim\/([a-f0-9-]+)$/)?.[1] ?? '');
@@ -46,6 +47,7 @@ export class SignIn implements OnInit {
       });
       google.accounts.id.renderButton(el, {
         theme: 'outline',
+        width: String(Math.min(400, el.parentElement?.clientWidth || 300)),
         text: 'continue_with',
         size: 'large',
       });
@@ -62,6 +64,7 @@ export class SignIn implements OnInit {
     document.head.append(script);
   }
   protected choose(mode: 'password' | 'code' | 'reset') {
+    this.reveal.set(false);
     this.mode.set(mode);
     this.sent.set(false);
     this.error.set('');

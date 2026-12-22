@@ -125,9 +125,6 @@ export async function changeAccess(
       db
         .prepare('DELETE FROM member_sessions WHERE player=? AND kiosk IS NOT NULL AND ' + guard)
         .bind(a.id, writer),
-      db
-        .prepare('UPDATE member_sessions SET elevated=0 WHERE player=? AND ' + guard)
-        .bind(a.id, writer),
     );
     summary =
       'Changed role for ' +

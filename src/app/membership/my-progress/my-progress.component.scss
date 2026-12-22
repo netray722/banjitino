@@ -10,22 +10,9 @@ article h2 {
   font-size: clamp(1.55rem, 5vw, 3rem);
   color: var(--accent);
 }
-.bars {
-  display: flex;
-  align-items: end;
-  gap: 6px;
-}
-.bars div {
-  flex: 1;
-  display: grid;
-  text-align: center;
-  gap: 0.35rem;
-}
-.bars i {
-  width: min(70%, 46px);
-  margin: auto;
-  background: var(--accent);
-  border-radius: 5px 5px 0 0;
+.you {
+  color: var(--accent);
+  font-weight: 700;
 }
 label {
   display: grid;

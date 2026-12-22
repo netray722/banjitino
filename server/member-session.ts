@@ -1,4 +1,3 @@
-import { persist } from './member-store';
 import { DEFAULT_ROLES, KIOSK_ACTIONS } from '../src/app/organizer/access.constants';
 import type { AccessRole } from '../src/app/organizer/access.types';
 import type { Env } from './pickup-env.types';
@@ -35,16 +34,23 @@ export async function context(env: Env, db: D1Database, request: Request): Promi
   const grant =
     subject === 0 ? 'owner' : s.status === 'claimed' ? (override ? s.temporary : s.role) : null;
   const assigned = roles.find((r) => r.id === grant);
-  const personal = ['ownStats', 'ownProfile', 'ownCheckIn', 'request', 'court', 'history'];
-  const eligible =
-    assigned &&
-    (assigned.id !== 'player' || assigned.permissions.some((k) => !personal.includes(k)));
-  const elevated = eligible && (s.elevated ?? 0) > now;
-  const role = !assigned ? 'public' : s.kiosk != null ? 'kiosk' : elevated ? 'admin' : 'player';
+  for (const r of roles) {
+    r.permissions = r.permissions.filter((k) => String(k) !== 'approve');
+  }
+  const personal = DEFAULT_ROLES.find((r) => r.id === 'player')!.permissions;
+  const playerOnly =
+    assigned?.id === 'player' && assigned.permissions.every((p) => personal.includes(p));
+  const role = !assigned
+    ? 'public'
+    : s.kiosk != null
+      ? 'kiosk'
+      : playerOnly
+        ? 'player'
+        : (s.elevated ?? 0) > now
+          ? 'admin'
+          : 'public';
   const owner = role === 'admin' && assigned?.id === 'owner';
   const access = role === 'admin' ? assigned! : roles.find((r) => r.id === role)!;
-  if (role === 'player')
-    access.permissions = access.permissions.filter((k) => personal.includes(k));
   if (role === 'kiosk')
     access.permissions = access.permissions.filter(
       (p) => KIOSK_ACTIONS.includes(p) && assigned!.permissions.includes(p),
@@ -63,7 +69,7 @@ export async function context(env: Env, db: D1Database, request: Request): Promi
     owner,
     access,
     assigned,
-    eligible: !!eligible,
+
     can: (...keys) => keys.some((k) => access.permissions.includes(k)),
   };
 }
@@ -75,7 +81,7 @@ export async function changeSession(
 ) {
   const { db, now, request, token, revision } = ctx;
   const raw = player === null ? '' : crypto.randomUUID();
-  const seconds = !raw ? 0 : mode === 'kiosk' || player === 0 ? 43200 : 90 * 86400;
+  const seconds = !raw ? 0 : mode !== 'player' || player === 0 ? 43200 : 90 * 86400;
   const statements = [
     db.prepare('DELETE FROM member_sessions WHERE token=? OR expires<=?').bind(token, now),
   ];
@@ -90,7 +96,7 @@ export async function changeSession(
           await accessDigest(raw),
           player,
           now + seconds * 1000,
-          mode === 'admin' ? now + 43200000 : 0,
+          now + 43200000,
           night ?? null,
           revision,
         ),
@@ -107,39 +113,4 @@ export async function changeSession(
       seconds +
       (new URL(request.url).protocol === 'https:' ? '; Secure' : ''),
   );
-}
-export async function switchMode(ctx: Context, elevate: boolean) {
-  requireRule(
-    ctx.subject > 0 && ctx.role !== 'kiosk' && ctx.eligible && !ctx.lockdown,
-    'Mode not permitted.',
-  );
-  const key = crypto.randomUUID();
-  const statements = [
-    ctx.db
-      .prepare(
-        'UPDATE member_sessions SET elevated=? WHERE token=? AND EXISTS(SELECT 1 FROM court_version WHERE writer=?)',
-      )
-      .bind(elevate ? ctx.now + 43200000 : 0, ctx.token, key),
-  ];
-  const summary = elevate
-    ? 'Entered ' +
-      ctx.assigned!.name +
-      ' mode' +
-      (ctx.assigned!.permissions.includes('allStats')
-        ? ' · access to private player statistics'
-        : '')
-    : 'Returned to Player mode';
-  if (
-    !(await persist(
-      ctx.db,
-      undefined,
-      ctx.revision,
-      key,
-      statements,
-      'Player ' + ctx.subject,
-      summary,
-    ))
-  )
-    return response({ error: 'Refresh and retry.' }, 409);
-  return response({ role: elevate ? 'admin' : 'player' });
 }

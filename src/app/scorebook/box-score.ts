@@ -242,7 +242,7 @@ export function box(game: Game, sheet: Sheet | undefined, free: boolean, check =
         );
         requireRule(
           !sheet?.complete || CORE.every((k) => l[k] != null),
-          'Complete every core field or publish partial stats.',
+          'Complete every core field or save a draft.',
         );
       }
       score[side] += l.pts ?? 0;
@@ -280,7 +280,7 @@ export function publish(game: Game, sheet: Sheet, free: boolean) {
       'Resolve the winner conflict before publishing.',
     );
     requireRule(
-      !result.mismatch || sheet.acknowledged,
+      !(result.mismatch || result.conflict) || sheet.acknowledged,
       'Acknowledge the score difference before publishing.',
     );
     if (sheet.fullLog && !game.score) game.score = result.score;

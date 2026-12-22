@@ -22,13 +22,14 @@ const operations = z.discriminatedUnion('type', [
       'transfer',
     ]),
     id,
+    email: z.email().max(254).optional(),
   }),
   z.object({ type: z.enum(['deleteAccount', 'selfCheckIn']) }),
   z.object({
     type: z.literal('editSelf'),
     nickname: z.string().trim().max(40),
     positions: z.array(z.enum(POSITIONS)).max(3),
-    photo: z.uuid().optional(),
+    avatar: z.int().min(1).max(40).optional(),
   }),
   z.object({
     type: z.literal('requestProfile'),
@@ -136,14 +137,15 @@ export async function memberAction(t: Transaction, raw: unknown) {
       t.key = crypto.randomUUID();
       guarded(
         t,
-        'INSERT INTO invitations SELECT ?,?,? WHERE ',
+        'INSERT INTO invitations SELECT ?,?,?,? WHERE ',
         player,
         await accessDigest(t.key),
         t.now + 48 * 3600000,
+        a.email ? await accessDigest(a.email.toLowerCase()) : null,
       );
     }
   } else if (a.type === 'approve' || a.type === 'reject') {
-    permit(can('approve') && subject !== player && m?.status === 'pending' && !profile.archived);
+    permit(owner && subject !== player && m?.status === 'pending' && !profile.archived);
     if (
       await db.prepare('SELECT player FROM unclaimed_history WHERE player=?').bind(player).first()
     )
@@ -207,6 +209,8 @@ export async function memberAction(t: Transaction, raw: unknown) {
       t.saveLeague = true;
     } else if (a.type === 'editSelf') {
       permit(can('ownProfile'));
+      if (a.avatar)
+        guarded(t, 'UPDATE members SET avatar=? WHERE player=? AND ', a.avatar, subject);
       apply(
         league,
         {
@@ -216,7 +220,7 @@ export async function memberAction(t: Transaction, raw: unknown) {
             ...self,
             nickname: a.nickname,
             positions: a.positions,
-            photo: a.photo ?? self.photo,
+            photo: self.photo,
           },
         },
         'admin',

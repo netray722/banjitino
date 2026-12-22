@@ -1,5 +1,5 @@
-import { Component, input } from '@angular/core';
-import { SKINS, HAIR, BACKDROPS } from './player-face.constants';
+import { Component, computed, input } from '@angular/core';
+import { AVATAR_COLORS, AVATAR_SYMBOLS, SKINS, HAIR, BACKDROPS } from './player-face.constants';
 @Component({
   selector: 'pf-face',
   templateUrl: './player-face.component.html',
@@ -7,7 +7,10 @@ import { SKINS, HAIR, BACKDROPS } from './player-face.constants';
   host: { 'aria-hidden': 'true' },
 })
 export class PlayerFace {
-  readonly photo = input<string>();
+  readonly avatar = input<number>();
+  protected readonly choice = computed(() => this.avatar() ?? 19 + (this.id() % 12));
+  protected readonly colors = AVATAR_COLORS;
+  protected readonly symbols = AVATAR_SYMBOLS;
   readonly id = input.required<number>();
   protected readonly skin = SKINS;
   protected readonly backgrounds = BACKDROPS;

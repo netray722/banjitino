@@ -364,6 +364,14 @@ export function apply(
           delete g.published;
         }
       } else {
+        if (a.publish && a.useRecorded) {
+          const score = box(g, a.sheet, n.free).score;
+          requireRule(
+            score[g.winner] > score[1 - g.winner],
+            'Resolve the winner in Results before changing the score.',
+          );
+          g.score = score;
+        }
         const all = box(g, a.sheet, n.free, true).all;
         for (const id of all.flat()) player(id);
         if (a.publish) {

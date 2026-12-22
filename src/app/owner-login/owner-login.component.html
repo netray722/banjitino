@@ -9,9 +9,8 @@
     } @else if (!p.online()) {
       <p role="status">Can’t verify access. Reconnecting…</p>
     } @else {
-      @if (!p.lockdown() && !recovery()) {
+      @if (!recovery()) {
         <app-sign-in />
-        <button class="text" (click)="recovery.set(true)">Owner recovery</button>
       } @else {
         <form class="stack" (submit)="$event.preventDefault(); unlock()">
           <label>
@@ -25,9 +24,7 @@
             {{ p.busy() ? 'Unlocking…' : 'Unlock' }}
           </button>
         </form>
-        @if (!p.lockdown()) {
-          <button class="text" (click)="recovery.set(false)">Member sign-in</button>
-        }
+        <a href="#court">Member sign-in</a>
       }
     }
   </section>

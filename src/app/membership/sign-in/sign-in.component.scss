@@ -20,3 +20,62 @@ input {
 h2 {
   overflow-wrap: anywhere;
 }
+
+.stack {
+  gap: 16px;
+}
+h2,
+small {
+  text-align: center;
+}
+h2 {
+  font:
+    700 1.65rem/1.2 Inter,
+    system-ui,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: -0.04em;
+}
+input,
+.primary {
+  min-height: 48px;
+  border-radius: 12px;
+}
+input:autofill {
+  box-shadow: 0 0 0 100px var(--bg) inset;
+  -webkit-text-fill-color: var(--fg);
+}
+input:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.row {
+  margin-top: -6px;
+  font-size: 0.8rem;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.google[hidden],
+.google:empty {
+  display: none;
+}
+.google {
+  min-width: 0;
+  overflow: hidden;
+}
+input[autocomplete='one-time-code'] {
+  font-size: 1.6rem;
+  text-align: center;
+  letter-spacing: 0.35em;
+}

@@ -814,3 +814,19 @@ footer {
     font-size: 0.84em;
   }
 }
+
+.mast nav {
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.mast nav button {
+  flex-shrink: 0;
+  min-width: 62px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .mast nav button {
+    white-space: normal;
+  }
+}

@@ -180,7 +180,7 @@ export class Pickup {
         if (reply.games) this.reviewedGames.set(reply.games);
         if (
           this.role() !== reply.role ||
-          ['mode', 'logout', 'transfer', 'deleteAccount', 'login'].includes(data.type)
+          ['logout', 'transfer', 'deleteAccount', 'login'].includes(data.type)
         )
           this.accept({ league: EMPTY, revision: -1, role: reply.role });
         if (data.type !== 'viewStats' && data.type !== 'viewGame') this.editing.set(0);
@@ -222,30 +222,6 @@ export class Pickup {
   }
   async backup() {
     return firstValueFrom(this.http.get<League>(this.api + '?backup'));
-  }
-  async upload(file: File) {
-    const image = await createImageBitmap(file);
-    const size = Math.min(image.width, image.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 320;
-    canvas
-      .getContext('2d')!
-      .drawImage(
-        image,
-        (image.width - size) / 2,
-        (image.height - size) / 2,
-        size,
-        size,
-        0,
-        0,
-        320,
-        320,
-      );
-    image.close();
-    const blob = await new Promise<Blob>((resolve) =>
-      canvas.toBlob((b) => resolve(b!), 'image/jpeg', 0.85),
-    );
-    return (await firstValueFrom(this.http.post<{ photo: string }>(this.api, blob))).photo;
   }
 }
 export function readScore(a: string, b: string): Score | undefined {

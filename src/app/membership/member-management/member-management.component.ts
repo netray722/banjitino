@@ -21,13 +21,14 @@ export class MemberManagement {
       this.p.error.set('Select and copy the invitation manually.');
     }
   }
-  protected async act(type: string, id: number) {
+  protected async act(type: string, id: number, email = '') {
     if (type !== 'invite' && !confirm(type + ' · ' + this.p.label(id) + '?')) return;
+
     this.link.set('');
     this.qr.set('');
     this.copied.set(false);
     if (
-      (await this.p.send({ type, id }, 'Updated', (key) => {
+      (await this.p.send({ type, id, email: email.trim() || undefined }, 'Updated', (key) => {
         this.invited.set(id);
         this.link.set(location.origin + location.pathname + '#claim/' + key);
       })) &&

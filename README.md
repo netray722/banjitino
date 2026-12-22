@@ -28,7 +28,7 @@ To change the live message after setup, update the row with `id = 1` in the `cov
 
 Start with the [Pickup Five docs](docs/README.md) for the glossary, architecture decisions, permission map and rollout record.
 
-See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch requires migrations 0005 and 0006. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.
+See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch requires migrations through 0007. Migration 0007 signs out existing sessions, upgrades eligible pending claims and assigns avatar IDs. Review disputed claims before applying it. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.
 
 ### Local checks
 
@@ -36,17 +36,17 @@ Use Node 24.15 or newer in the 24.x line. Run `npm ci`, then `npm test` for Angu
 
 ### Running a league
 
-1. Open `/pickup-five/`. Use the owner recovery password to enter lockdown. Verify the setup and turn off **Settings → Lockdown** for members-only access.
+1. Open `/pickup-five/`. Sign in with your linked owner account. For initial setup or emergency recovery open `/pickup-five/#owner-recovery`. Verify the setup and turn off **Settings → Lockdown** for members-only access.
 2. Create a season under **Settings → Seasons & games** and open a night. Under **Settings → Players**, register guests and optionally check them in. Guests can play before claiming an account. **Lock to check-in** restricts that device to registration and attendance through the end of the night or 12 hours.
-3. Under **Settings → Membership & reviews**, share a private 48-hour invitation link or QR code. Confirm who submitted the pending claim before approving. Members can sign in with verified email, password or Google and link methods under **Profile**.
-4. With ten players, review lineups under **Court**, start play and select a player to substitute. A winner is sufficient to finish a game. Record stats under **History**. Only mark a full play-by-play when missing core counts mean zero. Unknown values stay out of averages.
-5. Players use **My Progress** to review personal results and request corrections. An independent reviewer approves or rejects the request with a reason. Shared history contains results without named rosters.
+3. Under **Settings → Membership & reviews**, share a private 48-hour invitation link or QR code. Bind the invitation to a verified email where possible. Verified first claims open immediately. The owner reviews returning accounts. Members can sign in with verified email, password or Google and link methods under **Profile**.
+4. With ten players, review lineups under **Court**, start play and select a player to substitute. A winner is sufficient to finish a game. Record stats under **History**. Save unfinished work as a draft. Confirm missing tracked counts are zero before publishing a complete box score. Review any mismatch and correct the lines, adopt the recorded score or explicitly keep the official score. Resolve winner conflicts first. Unknown values stay out of averages.
+5. Players use **My Progress** to review personal results and request corrections. An independent reviewer approves or rejects the request with a reason. History shows both teams and highlights the member. Roster shares participation totals. My Progress includes private Chemistry, Rivals and nightly trends. Select a night for game detail.
 
 ### Access and retention
 
-Everyone with a linked account starts in Player mode. Use **Profile** to switch modes. The owner can customize roles, review prior assignments and grant temporary replacements under **Settings → Roles & permissions**. A temporary assignment replaces the underlying role until revoked or expired. The owner can inspect private access, changes and exports under **Settings → Activity log**.
+Sign-in opens all tools allowed by the effective role. The owner can customize roles, review prior assignments and grant temporary replacements under **Settings → Roles & permissions**. A temporary assignment replaces the underlying role until revoked or expired. The owner can inspect private access, changes and exports under **Settings → Activity log**.
 
-Player sessions last up to 90 days. Administrative modes last 12 hours. Anyone holding an unlocked signed-in device can re-enter an authorized mode without fresh authentication. Use the kiosk on shared devices and sign out when done. Lockdown revokes other sessions and leaves emergency owner access available. Disabling lockdown still requires membership.
+Player sessions last up to 90 days. Administrative sessions last up to 12 hours and require a fresh sign-in after expiry. Use the kiosk on shared devices and sign out when done. Lockdown revokes other sessions and leaves emergency owner access available. Disabling lockdown still requires membership.
 
 Suspension blocks account access. Archiving retires a roster entry and releases its jersey. **Profile → Delete account** returns the roster entry to Unclaimed with registered name, jersey, positions, ratings and history retained. The owner handles a fresh invitation and approval for returning players. A player without history or an account may be permanently removed from the roster. Player names remain identifiable in history. Previously downloaded copies cannot be recalled.
 

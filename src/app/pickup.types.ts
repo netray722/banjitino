@@ -13,6 +13,7 @@ export interface Player {
   positions: string[];
   rating?: number;
   photo?: string;
+  avatar?: number;
 }
 export interface Spot {
   id: number;

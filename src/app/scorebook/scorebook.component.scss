@@ -57,3 +57,24 @@ td span {
     bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }
+
+.review {
+  margin: auto;
+  padding: 0;
+  color: var(--fg);
+  border: none;
+  border-radius: 18px;
+  background: var(--bg);
+  max-width: min(28rem, 94vw);
+}
+.review::backdrop {
+  background: #000a;
+}
+td small[role='alert'] {
+  display: block;
+  white-space: normal;
+  color: var(--accent);
+}
+input[aria-invalid='true'] {
+  outline: 1px solid var(--accent);
+}

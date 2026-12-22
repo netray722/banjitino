@@ -1,14 +1,15 @@
+import { ProgressChart } from '../membership/progress-chart/progress-chart.component';
 import { PlayerFace } from '../player-face/player-face.component';
 import { Component, inject, computed, signal } from '@angular/core';
 import { Pickup, display } from '../pickup.service';
 import { ProfileBadge } from '../profile-badge/profile-badge.component';
 import { Statistics } from '../statistics/statistics.component';
-import { board } from '../leaders/standings';
+import { board, appearances } from '../leaders/standings';
 import { KEYS, LABELS } from '../pickup.constants';
 import { records } from './player-records';
 @Component({
   selector: 'app-players',
-  imports: [PlayerFace, ProfileBadge, Statistics],
+  imports: [ProgressChart, PlayerFace, ProfileBadge, Statistics],
   templateUrl: './players.component.html',
   styleUrl: './players.component.scss',
 })
@@ -43,6 +44,28 @@ export class Players {
     );
   });
   protected readonly row = computed(() => this.rows().find((r) => r.id === this.p.focusPlayer()));
+  protected readonly playerGames = computed(() => {
+    if (!this.p.can('lineups') || !this.p.can('history')) return this.p.reviewedGames();
+    return this.p.league().nights.flatMap(
+      (n) =>
+        appearances([n])
+          .filter((g) => g.id === this.p.focusPlayer())
+          .map((g) => {
+            const game = n.games.find((v) => v.id === g.game)!;
+            return {
+              id: g.game,
+              order: n.games.indexOf(game),
+              night: n.id,
+              season: n.season,
+              date: n.date,
+              won: g.won,
+              stats: game.published ? g.stats : {},
+              published: !!game.published,
+              pending: !!game.draft,
+            };
+          }) ?? [],
+    );
+  });
   protected readonly keys = KEYS;
   protected readonly labels = LABELS;
   protected readonly records = records;

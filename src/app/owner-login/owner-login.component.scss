@@ -27,3 +27,22 @@ input {
 [role='alert'] {
   color: var(--accent);
 }
+
+main {
+  background:
+    radial-gradient(circle at 50% 30%, #ff762213, transparent 28rem),
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 36rem,
+      #ffffff0b 36rem 36.12rem,
+      transparent 36.12rem
+    ),
+    linear-gradient(90deg, transparent 49.94%, #ffffff08 50%, transparent 50.06%), var(--bg);
+}
+section.card {
+  width: min(100%, 27rem);
+  padding: clamp(1.2rem, 5vw, 2.25rem);
+  border-radius: 24px;
+  box-shadow: 0 24px 80px #0003;
+  gap: 24px;
+}

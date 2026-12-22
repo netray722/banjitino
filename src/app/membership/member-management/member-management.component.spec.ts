@@ -25,7 +25,7 @@ it('requires owner review for returning members and separates claims from invita
   await fixture.whenStable();
   const text = fixture.nativeElement.textContent;
   expect(text).toContain('owner handles returning accounts');
-  expect(text).toContain('Approve claim');
+  expect(text).not.toContain('Approve claim');
   expect(text).toContain('Taylor');
   expect(text).not.toContain('Suspend');
 });

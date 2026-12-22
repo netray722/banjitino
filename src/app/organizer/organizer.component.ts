@@ -36,7 +36,7 @@ export class Organizer {
       {
         key: 'membership',
         title: 'Membership & reviews',
-        show: this.p.can('invite', 'approve', 'profile', 'review'),
+        show: this.p.can('invite', 'profile', 'review'),
       },
       { key: 'roles', title: 'Roles & permissions', show: this.p.owner() },
       { key: 'league', title: 'League preferences', show: this.p.can('minimums') },

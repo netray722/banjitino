@@ -1,5 +1,7 @@
 # Require an invitation, verified identity and independent approval
 
+> Historical decision. See [ADR 0012](0012-verified-claims-and-roles.md) for the approved v2 changes.
+
 A forwarded link or a familiar name is weak evidence of who played a game. Issue one private, single-use invitation for a specific active roster record and require verified sign-in before accepting a claim. A separate authorized reviewer must confirm the applicant before they can see private history.
 
 ## Consequences

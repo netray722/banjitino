@@ -1,5 +1,7 @@
 # Delegate permissions through one effective role and explicit modes
 
+> Historical decision. See [ADR 0012](0012-verified-claims-and-roles.md) for the approved v2 changes.
+
 A regular player may run the court for a single night. Give each member one permanent role and at most one temporary replacement, so a short assignment can also narrow access. Start members in Player mode and let them switch to their authorized administrative mode when needed.
 
 ## Consequences

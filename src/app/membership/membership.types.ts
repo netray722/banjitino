@@ -32,7 +32,21 @@ export interface ChangeRequest {
   reason: string | null;
   reviewer: number | null;
 }
+export interface Matchup {
+  id: number;
+  wins: number;
+  games: number;
+}
+export interface Participation {
+  nights: number;
+  games: number;
+  seasons: number;
+}
 export interface PersonalGame {
+  order?: number;
+  night: number;
+  season: number;
+  pending?: boolean;
   id: number;
   date: string;
   won: boolean;
@@ -44,7 +58,9 @@ export interface Membership {
   email?: string;
   google?: boolean;
   password?: boolean;
-  elevated?: string;
+  directory?: Record<number, Participation>;
+  chemistry?: Matchup[];
+  rivals?: Matchup[];
   recovery?: boolean;
   members: MemberSummary[];
   requests: ChangeRequest[];

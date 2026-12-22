@@ -1,11 +1,11 @@
 <div class="stack">
   <app-reviews [manage]="true" />
-  @if (p.can('invite', 'approve')) {
+  @if (p.can('invite')) {
     <section class="panel stack">
       <h2>Membership</h2>
       <p>
         Send each invitation privately. A new link replaces the previous one and expires after 48
-        hours.
+        hours. Restrict it to an email to prevent someone else from claiming a forwarded link.
       </p>
       @for (m of p.member()?.members; track m.player) {
         <article>
@@ -25,14 +25,26 @@
             }
             <div class="actions">
               @if (p.can('invite') && (m.status === 'unclaimed' || m.status === 'invited')) {
-                <button (click)="act('invite', m.player)">
-                  {{ m.status === 'invited' ? 'Replace invitation' : 'Invite' }}
-                </button>
+                <form
+                  class="actions"
+                  (submit)="$event.preventDefault(); act('invite', m.player, address.value)"
+                >
+                  <label
+                    >Verified email (optional)<input
+                      #address
+                      type="email"
+                      autocomplete="off"
+                      maxlength="254"
+                      placeholder="Leave blank for any verified address" /></label
+                  ><button class="primary" type="submit">
+                    {{ m.status === 'invited' ? 'Replace invitation' : 'Invite' }}
+                  </button>
+                </form>
                 @if (m.status === 'invited') {
                   <button (click)="act('cancelInvite', m.player)">Revoke invitation</button>
                 }
               }
-              @if (p.can('approve') && m.status === 'pending') {
+              @if (p.owner() && m.status === 'pending') {
                 <button class="primary" (click)="act('approve', m.player)">Approve claim</button>
                 <button (click)="act('reject', m.player)">Reject</button>
               }
