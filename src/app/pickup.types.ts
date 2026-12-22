@@ -173,6 +173,7 @@ export interface League {
   previous: Record<string, number[]>;
 }
 export interface Snapshot {
+  lockdown?: boolean;
   owner?: boolean;
   canLock?: boolean;
   access?: AccessRole;

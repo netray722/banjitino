@@ -81,13 +81,14 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
   const now = Date.now();
   const session = await db
     .prepare(
-      `SELECT v.revision,v.roles,s.role,s.organizer,o.role AS assigned
+      `SELECT v.revision,v.roles,v.lockdown,s.role,s.organizer,o.role AS assigned
       FROM court_version v LEFT JOIN court_sessions s ON s.token=? AND s.expires>?
       LEFT JOIN organizers o ON o.player=s.organizer`,
     )
     .bind(token, now)
     .first<{
       revision: number;
+      lockdown: number;
       roles: string | null;
       role: Role | null;
       organizer: number | null;
@@ -106,6 +107,10 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
   const assigned = roles.find((r) => r.id === (organizer === 0 ? 'owner' : session.assigned));
   let role: Role = assigned && session.role ? session.role : 'public';
   const owner = role === 'admin' && organizer === 0;
+  let lockdown = session.lockdown !== 0;
+  const restricted = lockdown && !owner;
+  const denyAccess = () => response({ lockdown: true, error: 'Owner access required.' }, 403);
+  if (restricted && request.method !== 'POST') return denyAccess();
   const access = role === 'admin' ? assigned! : roles.find((r) => r.id === role)!;
   const kiosk = roles.find((r) => r.id === 'kiosk')!;
   if (role === 'kiosk')
@@ -118,10 +123,11 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
   const snapshot = async (league: League, revision: number) => ({
     role,
     owner,
+    lockdown,
     access,
     subject,
     revision,
-    canLock,
+    canLock: !lockdown && canLock,
     settings: owner ? { roles, assignments: await assignments() } : undefined,
     league: owner ? league : publicLeague(league, access.permissions),
   });
@@ -147,7 +153,7 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
             headers: {
               'Content-Type': 'image/jpeg',
               'X-Content-Type-Options': 'nosniff',
-              'Cache-Control': 'public,max-age=86400',
+              'Cache-Control': 'private, no-store',
             },
           })
         : response({}, 404);
@@ -171,6 +177,8 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
   }
   if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin)
     return response({ error: 'Same-origin POST required.' }, 403);
+  if (restricted && !request.headers.get('content-type')?.startsWith('application/json'))
+    return denyAccess();
   if (
     request.headers.get('content-type') === 'image/jpeg' &&
     access.permissions.includes('profile')
@@ -186,9 +194,17 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
   if (!request.headers.get('content-type')?.startsWith('application/json'))
     return response({}, 415);
   const data = await request
-    .json<{ type: string; password?: string; revision: number; id?: number; duplicate?: number }>()
+    .json<{
+      type: string;
+      password?: string;
+      revision: number;
+      id?: number;
+      duplicate?: number;
+      enabled?: boolean;
+    }>()
     .catch(() => null);
   if (!data) return response({ error: 'Missing request.' }, 400);
+  if (restricted && data.type !== 'login' && data.type !== 'logout') return denyAccess();
   if (['login', 'kiosk', 'logout'].includes(data.type)) {
     if (data.type === 'login') {
       const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
@@ -201,10 +217,12 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
         .first<number>('attempts');
       if ((count ?? 0) > 10) return response({ error: 'Try again in five minutes.' }, 429);
       organizer = await organizerFor(db, env, data.password);
-      if (organizer === null) return response({ error: 'Organizer password not accepted.' }, 403);
+      if (organizer === null || (lockdown && organizer !== 0))
+        return response({ error: 'Password not accepted.' }, 403);
       await db.prepare('DELETE FROM court_attempts WHERE address=?').bind(ip).run();
       role = 'admin';
     } else if (data.type === 'kiosk') {
+      if (lockdown) return denyAccess();
       if (!canLock) return response({ error: 'Organizer access required.' }, 403);
       role = 'kiosk';
     } else role = 'public';
@@ -229,6 +247,8 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
     );
   }
   if (role === 'public') return response({ error: 'Sign in first.' }, 403);
+  if (data.type === 'setLockdown' && !owner)
+    return response({ error: 'Owner access required.' }, 403);
   const { league, revision } = await load(db);
   const stale = () =>
     response({ error: 'Another device made a change. Review the updated court and retry.' }, 409);
@@ -245,6 +265,17 @@ export const onRequest: PagesFunction<Env> = async ({ env, request }) => {
         organizer +
         ')') + (role === 'kiosk' ? ' · kiosk' : '');
   try {
+    if (data.type === 'setLockdown') {
+      if (typeof data.enabled !== 'boolean')
+        return response({ error: 'Choose whether to enable lockdown.' }, 400);
+      const change = db
+        .prepare('UPDATE court_version SET lockdown=? WHERE writer=?')
+        .bind(Number(data.enabled), key);
+      const summary = data.enabled ? 'Enabled lockdown' : 'Disabled lockdown';
+      if (!(await persist(db, undefined, revision, key, [change], actor, summary))) return stale();
+      lockdown = data.enabled;
+      return response(await snapshot(league, revision + 1));
+    }
     if (managing) {
       const change = await changeAccess(db, data, league, roles, await assignments(), key);
       if (!(await persist(db, undefined, revision, key, change.statements, actor, change.summary)))

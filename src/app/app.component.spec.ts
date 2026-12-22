@@ -5,22 +5,20 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app.component';
 
 describe('App', () => {
-  const root = document.documentElement;
   const originalUrl = location.href;
 
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
-    delete root.dataset['pickupPrivate'];
     history.replaceState(null, '', originalUrl);
     localStorage.removeItem('pf-public');
   });
 
-  async function refresh(role: string, owner = false) {
+  async function refresh(role: string, owner = false, lockdown = true) {
     const pending = TestBed.inject(Pickup).refresh(true);
     TestBed.inject(HttpTestingController)
       .expectOne((r) => r.method === 'GET' && r.params.get('since') === '-1')
-      .flush({ league: EMPTY, revision: 1, role, owner, canLock: true });
+      .flush({ league: EMPTY, revision: 1, role, owner, lockdown, canLock: true });
     await pending;
   }
 
@@ -123,8 +121,7 @@ describe('App', () => {
   });
 
   it('uses the redesigned court for an empty night without showing sample games', async () => {
-    root.dataset['pickupPrivate'] = 'false';
-    await refresh('public');
+    await refresh('public', false, false);
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
@@ -133,7 +130,48 @@ describe('App', () => {
     expect(el.textContent).not.toContain('Saturday Run');
     expect(el.querySelectorAll('nav button')).toHaveLength(5);
     expect(el.querySelector('a[href="#check-in"]')).toBeNull();
-    await refresh('admin', true);
+    await refresh('admin', true, false);
     expect(TestBed.inject(Pickup).canLock()).toBe(true);
+  });
+
+  it('closes an open court on a lockdown response, keeps login available and reopens on the next public snapshot', async () => {
+    await refresh('public', false, false);
+    const fixture = TestBed.createComponent(App);
+    const p = TestBed.inject(Pickup);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('app-court')).toBeTruthy();
+    const pending = p.refresh();
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.url === '/api/pickup')
+      .flush({ lockdown: true }, { status: 403, statusText: 'Forbidden' });
+    await pending;
+    await fixture.whenStable();
+    expect(p.online()).toBe(true);
+    expect(el.querySelector('app-court')).toBeNull();
+    expect(el.querySelector('input[type=password]')).toBeTruthy();
+    await refresh('public', false, false);
+    await fixture.whenStable();
+    expect(el.querySelector('app-court')).toBeTruthy();
+  });
+
+  it('shows the switch only to the owner and reflects the saved setting', async () => {
+    await refresh('admin', false, false);
+    const p = TestBed.inject(Pickup);
+    p.route.set('settings');
+    const fixture = TestBed.createComponent(App);
+    const el: HTMLElement = fixture.nativeElement;
+    const toggle = () => el.querySelector<HTMLButtonElement>('button[aria-label="Lockdown"]');
+    await fixture.whenStable();
+    expect(toggle()).toBeNull();
+    await refresh('admin', true);
+    await fixture.whenStable();
+    expect(toggle()?.getAttribute('aria-checked')).toBe('true');
+    toggle()!.click();
+    const change = TestBed.inject(HttpTestingController).expectOne('/api/pickup');
+    expect(change.request.body).toEqual({ type: 'setLockdown', enabled: false, revision: 1 });
+    change.flush({ league: EMPTY, revision: 2, role: 'admin', owner: true, lockdown: false });
+    await fixture.whenStable();
+    expect(toggle()?.getAttribute('aria-checked')).toBe('false');
   });
 });

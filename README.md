@@ -26,9 +26,9 @@ To change the live message after setup, update the row with `id = 1` in the `cov
 
 ## Pickup Five
 
-The Pickup Five UI defaults to owner-only mode. Use the owner password to unlock the Court. The app hides league screens when offline or signed out and disables kiosk mode. This is a temporary display restriction. The public API and photo URLs remain accessible.
+**Settings → Lockdown** is an owner-only switch. It starts on. Only the owner can access league data, player photos and the rest of the Pickup Five API while locked. Individual passwords and kiosk access are suspended. Switch it off to restore public viewing and existing roles without redeploying.
 
-To reopen the app, set the **build environment variable** `PICKUP_PRIVATE=false` and redeploy with `npm run build`. Remove the variable or set it to `true` and redeploy to lock the UI again. Existing tabs and installed apps may need to reconnect and reload after the service worker updates. The owner password belongs only in the server environment.
+The setting lives in the Pickup Five D1 database and survives deployments and league restores. Apply migration `0004_lockdown.sql` before deploying the API. The switch replaces the previous `PICKUP_PRIVATE` build flag. Changes are recorded in the activity log. Older installed apps may need a reload to update. Previously downloaded copies cannot be recalled.
 
 Run the site with Node 24.15 or newer in the 24.x line. Keep the owner password outside Git in a local `.dev.vars` file. Use a unique random value for `PICKUP_PASSWORD`. The app has no default login. The owner can issue individual passwords, assign one role per player and revoke sessions in **Settings → Roles & permissions**. Existing organizers become Admins when migration 0003 runs.
 
@@ -42,7 +42,7 @@ Run the site with Node 24.15 or newer in the 24.x line. Keep the owner password 
 
 Admins initially manage all basketball records. Organizers run attendance, games and statistics. The owner can customize these roles and create additional ones. Reassign players before deleting a custom role. Kiosks are limited to registration and attendance, subject to the permissions of the person who locked the device. Public visitors have read-only access. Only the owner manages passwords and roles, restores backups and views **Settings → Activity log**. Role changes apply to the next request with no new login.
 
-The public court checks the server every 3.5 seconds. Only public data is cached for offline viewing. Organizer and kiosk sessions last 12 hours. Sign out after a night. The app uses optimistic revision checks to reject stale writes. It saves a versioned league snapshot in chunks in D1. This is designed for one group and court. As history grows, monitor snapshot size and write costs.
+The app checks the server every 3.5 seconds and hides league data when it cannot verify access. Organizer and kiosk sessions last 12 hours. Sign out after a night. The app uses optimistic revision checks to reject stale writes. It saves a versioned league snapshot in chunks in D1. This is designed for one group and court. As history grows, monitor snapshot size and write costs.
 
 Run `npm test` for Angular and basketball rules tests plus server type checking. Run `npx wrangler pages functions build --outfile=dist/functions.js` to check the Pages bundle.
 

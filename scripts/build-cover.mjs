@@ -1,11 +1,6 @@
 import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const dir = 'dist/cloudflare/pickup-five';
-if (process.env.PICKUP_PRIVATE === 'false') {
-  const index = dir + '/index.html';
-  const html = await readFile(index, 'utf8');
-  await writeFile(index, html.replace('data-pickup-private="true"', 'data-pickup-private="false"'));
-}
 await copyFile('index.html', 'dist/cloudflare/index.html');
 await writeFile(
   'dist/cloudflare/_redirects',

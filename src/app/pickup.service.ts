@@ -1,5 +1,5 @@
 import type { Activity, Permission } from './organizer/access.types';
-import { Service, computed, signal, inject, DestroyRef, DOCUMENT } from '@angular/core';
+import { Service, computed, signal, inject, DestroyRef } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, timer } from 'rxjs';
@@ -9,8 +9,6 @@ import { board } from './leaders/standings';
 @Service()
 export class Pickup {
   private readonly http = inject(HttpClient);
-  private readonly privateMode =
-    inject(DOCUMENT).documentElement.dataset['pickupPrivate'] !== 'false';
   private readonly api = '/api/pickup';
   private readonly state = signal<Snapshot>({ revision: -1, league: EMPTY, role: 'public' });
   readonly loading = signal(true);
@@ -28,10 +26,11 @@ export class Pickup {
   readonly role = computed(() => this.state().role);
   readonly admin = computed(() => this.role() === 'admin' && this.online());
   readonly owner = computed(() => this.admin() && !!this.state().owner);
-  readonly locked = computed(() => this.privateMode && !this.owner());
+  readonly lockdown = computed(() => this.state().lockdown !== false);
+  readonly locked = computed(() => !this.online() || (this.lockdown() && !this.owner()));
   readonly roleName = computed(() => this.state().access?.name ?? 'Public');
   readonly settings = computed(() => this.state().settings);
-  readonly canLock = computed(() => !this.privateMode && this.admin() && !!this.state().canLock);
+  readonly canLock = computed(() => !this.lockdown() && this.admin() && !!this.state().canLock);
   readonly activePlayers = computed(() => this.league().players.filter((p) => !p.archived));
   readonly attendance = computed(() => this.can('checkIn', 'checkout', 'register'));
   readonly season = computed(() => this.league().seasons.at(-1));
@@ -89,10 +88,6 @@ export class Pickup {
   private accept(s: Snapshot) {
     this.state.set(s);
     if (s.role !== 'admin') this.editing.set(0);
-    if (!this.privateMode && s.role === 'public')
-      try {
-        localStorage.setItem('pf-public', JSON.stringify(s.league));
-      } catch {}
   }
   async refresh(force = false) {
     if (!force && (this.busy() || this.refreshing)) return;
@@ -111,19 +106,13 @@ export class Pickup {
       this.online.set(true);
     } catch (e) {
       if (seq !== this.request) return;
-      this.online.set(false);
-      try {
-        this.state.set({
-          league: this.privateMode
-            ? EMPTY
-            : (JSON.parse(localStorage.getItem('pf-public') || 'null') ?? EMPTY),
-          revision: -1,
-          role: 'public',
-        });
-      } catch {
-        this.state.set({ league: EMPTY, revision: -1, role: 'public' });
-      }
-      if (e instanceof HttpErrorResponse && e.error?.error) this.error.set(e.error.error);
+      // A locked API is reachable. Keep login enabled without retaining the previous league.
+      const locked =
+        e instanceof HttpErrorResponse && e.status === 403 && e.error?.lockdown === true;
+      this.accept({ league: EMPTY, revision: -1, role: 'public', lockdown: true });
+      this.online.set(locked);
+      if (!locked && e instanceof HttpErrorResponse && e.error?.error)
+        this.error.set(e.error.error);
     } finally {
       this.loading.set(false);
       this.refreshing = false;

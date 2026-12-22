@@ -1,3 +1,13 @@
+.lockdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  .preference {
+    border-top: 0;
+  }
+}
 .login {
   max-width: 490px;
   margin: 7vh auto;
