@@ -1,18 +1,15 @@
 @let summary = stats();
 <tr [class.compact]="compact()">
-  <th scope="row">
-    Total
-    @if (summary.partial.size) {
-      <small>* Partial</small>
-    }
-  </th>
+  <th scope="row">Total</th>
   @for (k of keys(); track k) {
     <td>
       @if (compact()) {
         <span>{{ labels[k] }}</span>
       }
-      {{ k === 'pm' ? margin() : (summary.totals[k] ?? '—')
-      }}{{ summary.partial.has(k) ? '*' : '' }}
+      {{ k === 'pm' ? margin() : (summary.totals[k] ?? '—') }}
+      @if (summary.partial.has(k)) {
+        <small>{{ summary.coverage.get(k) }} of {{ team().length }} players recorded</small>
+      }
     </td>
   }
   @for (rate of summary.rates; track rate.label) {
@@ -20,7 +17,12 @@
       @if (compact()) {
         <span>{{ rate.label }}</span>
       }
-      {{ display(rate.value, true) }}{{ summary.partial.has(rate.label) ? '*' : '' }}
+      {{ display(rate.value, true) }}
+      @if (summary.partial.has(rate.label)) {
+        <small
+          >{{ summary.coverage.get(rate.label) }} of {{ team().length }} players recorded</small
+        >
+      }
     </td>
   }
 </tr>

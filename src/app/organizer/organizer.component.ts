@@ -6,13 +6,12 @@ import { Component, inject, computed, signal } from '@angular/core';
 import { Pickup, download } from '../pickup.service';
 import { form, FormField } from '@angular/forms/signals';
 import { MemberManagement } from '../membership/member-management/member-management.component';
-import { CheckIn } from '../check-in/check-in.component';
-import { KEYS, LABELS, SIDES } from '../pickup.constants';
+import { MVP_MINIMUMS, KEYS, LABELS, SIDES } from '../pickup.constants';
 import { box } from '../scorebook/box-score';
 import { board } from '../leaders/standings';
 @Component({
   selector: 'app-organizer',
-  imports: [SportIcon, CheckIn, FormField, MemberManagement, RoleSettings, ActivityLog],
+  imports: [SportIcon, FormField, MemberManagement, RoleSettings, ActivityLog],
   templateUrl: './organizer.component.html',
   styleUrl: './organizer.component.scss',
 })
@@ -20,33 +19,49 @@ export class Organizer {
   protected readonly device = inject(DevicePreferences);
   protected readonly p = inject(Pickup);
 
-  protected readonly sections = computed(() =>
+  protected readonly groups = computed(() =>
     [
       {
-        key: 'players',
-        title: 'Players',
-        show:
-          this.p.attendance() || this.p.can('profile', 'deletePlayer', 'merge', 'restorePlayer'),
+        name: 'League',
+        items: [
+          { key: 'league', title: 'League preferences', show: true },
+          {
+            key: 'games',
+            title: 'Seasons & games',
+            show: this.p.can('seasons', 'openNight', 'closeNight', 'manageHistory'),
+          },
+          { key: 'awards', title: 'Awards & eligibility', show: this.p.can('minimums') },
+        ],
       },
       {
-        key: 'games',
-        title: 'Seasons & games',
-        show: this.p.can('seasons', 'openNight', 'closeNight', 'manageHistory'),
+        name: 'Access',
+        items: [
+          {
+            key: 'membership',
+            title: 'Membership & reviews',
+            show: this.p.can('invite', 'profile', 'review'),
+          },
+          { key: 'roles', title: 'Roles & permissions', show: this.p.owner() },
+        ],
       },
       {
-        key: 'membership',
-        title: 'Membership & reviews',
-        show: this.p.can('invite', 'profile', 'review'),
+        name: 'System',
+        items: [
+          { key: 'backup', title: 'Backup & export', show: this.p.can('export') },
+          { key: 'activity', title: 'Activity log', show: this.p.owner() },
+        ],
       },
-      { key: 'roles', title: 'Roles & permissions', show: this.p.owner() },
-      { key: 'league', title: 'League preferences', show: this.p.can('minimums') },
-      { key: 'backup', title: 'Backup & export', show: this.p.can('export') },
-      { key: 'activity', title: 'Activity log', show: this.p.owner() },
-    ].filter((item) => item.show),
+    ]
+      .map((group) => ({ ...group, items: group.items.filter((item) => item.show) }))
+      .filter((group) => group.items.length),
   );
   protected readonly tab = computed(
-    () => this.sections().find((s) => s.key === this.p.section())?.key ?? this.sections()[0]?.key,
+    () =>
+      this.groups()
+        .flatMap((g) => g.items)
+        .find((i) => i.key === this.p.section())?.key ?? 'league',
   );
+  protected readonly eligibility = computed(() => this.p.league().mvpMinimums ?? MVP_MINIMUMS);
   private readonly loginData = signal({ password: '' });
   protected readonly auth = form(this.loginData);
   protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
@@ -99,11 +114,14 @@ export class Organizer {
     const minimums = [0, 1].map((i) =>
       Object.fromEntries(this.keys.map((k) => [k, Number(f.get(i + k))])),
     );
-    void this.p.send({ type: 'minimums', minimums }, 'Minimums updated');
-  }
-  protected merge(id: number, duplicate: number) {
-    if (confirm('Merge these players permanently?'))
-      void this.p.send({ type: 'merge', id, duplicate }, 'Merged');
+    const mvpMinimums = this.p.owner()
+      ? {
+          games: Number(f.get('mvpGames')),
+          attendance: Number(f.get('attendance')),
+          coverage: Number(f.get('coverage')),
+        }
+      : undefined;
+    void this.p.send({ type: 'minimums', minimums, mvpMinimums }, 'Minimums updated');
   }
   protected async backup() {
     try {
@@ -157,14 +175,16 @@ export class Organizer {
               ...KEYS.map((k) => LABELS[k]),
               ...KEYS.map((k) => LABELS[k] + '/G'),
             ],
-            ...board(l.nights).map((r) => [
-              this.p.label(r.id),
-              r.gp,
-              r.wins,
-              r.gp - r.wins,
-              ...KEYS.map((k) => r.totals[k]),
-              ...KEYS.map((k) => r.averages[k]),
-            ]),
+            ...board(l.nights)
+              .sort((a, b) => a.id - b.id)
+              .map((r) => [
+                this.p.label(r.id),
+                r.gp,
+                r.wins,
+                r.gp - r.wins,
+                ...KEYS.map((k) => r.totals[k]),
+                ...KEYS.map((k) => r.averages[k]),
+              ]),
           ];
     download(
       'pickup-' + kind + '.csv',

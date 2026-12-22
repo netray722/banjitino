@@ -116,7 +116,13 @@ The current lineup, waiting queue and live game state that members can follow du
 Dates, game counts, scores and named historical lineups shared with members. Individual performance remains private.
 
 **My Progress**\
-A member’s own participation, recent games, personal bests and trends over time.
+The shortcut in Players and the avatar menu that opens a member’s own player profile, including participation, recent games, personal bests and trends.
+
+**Statistics**\
+The Players view for reviewing published performance across the league. Sorting a column changes the order of the table. The league assigns places separately in Leaderboards and the MVP Race.
+
+**MVP Race**\
+Season standings based on weighted performance and participation. A provisional player has a score but no rank until they qualify. See the [qualification rules](docs/pickup-five-experience.md#mvp-race).
 
 **Nightly average**\
 A player’s average per eligible game for one night. Both Season and Career display nightly points.
@@ -125,7 +131,7 @@ A player’s average per eligible game for one night. Both Season and Career dis
 A personal box score measure of contributions less missed shots and turnovers. See the [formula](docs/pickup-five-experience.md#my-progress).
 
 **Recording coverage**\
-How many games or nights have usable published data for a metric. A missing recording is distinct from a recorded zero.
+How many games or nights have usable published data for a metric. A missing recording is distinct from a recorded zero. See [how complete and partial games count](docs/pickup-five-experience.md#zeros-and-missing-statistics).
 
 **Chemistry**\
 Up to three teammates with whom the member has the highest qualifying winning records.

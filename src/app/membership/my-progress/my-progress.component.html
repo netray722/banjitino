@@ -60,110 +60,139 @@
   </div>
 } @else {
   <div class="stack">
-    <div>
-      <div class="eyebrow">Private · {{ p.name(p.subject()!) }}</div>
-      <h1>My Progress</h1>
-    </div>
     <div class="actions">
-      <span class="tag">{{ games().length }} {{ games().length === 1 ? 'game' : 'games' }}</span
-      ><span class="tag">{{ wins() }} {{ wins() === 1 ? 'win' : 'wins' }}</span
-      ><span class="tag"
-        >{{ p.member()?.attendance?.length }}
-        {{ p.member()?.attendance?.length === 1 ? 'night' : 'nights' }}</span
-      >
-    </div>
-    <app-progress-chart [games]="games()" />
-    @if (insights().length) {
-      <section class="panel stack">
-        <h2>Personal notes</h2>
-        @for (message of insights(); track message) {
-          <p>{{ message }}</p>
-        }
-      </section>
-    }
-    <h2>Career</h2>
-    <div class="metrics">
-      @for (m of metrics(); track m.key) {
-        <article class="card pad stack">
-          <small>{{ labels[m.key] }} / game</small>
-          <h2>{{ display(m.average) }}</h2>
-          <span>Best {{ m.best ?? '—' }}</span>
-          <small>{{ m.count }} recorded</small>
-        </article>
+      @for (item of ['Overview', 'Progress', 'Game Log', 'Personal Bests']; track item) {
+        <button
+          [class.selected]="section() === item"
+          [attr.aria-pressed]="section() === item"
+          (click)="section.set(item)"
+        >
+          {{ item }}
+        </button>
       }
     </div>
-    <div class="pair">
-      @for (list of lists(); track list.name) {
+    @if (section() === 'Overview') {
+      <div class="actions">
+        <span class="tag"
+          >Career · {{ games().length }} {{ games().length === 1 ? 'game' : 'games' }}</span
+        >
+        <span class="tag">{{ wins() }}W · {{ games().length - wins() }}L</span>
+        <span class="tag">FG {{ display(shooting(), true) }}</span>
+      </div>
+    }
+    @if (section() === 'Overview' || section() === 'Personal Bests') {
+      @if (!other() && insights().length) {
         <section class="panel stack">
-          <h2>{{ list.name }}</h2>
-          <small
-            >{{ list.name === 'Chemistry' ? 'Winning together' : 'Toughest opponents' }} ·
-            Career</small
-          >
-          @for (m of list.entries; track m.id) {
-            <div class="row">
-              <pf-face [id]="m.id" [avatar]="p.player(m.id)?.avatar" /><strong>{{
-                p.name(m.id)
-              }}</strong
-              ><span
-                >{{ m.wins }}–{{ m.games - m.wins }} · {{ display(m.wins / m.games, true) }}</span
-              >
-            </div>
-          } @empty {
-            <p>Keep playing. Matchups need five shared games and a qualifying record.</p>
+          <h2>Personal notes</h2>
+          @for (message of insights(); track message) {
+            <p>{{ message }}</p>
           }
         </section>
       }
-    </div>
-    <details>
-      <summary>Attendance</summary>
-      <div class="actions">
-        @for (date of p.member()?.attendance; track $index) {
-          <span class="tag">{{ date }}</span>
+
+      <div class="metrics">
+        @for (m of metrics(); track m.key) {
+          <article class="card pad stack">
+            <small>{{ labels[m.key] }} / game</small>
+            <h2>{{ display(m.average) }}</h2>
+            <span>Best {{ m.best ?? '—' }}</span>
+            <small>{{ m.count }} recorded</small>
+          </article>
         }
       </div>
-    </details>
-    <app-reviews />
-    <h2>Game log</h2>
-    @for (g of games(); track g.id) {
-      <details [open]="p.section() === g.id.toString()">
-        <summary>
-          {{ g.date }} · Game {{ g.id }} · {{ g.won ? 'Win' : 'Loss' }} {{ g.score?.join(' – ') }}
-        </summary>
-        <div class="stack">
-          <div class="actions">
-            @for (k of keys; track k) {
-              <span class="tag">{{ labels[k] }} {{ g.stats[k] ?? '—' }}</span>
-            }
-          </div>
-          @if (p.can('request') && g.published) {
-            <form
-              class="stack"
-              (submit)="$event.preventDefault(); request(g.id, stat.value, value.value, note.value)"
-            >
-              <h3>Request a correction</h3>
-              <div class="pair">
-                <label
-                  >Statistic<select #stat aria-label="Statistic">
-                    @for (k of keys; track k) {
-                      @if (k !== 'pm') {
-                        <option [value]="k">{{ labels[k] }}</option>
-                      }
-                    }
-                  </select></label
-                >
-                <label
-                  >Correct value<input required #value type="number" min="0" max="999"
-                /></label>
-              </div>
-              <label>Reason<input required #note maxlength="400" /></label>
-              <button [disabled]="p.busy()">Send for review</button>
-            </form>
+    }
+    @if (section() === 'Progress' || section() === 'Overview') {
+      <app-progress-chart [games]="games()" />
+    }
+    @if (section() === 'Overview') {
+      @if (!other()) {
+        <div class="pair">
+          @for (list of lists(); track list.name) {
+            <section class="panel stack">
+              <h2>{{ list.name }}</h2>
+              <small
+                >{{ list.name === 'Chemistry' ? 'Winning together' : 'Toughest opponents' }} ·
+                Career</small
+              >
+              @for (m of list.entries; track m.id) {
+                <div class="row">
+                  <pf-face [id]="m.id" [avatar]="p.player(m.id)?.avatar" /><strong>{{
+                    p.name(m.id)
+                  }}</strong
+                  ><span
+                    >{{ m.wins }}–{{ m.games - m.wins }} ·
+                    {{ display(m.wins / m.games, true) }}</span
+                  >
+                </div>
+              } @empty {
+                <p>Keep playing. Matchups need five shared games and a qualifying record.</p>
+              }
+            </section>
           }
         </div>
-      </details>
-    } @empty {
-      <p>Your games and personal bests will appear here after you play.</p>
+      }
+      @if (!other() || p.can('attendance')) {
+        <details>
+          <summary>Attendance</summary>
+          <div class="actions">
+            @for (date of attendance(); track $index) {
+              <span class="tag">{{ date }}</span>
+            }
+          </div>
+        </details>
+      }
+      @if (!other()) {
+        <app-reviews />
+      }
+    }
+    @if (section() === 'Game Log') {
+      <h2>Game log</h2>
+      @for (g of games(); track g.id) {
+        <details [open]="p.section() === g.id.toString()">
+          <summary>
+            {{ g.date }} · Game {{ g.id }} · {{ g.won ? 'Win' : 'Loss' }} {{ g.score?.join(' – ') }}
+          </summary>
+          <div class="stack">
+            <div class="actions">
+              @if (!g.published) {
+                <p>{{ g.pending ? 'Pending' : 'No stats recorded' }}</p>
+              } @else {
+                @for (k of keys; track k) {
+                  <span class="tag">{{ labels[k] }} {{ g.stats[k] ?? '—' }}</span>
+                }
+              }
+            </div>
+            @if (!other() && p.can('request') && g.published) {
+              <form
+                class="stack"
+                (submit)="
+                  $event.preventDefault(); request(g.id, stat.value, value.value, note.value)
+                "
+              >
+                <h3>Request a correction</h3>
+                <div class="pair">
+                  <label
+                    >Statistic<select #stat aria-label="Statistic">
+                      @for (k of keys; track k) {
+                        @if (k !== 'pm') {
+                          <option [value]="k">{{ labels[k] }}</option>
+                        }
+                      }
+                    </select></label
+                  >
+                  <label
+                    >Correct value<input required #value type="number" min="0" max="999"
+                  /></label>
+                </div>
+                <label>Reason<input required #note maxlength="400" /></label>
+                <button [disabled]="p.busy() || p.preview()">Send for review</button>
+              </form>
+            }
+          </div>
+        </details>
+      } @empty {
+        <p>No appearances yet.</p>
+      }
     }
   </div>
 }

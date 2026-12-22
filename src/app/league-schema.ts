@@ -141,6 +141,9 @@ const night = rotation.extend({
   undo: rotation.optional(),
 });
 const awards = z.object({ games: id, field: id, three: id, win: id });
+const mvpMinimums = z
+  .object({ games: id, attendance: number.max(100), coverage: number.max(100) })
+  .optional();
 const minimums = z.tuple([awards, awards]);
 const values = z.partialRecord(z.enum(KEYS), z.number());
 const archived = z.object({
@@ -196,6 +199,7 @@ export const backup = z.object({
     .optional(),
   nights: z.array(night),
   serial: number,
+  mvpMinimums,
   minimums,
   previous: z.record(z.string().regex(/^\d+$/), ids),
 });
@@ -246,7 +250,7 @@ export const action = z.discriminatedUnion('type', [
     publish: z.boolean(),
     useRecorded: z.boolean().optional(),
   }),
-  z.object({ type: z.literal('minimums'), minimums }),
+  z.object({ type: z.literal('minimums'), minimums, mvpMinimums }),
   z.object({ type: z.literal('restore'), data: backup }),
   z.object({ type: z.enum(['checkIn', 'checkout', 'sub']), id: z.int(), score }),
   z.object({ type: z.enum(['closeNight', 'cancel', 'undo', 'rebalance']) }),

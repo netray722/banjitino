@@ -1,4 +1,5 @@
 import type { Key, League, Sheet, Teams } from './pickup.types';
+export const MVP_MINIMUMS = { games: 5, attendance: 30, coverage: 60 };
 export const EMPTY: League = {
   serial: 0,
   players: [],

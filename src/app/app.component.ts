@@ -32,44 +32,44 @@ export class App {
   protected readonly p = inject(Pickup);
   protected readonly unlocking = signal(false);
   protected readonly device = inject(DevicePreferences);
-  protected readonly nav = computed(() =>
-    this.p.admin()
-      ? [
-          'Court',
-          ...(this.p.subject() && this.p.can('ownStats') ? ['My Progress'] : []),
-          'Players',
-          'Statistics',
-          'History',
-          'Roster',
-          'Settings',
-        ]
-      : ['Court', 'My Progress', 'History', 'Roster', 'Profile'],
+  protected readonly settingsAvailable = computed(
+    () =>
+      this.p.admin() &&
+      (this.p.owner() ||
+        this.p.canLock() ||
+        this.p.can(
+          'seasons',
+          'openNight',
+          'closeNight',
+          'manageHistory',
+          'invite',
+          'profile',
+          'review',
+          'minimums',
+          'export',
+        )),
   );
-  protected readonly icons: Record<string, string> = {
-    'My Progress': 'chart',
-    Profile: 'Players',
-    Roster: 'Players',
-    Statistics: 'chart',
-  };
+  protected readonly nav = computed(() => [
+    ...(this.p.can('court') || this.p.admin() ? ['Court'] : []),
+    'Players',
+    ...(this.p.can('history') ? ['History'] : []),
+    ...(this.settingsAvailable() ? ['Settings'] : []),
+  ]);
   protected readonly view = computed(() => {
     if (this.p.screen()) return 'court';
     const page = this.p.page();
-    if (!this.p.admin() && !['court', 'history', 'profile', 'progress', 'roster'].includes(page))
-      return 'profile';
+    if (['players', 'roster', 'progress', 'statistics'].includes(page)) return 'players';
+    if (page === 'settings' && !this.settingsAvailable()) return 'profile';
     if (page === 'history' && !this.p.can('history')) return 'profile';
-    if (page === 'progress' && !this.p.can('ownStats')) return 'profile';
-    if (
-      page === 'statistics' &&
-      !this.p.can('allStats', 'recordStats', 'editStats', 'publishStats')
-    )
-      return 'settings';
+    if (!this.p.admin() && !['court', 'history', 'profile'].includes(page)) return 'profile';
     return page;
   });
   protected readonly me = computed(() =>
     this.p.activePlayers().find((v) => v.id === this.p.subject()),
   );
   protected navigate(tab: string) {
-    if (tab === 'Players') this.p.focusPlayer.set(0);
+    this.p.focusPlayer.set(0);
+    if (tab === 'My Progress') this.p.playersView.set('My Progress');
     location.hash = tab === 'My Progress' ? 'progress' : tab.toLowerCase();
   }
   protected exitDisplay() {

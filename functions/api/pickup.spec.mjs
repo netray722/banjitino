@@ -159,10 +159,11 @@ async function emulator(t, useR2 = true, seedPending = false) {
   function client() {
     const ip = '192.0.2.' + ++clientId;
     let cookie = '';
-    const call = async (path, body, status = 200, photo = false) => {
+    const call = async (path, body, status = 200, photo = false, preview = false) => {
       const res = await mf.dispatchFetch(api + path, {
         method: body ? 'POST' : 'GET',
         headers: {
+          ...(preview ? { 'X-Pickup-Preview': 'player' } : {}),
           Origin: base,
           Cookie: cookie,
           'CF-Connecting-IP': ip,
@@ -203,6 +204,7 @@ async function emulator(t, useR2 = true, seedPending = false) {
     };
     return {
       post,
+      preview: (data, status = 200) => call('', data, status, false, true),
       raw: (data, status) => call('', data, status),
       get: (path = '', status = 200) => call(path, undefined, status),
       upload: (body = new Uint8Array([255, 216, 255, 217]), status = 200) =>
@@ -407,6 +409,22 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   assert.equal(view.league.players[0].rating, undefined);
   assert.equal(view.league.nights[0].games[0].published.totals[4].pts, 14);
   await p.post('viewStats', { id: 4 });
+  const table = (await p.post('viewBoard')).rows;
+  assert.ok(table.length > 0);
+  assert.equal(table[0].rank, undefined);
+  assert.equal(table[0].games, undefined);
+  assert.equal(table[0].mvp, undefined);
+  assert.equal(view.membership.members.find((m) => m.player === 3).roleName, 'Admin');
+  await p.post('viewBoard', { ranked: true }, 403);
+  await q.post('viewBoard', {}, 403);
+  const standings = (await owner.post('viewBoard', { ranked: true })).rows;
+  assert.equal(typeof standings[0].mvp, 'number');
+  assert.deepEqual(standings[0].games, []);
+  await p.post(
+    'minimums',
+    { minimums: view.league.minimums, mvpMinimums: { games: 1, attendance: 1, coverage: 1 } },
+    400,
+  );
   await p.post('requestStat', { game: 6, stat: 'ast', value: 3, explanation: 'Missed pass' });
   const request = (await p.get()).membership.requests[0];
   const decision = { id: request.id, approve: true, reason: 'Reviewed' };
@@ -443,7 +461,22 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   assert.equal((await q.get()).role, 'admin');
   assert.equal((await q.get()).owner, true);
   await q.post('deleteAccount', {}, 400);
+  await q.post('previewPlayer');
+  const preview = await q.preview();
+  assert.equal(preview.subject, 4);
+  assert.equal(preview.role, 'player');
+  assert.equal(preview.owner, false);
+  assert.equal(preview.settings, undefined);
+  assert.equal(preview.league.nights[0].games[0].published, undefined);
+  await q.preview({ type: 'selfCheckIn', revision: preview.revision }, 403);
+  await q.preview({ type: 'logout' }, 403);
+  assert.equal((await q.get()).owner, true);
+  assert.ok((await q.get('?activity')).some((e) => e.summary.includes('Player preview')));
+  await q.post('saveRole', { role: 'player', name: 'Player', permissions: ['court'] });
+  assert.deepEqual((await q.preview()).access.permissions, ['court']);
   await q.post('setLockdown', { enabled: true });
+  await q.preview(undefined, 403);
+  assert.equal((await q.get()).owner, true);
   const again = client();
   await again.post('signIn', { email: 'second@example.test', password });
   assert.equal((await again.get()).owner, true);

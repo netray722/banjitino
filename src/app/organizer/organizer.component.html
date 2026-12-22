@@ -1,28 +1,4 @@
 <div class="stack">
-  @if (p.role() !== 'kiosk' && !p.section()) {
-    <details class="appearance">
-      <summary>Appearance</summary>
-      <div class="stack">
-        <div class="segments">
-          @for (t of device.themes; track t) {
-            <button [class.on]="device.theme() === t" (click)="device.setTheme(t)">
-              <pf-icon [name]="t === 'System' ? 'screen' : t === 'Light' ? 'sun' : 'moon'" />{{ t }}
-            </button>
-          }
-        </div>
-        @for (o of device.options; track o[0]) {
-          <button
-            class="row preference"
-            role="switch"
-            [attr.aria-checked]="device[o[0]]()"
-            (click)="device.toggle(o[0])"
-          >
-            {{ o[1] }}<i></i>
-          </button>
-        }
-      </div>
-    </details>
-  }
   @if (!p.admin()) {
     <form class="panel stack login" (submit)="$event.preventDefault(); login()">
       <div>
@@ -53,248 +29,297 @@
           <button (click)="p.send({ type: 'kiosk' })">Lock to check-in</button>
         }
         <a href="#profile">My profile</a>
-        <button (click)="p.send({ type: 'logout' })">Sign out</button>
+        <button [disabled]="p.preview()" (click)="p.send({ type: 'logout' })">Sign out</button>
       </div>
     </div>
-    @if (p.owner()) {
-      <div class="panel lockdown">
-        <div>
-          <strong>Lockdown</strong>
-          <p id="lockdown-status">
-            {{
-              p.lockdown()
-                ? 'Only the owner can access Pickup Five.'
-                : 'Only approved members can access the league.'
-            }}
-          </p>
-        </div>
-        <button
-          class="row preference"
-          role="switch"
-          aria-label="Lockdown"
-          aria-describedby="lockdown-status"
-          [attr.aria-checked]="p.lockdown()"
-          [disabled]="p.busy()"
-          (click)="toggleLockdown()"
-        >
-          {{ p.lockdown() ? 'On' : 'Off' }}<i></i>
-        </button>
-      </div>
-    }
-    <nav aria-label="Settings sections">
-      @for (item of sections(); track item.key) {
-        <a
-          [href]="'#settings/' + item.key"
-          [attr.aria-current]="tab() === item.key ? 'page' : null"
-          >{{ item.title }}</a
-        >
-      }
-    </nav>
-    @switch (tab()) {
-      @case ('players') {
-        <app-check-in [management]="true" />
-        @if (p.can('merge')) {
-          <details>
-            <summary>Merge duplicate profiles</summary>
-            <div class="pair">
-              <label
-                >Keep<select #keep>
-                  @for (v of p.activePlayers(); track v.id) {
-                    <option [value]="v.id">{{ p.label(v.id) }}</option>
-                  }
-                </select></label
-              >
-              <label
-                >Duplicate<select #dup>
-                  @for (v of p.activePlayers(); track v.id) {
-                    <option [value]="v.id">{{ p.label(v.id) }}</option>
-                  }
-                </select></label
-              >
-              <button (click)="merge(+keep.value, +dup.value)">Merge</button>
-            </div>
-          </details>
-        }
-      }
-      @case ('membership') {
-        <app-member-management />
-      }
-      @case ('roles') {
-        <app-role-settings />
-      }
-      @case ('activity') {
-        <app-activity-log />
-      }
-      @case ('games') {
-        @if (active(); as season) {
-          @if (p.night(); as night) {
-            <section class="panel row">
-              <div>
-                <div class="eyebrow">{{ season.name }} · {{ night.date }}</div>
-                <h2>{{ night.name }}</h2>
-              </div>
-              <div class="actions">
-                @if (p.can('checkIn', 'checkout')) {
-                  <a class="button" href="#check-in">Check in</a>
-                }
-                <a class="button primary" href="#court">Go to court →</a>
-                @if (p.can('closeNight')) {
-                  <button
-                    [disabled]="!!night.active"
-                    (click)="confirm('closeNight', 'Close this night?')"
-                  >
-                    End night
-                  </button>
-                }
-              </div>
-            </section>
-          } @else {
-            @if (p.can('openNight')) {
-              <form
-                #open
-                class="panel stack"
-                (submit)="$event.preventDefault(); create(open, false)"
-              >
-                <div>
-                  <div class="eyebrow">{{ season.name }}</div>
-                  <h2>Open a night</h2>
-                </div>
-                <div class="pair">
-                  <label>Night name<input required name="name" placeholder="Friday pickup" /></label
-                  ><label>Date<input type="date" required name="date" [value]="today" /></label>
-                </div>
-                <label><input type="checkbox" name="free" /> Enable free throws</label>
-                <button class="primary">Open night</button>
-              </form>
-            } @else {
-              <p>No night is open.</p>
-            }
-            @if (p.can('seasons')) {
-              <details>
-                <summary>Close {{ season.name }}</summary>
-                <div class="pair">
-                  <label>End date<input #end type="date" [value]="today" /></label
-                  ><button
-                    (click)="
-                      confirm(
-                        'closeSeason',
-                        'Archive this season and its standings?',
-                        season.id,
-                        end.value
-                      )
-                    "
-                  >
-                    Close season
-                  </button>
-                </div>
-              </details>
-            }
+
+    <div class="settings-layout" [class.detail]="!!p.section()">
+      <nav aria-label="Settings sections">
+        @for (group of groups(); track group.name) {
+          <div class="eyebrow">{{ group.name }}</div>
+          @for (item of group.items; track item.key) {
+            <a
+              [href]="'#settings/' + item.key"
+              [attr.aria-current]="tab() === item.key ? 'page' : null"
+              >{{ item.title }}</a
+            >
           }
-        } @else if (p.can('seasons')) {
-          <form
-            class="panel stack"
-            (submit)="
-              $event.preventDefault();
-              p.send({ type: 'season', name: title.value, date: date.value })
-            "
-          >
-            <h2>Create a season</h2>
-            <div class="pair">
-              <label>Season name<input required #title placeholder="Spring league" /></label>
-              <label>Start date<input type="date" required #date [value]="today" /></label
-              ><button class="primary">Create season</button>
-            </div>
-          </form>
         }
-        @if (!active() && !p.can('seasons')) {
-          <p>Ask a season manager to create a season before opening a night.</p>
-        }
-        @if (p.can('manageHistory') && p.league().seasons.length) {
-          <details>
-            <summary>Backfill a past night</summary>
-            <form class="stack" #past (submit)="$event.preventDefault(); create(past, true)">
-              <div class="pair">
-                <label
-                  >Season<select name="season">
-                    @for (s of p.league().seasons; track s.id) {
-                      <option [value]="s.id">{{ s.name }}</option>
-                    }
-                  </select></label
+      </nav>
+      <div class="stack section">
+        <a class="back" href="#settings">← Settings</a>
+        @switch (tab()) {
+          @case ('league') {
+            @if (p.owner()) {
+              <div class="panel lockdown">
+                <div>
+                  <strong>Lockdown</strong>
+                  <p id="lockdown-status">
+                    {{
+                      p.lockdown()
+                        ? 'Only the owner can access Pickup Five.'
+                        : 'Only approved members can access the league.'
+                    }}
+                  </p>
+                </div>
+                <button
+                  class="row preference"
+                  role="switch"
+                  aria-label="Lockdown"
+                  aria-describedby="lockdown-status"
+                  [attr.aria-checked]="p.lockdown()"
+                  [disabled]="p.busy()"
+                  (click)="toggleLockdown()"
                 >
-                <label>Night name<input required name="name" /></label
-                ><label>Date<input type="date" name="date" required /></label>
-              </div>
-              <label><input type="checkbox" name="free" /> Enable free throws</label
-              ><button>Create past night</button>
-            </form>
-          </details>
-        }
-        @if (p.can('seasons')) {
-          @for (s of p.league().seasons; track s.id) {
-            @if (s.end) {
-              <div class="row panel">
-                {{ s.name }} · Archived<button
-                  (click)="
-                    confirm(
-                      'archive',
-                      'Replace archived standings and awards using current results?',
-                      s.id
-                    )
-                  "
-                >
-                  Recalculate archive
+                  {{ p.lockdown() ? 'On' : 'Off' }}<i></i>
                 </button>
               </div>
             }
+
+            <details open class="appearance">
+              <summary>Appearance</summary>
+              <div class="stack">
+                <div class="segments">
+                  @for (t of device.themes; track t) {
+                    <button [class.on]="device.theme() === t" (click)="device.setTheme(t)">
+                      <pf-icon
+                        [name]="t === 'System' ? 'screen' : t === 'Light' ? 'sun' : 'moon'"
+                      />{{ t }}
+                    </button>
+                  }
+                </div>
+                @for (o of device.options; track o[0]) {
+                  <button
+                    class="row preference"
+                    role="switch"
+                    [attr.aria-checked]="device[o[0]]()"
+                    (click)="device.toggle(o[0])"
+                  >
+                    {{ o[1] }}<i></i>
+                  </button>
+                }
+              </div>
+            </details>
           }
-        }
-      }
-      @case ('league') {
-        <details open>
-          <summary>Award minimums</summary>
-          <form class="stack" #awards (submit)="$event.preventDefault(); minimums(awards)">
-            @for (set of p.league().minimums; track $index; let i = $index) {
-              <h3>{{ i ? 'Season' : 'Nightly' }}</h3>
-              <div class="actions">
-                @for (k of keys; track k; let j = $index) {
+          @case ('membership') {
+            @defer (on immediate) {
+              <app-member-management />
+            }
+          }
+          @case ('roles') {
+            @defer (on immediate) {
+              <app-role-settings />
+            }
+          }
+          @case ('activity') {
+            <app-activity-log />
+          }
+          @case ('games') {
+            @if (active(); as season) {
+              @if (p.night(); as night) {
+                <section class="panel row">
+                  <div>
+                    <div class="eyebrow">{{ season.name }} · {{ night.date }}</div>
+                    <h2>{{ night.name }}</h2>
+                  </div>
+                  <div class="actions">
+                    @if (p.can('checkIn', 'checkout')) {
+                      <a class="button" href="#check-in">Check in</a>
+                    }
+                    <a class="button primary" href="#court">Go to court →</a>
+                    @if (p.can('closeNight')) {
+                      <button
+                        [disabled]="!!night.active"
+                        (click)="confirm('closeNight', 'Close this night?')"
+                      >
+                        End night
+                      </button>
+                    }
+                  </div>
+                </section>
+              } @else {
+                @if (p.can('openNight')) {
+                  <form
+                    #open
+                    class="panel stack"
+                    (submit)="$event.preventDefault(); create(open, false)"
+                  >
+                    <div>
+                      <div class="eyebrow">{{ season.name }}</div>
+                      <h2>Open a night</h2>
+                    </div>
+                    <div class="pair">
+                      <label
+                        >Night name<input required name="name" placeholder="Friday pickup" /></label
+                      ><label>Date<input type="date" required name="date" [value]="today" /></label>
+                    </div>
+                    <label><input type="checkbox" name="free" /> Enable free throws</label>
+                    <button class="primary">Open night</button>
+                  </form>
+                } @else {
+                  <p>No night is open.</p>
+                }
+                @if (p.can('seasons')) {
+                  <details>
+                    <summary>Close {{ season.name }}</summary>
+                    <div class="pair">
+                      <label>End date<input #end type="date" [value]="today" /></label
+                      ><button
+                        (click)="
+                          confirm(
+                            'closeSeason',
+                            'Archive this season and its standings?',
+                            season.id,
+                            end.value
+                          )
+                        "
+                      >
+                        Close season
+                      </button>
+                    </div>
+                  </details>
+                }
+              }
+            } @else if (p.can('seasons')) {
+              <form
+                class="panel stack"
+                (submit)="
+                  $event.preventDefault();
+                  p.send({ type: 'season', name: title.value, date: date.value })
+                "
+              >
+                <h2>Create a season</h2>
+                <div class="pair">
+                  <label>Season name<input required #title placeholder="Spring league" /></label>
+                  <label>Start date<input type="date" required #date [value]="today" /></label
+                  ><button class="primary">Create season</button>
+                </div>
+              </form>
+            }
+            @if (!active() && !p.can('seasons')) {
+              <p>Ask a season manager to create a season before opening a night.</p>
+            }
+            @if (p.can('manageHistory') && p.league().seasons.length) {
+              <details>
+                <summary>Backfill a past night</summary>
+                <form class="stack" #past (submit)="$event.preventDefault(); create(past, true)">
+                  <div class="pair">
+                    <label
+                      >Season<select name="season">
+                        @for (s of p.league().seasons; track s.id) {
+                          <option [value]="s.id">{{ s.name }}</option>
+                        }
+                      </select></label
+                    >
+                    <label>Night name<input required name="name" /></label
+                    ><label>Date<input type="date" name="date" required /></label>
+                  </div>
+                  <label><input type="checkbox" name="free" /> Enable free throws</label
+                  ><button>Create past night</button>
+                </form>
+              </details>
+            }
+            @if (p.can('seasons')) {
+              @for (s of p.league().seasons; track s.id) {
+                @if (s.end) {
+                  <div class="row panel">
+                    {{ s.name }} · Archived<button
+                      (click)="
+                        confirm(
+                          'archive',
+                          'Replace archived standings and awards using current results?',
+                          s.id
+                        )
+                      "
+                    >
+                      Recalculate archive
+                    </button>
+                  </div>
+                }
+              }
+            }
+          }
+          @case ('awards') {
+            <details open>
+              <summary>Award minimums</summary>
+              <form class="stack" #awards (submit)="$event.preventDefault(); minimums(awards)">
+                @for (set of p.league().minimums; track $index; let i = $index) {
+                  <h3>{{ i ? 'Season' : 'Nightly' }}</h3>
+                  <div class="actions">
+                    @for (k of keys; track k; let j = $index) {
+                      <label
+                        >{{ names[j]
+                        }}<input type="number" required min="1" [name]="i + k" [value]="set[k]"
+                      /></label>
+                    }
+                  </div>
+                }
+                @if (p.owner()) {
+                  <h3>Season MVP eligibility</h3>
+                  <div class="actions">
+                    <label
+                      >Complete games<input
+                        name="mvpGames"
+                        type="number"
+                        required
+                        min="1"
+                        [value]="eligibility().games"
+                    /></label>
+                    <label
+                      >Attendance (%)<input
+                        name="attendance"
+                        type="number"
+                        required
+                        min="0"
+                        max="100"
+                        [value]="eligibility().attendance"
+                    /></label>
+                    <label
+                      >Complete games (%)<input
+                        name="coverage"
+                        type="number"
+                        required
+                        min="0"
+                        max="100"
+                        [value]="eligibility().coverage"
+                    /></label>
+                  </div>
+                }
+                <button [disabled]="p.preview()">Save minimums</button>
+              </form>
+            </details>
+          }
+          @case ('backup') {
+            <details open>
+              <summary>{{ p.owner() ? 'Export & restore' : 'Export data' }}</summary>
+              <div class="stack">
+                <div class="actions">
+                  @if (p.can('allStats') && p.can('lineups')) {
+                    <button (click)="export('players')">Players CSV</button>
+                  }
+                  <button (click)="export('games')">Results CSV</button>
+                  <button (click)="backup()">
+                    {{ p.owner() ? 'JSON backup' : 'Permitted data (JSON)' }}
+                  </button>
+                </div>
+                @if (p.owner()) {
                   <label
-                    >{{ names[j]
-                    }}<input type="number" required min="1" [name]="i + k" [value]="set[k]"
+                    >Restore basketball records<input
+                      type="file"
+                      accept=".json"
+                      (change)="
+                        restore($any($event.target).files[0]); $any($event.target).value = ''
+                      "
                   /></label>
                 }
               </div>
-            }
-            <button>Save minimums</button>
-          </form>
-        </details>
-      }
-      @case ('backup') {
-        <details open>
-          <summary>{{ p.owner() ? 'Export & restore' : 'Export data' }}</summary>
-          <div class="stack">
-            <div class="actions">
-              @if (p.can('allStats') && p.can('lineups')) {
-                <button (click)="export('players')">Players CSV</button>
-              }
-              <button (click)="export('games')">Results CSV</button>
-              <button (click)="backup()">
-                {{ p.owner() ? 'JSON backup' : 'Permitted data (JSON)' }}
-              </button>
-            </div>
-            @if (p.owner()) {
-              <label
-                >Restore basketball records<input
-                  type="file"
-                  accept=".json"
-                  (change)="restore($any($event.target).files[0]); $any($event.target).value = ''"
-              /></label>
-            }
-          </div>
-        </details>
-      }
-      @default {
-        <p>Your role has no available settings.</p>
-      }
-    }
+            </details>
+          }
+          @default {
+            <p>Your role has no available settings.</p>
+          }
+        }
+      </div>
+    </div>
   }
 </div>

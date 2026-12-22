@@ -16,12 +16,15 @@
           <div class="actions">
             <button
               class="primary"
-              [disabled]="p.busy()"
+              [disabled]="p.busy() || p.preview()"
               (click)="review(item.id, true, reason.value)"
             >
               Approve
             </button>
-            <button [disabled]="p.busy()" (click)="review(item.id, false, reason.value)">
+            <button
+              [disabled]="p.busy() || p.preview()"
+              (click)="review(item.id, false, reason.value)"
+            >
               Reject
             </button>
           </div>

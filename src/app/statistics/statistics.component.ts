@@ -13,6 +13,7 @@ import type { StatColumn, StatisticsMode, StatSort } from './statistics.types';
 export class Statistics {
   protected readonly p = inject(Pickup);
   readonly rows = input<BoardRow[]>([]);
+  readonly showRank = input(true);
   readonly summary = input(false);
 
   protected readonly modes = STATISTICS_MODES;
@@ -20,7 +21,9 @@ export class Statistics {
   protected readonly columns = computed(() => {
     const advanced =
       this.mode() === 'Advanced'
-        ? Object.keys(this.rows()[0]?.advanced ?? {}).filter((k) => !k.endsWith('attempts'))
+        ? Array.from(new Set(this.rows().flatMap((r) => Object.keys(r.advanced)))).filter(
+            (k) => !k.endsWith('attempts') && k !== 'EFF games',
+          )
         : [];
     return statColumns(this.mode(), advanced);
   });

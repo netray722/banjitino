@@ -13,6 +13,7 @@ import { Component, computed, inject, signal, input } from '@angular/core';
 export class ProgressChart {
   protected readonly p = inject(Pickup);
   readonly games = input<PersonalGame[]>([]);
+  protected readonly inspected = signal<number | null>(null);
   protected readonly selected = signal(0);
   protected readonly night = signal(0);
   protected readonly key = signal('EFF');
@@ -67,8 +68,10 @@ export class ProgressChart {
       size,
     );
     const values = data.flatMap((d) => (d.value == null ? [] : [d.value]));
-    const max = Math.max(1, ...values),
-      min = Math.min(0, ...values);
+    const min = Math.floor(Math.min(0, ...values));
+    const step = Math.max(1, Math.ceil((Math.max(0, ...values) - min) / 4));
+    const max = min + 4 * step;
+    const ticks = Array.from({ length: 5 }, (_, i) => max - step * i);
     const y = (v: number | undefined) =>
       v == null ? undefined : 138 - (116 * (v - min)) / (max - min);
     const means = new Map(
@@ -82,6 +85,8 @@ export class ProgressChart {
     );
     const points = data.map((d, i) => ({
       ...d,
+      mean: night ? average.value : trend[i],
+      seasonAverage: career && !night ? means.get(d.n.season) : undefined,
       pending: d.games.some((g) => g.pending),
       reference: career && !night ? y(means.get(d.n.season)) : undefined,
       x: i * 82 + 41,
@@ -96,6 +101,7 @@ export class ProgressChart {
     const change = !night && recent != null && prior != null ? recent - prior : undefined;
     return {
       points,
+      ticks,
       average,
       change,
       prior,
@@ -109,11 +115,19 @@ export class ProgressChart {
         : undefined,
     };
   });
+  protected readonly current = computed(() => {
+    const points = this.chart().points;
+    return points[this.inspected() ?? points.length - 1] ?? points.at(-1);
+  });
+  protected drill(id: number) {
+    this.inspected.set(null);
+    this.night.set(id);
+  }
   protected format(v?: number) {
     return display(v) + (v != null && this.key().endsWith('%') ? '%' : '');
   }
   protected period(value: string) {
     this.selected.set(Number(value));
-    this.night.set(0);
+    this.drill(0);
   }
 }

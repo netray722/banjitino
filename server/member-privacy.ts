@@ -98,7 +98,9 @@ export function leagueView(league: League, c: LeagueViewer): League {
   if (c.role === 'public') return structuredClone(EMPTY);
   if (c.owner) return league;
   const players = league.players
-    .filter((p) => !p.archived || c.can('restorePlayer', 'lineups') || p.id === c.subject)
+    .filter(
+      (p) => !p.archived || c.can('restorePlayer', 'lineups', 'allStats') || p.id === c.subject,
+    )
     .map((p) => visibleProfile(p, c));
   const nights = league.nights
     .filter((n) => !n.closed || c.can('history', 'attendance'))
@@ -107,7 +109,11 @@ export function leagueView(league: League, c: LeagueViewer): League {
     c.role === 'kiosk'
       ? []
       : league.seasons.map(({ id, start, end, name }) => ({ id, start, end, name }));
-  const result = { ...structuredClone(EMPTY), players, nights, seasons };
+  const result: League = { ...structuredClone(EMPTY), players, nights, seasons };
+  if (c.can('minimums') || (c.can('allStats') && c.can('viewRankings'))) {
+    result.minimums = league.minimums;
+    result.mvpMinimums = league.mvpMinimums;
+  }
   if (
     c.can('manageHistory', 'deleteHistory') &&
     c.can('lineups') &&

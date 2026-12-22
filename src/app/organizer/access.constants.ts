@@ -15,6 +15,7 @@ export const PERMISSION_GROUPS = [
     actions: [
       ['court', 'Live court'],
       ['history', 'Shared results'],
+      ['viewRankings', 'View rankings and awards (requires all individual statistics)'],
       ['allStats', 'All individual statistics'],
       ['lineups', 'Historical lineups'],
       ['attendance', 'Attendance history'],
@@ -91,6 +92,7 @@ export const DEFAULT_ROLES: AccessRole[] = [
     permissions: PERMISSIONS.filter(
       (p) =>
         ![
+          'viewRankings',
           'ratings',
           'deletePlayer',
           'restorePlayer',

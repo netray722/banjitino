@@ -153,6 +153,20 @@ export function validateLine(line: Line) {
     'Two-point makes exceed attempts.',
   );
 }
+// Complete sheets used to omit optional counts. Normalize the calculated copy only.
+export function completeCounts(line: Line) {
+  line.pf ??= 0;
+  if (line.reb == null) line.reb = (line.oreb ?? 0) + (line.dreb ?? 0);
+  if (line.reb === 0 && line.oreb == null && line.dreb == null) {
+    line.oreb = line.dreb = 0;
+  } else if (line.dreb != null && line.dreb <= line.reb) {
+    line.oreb ??= line.reb - line.dreb;
+  } else if (line.oreb != null && line.oreb <= line.reb) {
+    line.dreb ??= line.reb - line.oreb;
+  }
+  for (const key of CORE) line[key] ??= 0;
+}
+
 export function box(game: Game, sheet: Sheet | undefined, free: boolean, check = false) {
   free = game.free ?? free;
   const roster = sheet?.roster ?? game.roster;
@@ -245,6 +259,7 @@ export function box(game: Game, sheet: Sheet | undefined, free: boolean, check =
           'Complete every core field or save a draft.',
         );
       }
+      if (sheet?.complete) completeCounts(l);
       score[side] += l.pts ?? 0;
     }),
   );

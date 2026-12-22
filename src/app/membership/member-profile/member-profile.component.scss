@@ -46,3 +46,9 @@ input {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+.preview-guard {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

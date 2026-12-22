@@ -60,3 +60,28 @@ th[aria-sort] .sort {
 th[aria-sort] span {
   opacity: 1;
 }
+.scroll {
+  max-height: 65vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.ranked.unranked {
+  --rank-width: 0px;
+}
+.ranked thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--raised);
+}
+.ranked thead th.player-name {
+  z-index: 3;
+}
+tbody tr:hover td {
+  background: var(--hover);
+}
+.ranked tbody td {
+  padding: 5px 10px;
+  height: 48px;
+}

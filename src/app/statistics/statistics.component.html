@@ -11,10 +11,10 @@
     }
   </div>
   <div class="scroll">
-    <table [class.ranked]="!summary()">
+    <table [class.ranked]="!summary()" [class.unranked]="!showRank()">
       <thead>
         <tr>
-          @if (!summary()) {
+          @if (!summary() && showRank()) {
             <th class="rank" scope="col" aria-label="Row rank">#</th>
           }
           @for (column of columns(); track column.label) {
@@ -37,7 +37,7 @@
       <tbody>
         @for (r of sortedRows(); track r.id) {
           <tr>
-            @if (!summary()) {
+            @if (!summary() && showRank()) {
               <td class="rank">{{ $index + 1 }}</td>
             }
             @for (column of columns(); track column.label) {
@@ -60,7 +60,9 @@
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="columns().length + (summary() ? 0 : 1)">No games yet</td>
+            <td [attr.colspan]="columns().length + (summary() || !showRank() ? 0 : 1)">
+              No games yet
+            </td>
           </tr>
         }
       </tbody>

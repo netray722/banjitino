@@ -138,7 +138,11 @@ describe('App', () => {
     expect(el.querySelectorAll('pf-jersey')).toHaveLength(2);
     expect(el.textContent).toContain('No active night');
     expect(el.textContent).not.toContain('Saturday Run');
-    expect(el.querySelectorAll('nav button')).toHaveLength(5);
+    expect(Array.from(el.querySelectorAll('nav button'), (b) => b.textContent?.trim())).toEqual([
+      'Court',
+      'Players',
+      'History',
+    ]);
     expect(el.querySelector('a[href="#check-in"]')).toBeNull();
     await refresh('admin', true, false);
     expect(TestBed.inject(Pickup).canLock()).toBe(true);
@@ -176,11 +180,15 @@ describe('App', () => {
     expect(el.querySelector('app-sign-in')).toBeTruthy();
     expect(el.querySelector('nav,app-leaders,app-court')).toBeNull();
     await refresh('player', false, false);
-    for (const page of ['leaders', 'players', 'statistics', 'settings/roles']) {
+    for (const page of ['leaders', 'settings/roles']) {
       p.route.set(page);
       await fixture.whenStable();
       expect(el.querySelector('app-leaders,app-players,app-organizer')).toBeNull();
     }
+    p.route.set('players');
+    await fixture.whenStable();
+    expect(el.querySelector('app-players')).toBeTruthy();
+    expect(el.querySelector('app-statistics,app-leaders')).toBeNull();
   });
   it('shows the switch only to the owner and reflects the saved setting', async () => {
     await refresh('admin', false, false);

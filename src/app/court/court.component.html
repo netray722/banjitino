@@ -15,7 +15,11 @@
   @if (!p.screen()) {
     <div class="tools dock">
       @if (night && p.can('ownCheckIn') && !checkedIn()) {
-        <button class="btn primary" (click)="p.send({ type: 'selfCheckIn' }, 'Checked in')">
+        <button
+          class="btn primary"
+          [disabled]="p.preview()"
+          (click)="p.send({ type: 'selfCheckIn' }, 'Checked in')"
+        >
           Check me in
         </button>
       }
