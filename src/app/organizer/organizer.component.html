@@ -51,6 +51,31 @@
         <button (click)="p.send({ type: 'logout' })">Sign out</button>
       </div>
     </div>
+    @if (p.owner()) {
+      <div class="panel lockdown">
+        <div>
+          <strong>Lockdown</strong>
+          <p id="lockdown-status">
+            {{
+              p.lockdown()
+                ? 'Only the owner can access Pickup Five.'
+                : 'Anyone can view the court, players and history.'
+            }}
+          </p>
+        </div>
+        <button
+          class="row preference"
+          role="switch"
+          aria-label="Lockdown"
+          aria-describedby="lockdown-status"
+          [attr.aria-checked]="p.lockdown()"
+          [disabled]="p.busy()"
+          (click)="toggleLockdown()"
+        >
+          {{ p.lockdown() ? 'On' : 'Off' }}<i></i>
+        </button>
+      </div>
+    }
     <nav aria-label="Settings sections">
       @for (item of sections(); track item.key) {
         <a

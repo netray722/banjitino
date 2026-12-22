@@ -54,6 +54,13 @@ export class Organizer {
     'Games for win rate',
   ];
   protected readonly active = computed(() => this.p.league().seasons.find((s) => !s.end));
+  protected toggleLockdown() {
+    const enabled = !this.p.lockdown();
+    void this.p.send(
+      { type: 'setLockdown', enabled },
+      enabled ? 'Lockdown on. Owner access only.' : 'Lockdown off. Public viewing enabled.',
+    );
+  }
   protected async login() {
     const password = this.loginData().password;
     this.loginData.set({ password: '' });

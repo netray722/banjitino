@@ -63,9 +63,6 @@
       class="wrap"
       [class.interior]="!p.screen() && (p.page() !== 'court' || p.role() === 'kiosk')"
     >
-      @if (!p.online() && !p.loading()) {
-        <p class="notice">Offline · Showing cached public information. Changes are disabled.</p>
-      }
       @if (p.error()) {
         <button class="toast warning" role="alert" (click)="p.error.set('')">
           {{ p.error() }} ×
