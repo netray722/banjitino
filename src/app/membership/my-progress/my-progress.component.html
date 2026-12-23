@@ -70,8 +70,14 @@
   </div>
 } @else {
   <div class="stack">
-    <div class="actions">
-      @for (item of ['Overview', 'Progress', 'Game Log', 'Personal Bests']; track item) {
+    @let views = ['Overview', 'Progress', 'Game Log', 'Personal Bests'];
+    <div class="view-options">
+      <select #view aria-label="Profile section" (change)="section.set(view.value)">
+        @for (item of views; track item) {
+          <option [selected]="section() === item">{{ item }}</option>
+        }
+      </select>
+      @for (item of views; track item) {
         <button
           [class.selected]="section() === item"
           [attr.aria-pressed]="section() === item"

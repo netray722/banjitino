@@ -12,6 +12,8 @@ Start with the [domain overview](../CONTEXT.md) and [glossary](../GLOSSARY.md). 
 
 ## Player experience
 
+The [UI and interaction QA report](pickup-five-ux-qa.md) compares before-and-after screenshots and explains how to run the automated browser checks.
+
 The [unified Players page](pickup-five-experience.md#navigation), [membership table](pickup-five-experience.md#settings-and-membership), [statistics and rankings](pickup-five-experience.md#statistics-and-rankings) and [box score rules](pickup-five-experience.md#zeros-and-missing-statistics) define the current design. Check the [visibility matrix](pickup-five-permissions.md#visibility) alongside the acceptance criteria. Release and rollout guides describe the existing system.
 
 - [0018 · Member appearance and shared player cards](adr/0018-player-appearance.md)

@@ -77,7 +77,7 @@ dialog .groups button,
 dialog aside button {
   font-size: 0.8rem;
   padding: 5px 9px;
-  min-height: 38px;
+  min-height: 44px;
 }
 .filters {
   margin-top: 8px;
@@ -153,11 +153,11 @@ dialog .star {
   top: 1px;
   border: 0;
   border-radius: 50%;
-  width: 33px;
-  min-height: 33px;
+  width: 44px;
+  min-height: 44px;
   font-size: 1.2rem;
   padding: 0;
-  background: var(--bg);
+  background: radial-gradient(circle, var(--bg) 50%, transparent 52%);
 }
 .tiles p {
   grid-column: 1/-1;

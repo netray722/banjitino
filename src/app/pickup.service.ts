@@ -308,6 +308,12 @@ export class Pickup {
       this.refreshing = false;
     }
   }
+  // Forms with an inline error own the message instead of showing a second toast.
+  takeError(fallback: string) {
+    const message = this.error() || fallback;
+    this.error.set('');
+    return message;
+  }
   async send(data: Command, msg = '', onKey?: (key: string) => void) {
     if (this.busy() || !this.online()) return false;
     if (

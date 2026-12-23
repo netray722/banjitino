@@ -4,7 +4,9 @@ Approved design for [Pickup Five membership](pickup-five-membership.md). Use the
 
 ## Navigation
 
-For signed-in members, use one navigation bar in the desktop header and a fixed bottom bar on mobile. Keep the Pickup Five wordmark on one line. Show only destinations the effective role can use. Keep theme and avatar controls reachable. The avatar menu opens account options and links to My Progress for a linked member with personal access. Keep the restricted kiosk and display screens separate.
+For signed-in members, use one navigation bar in the desktop header and a fixed bottom bar on mobile. Keep the Pickup Five wordmark on one line. Show only destinations the effective role can use. Keep theme and avatar controls reachable. Keep the restricted kiosk and display screens separate.
+
+Use the top-right avatar menu for account actions. Put **My Profile** first and separate **Sign out** at the bottom. Show **My Progress** for linked members with personal access and **Preview as Player** for linked owners. Keep the shortcut to My Profile on the member’s own player card. Keep account actions out of the Settings header and footer.
 
 | Destination | What belongs here                                                                               |
 | ----------- | ----------------------------------------------------------------------------------------------- |
@@ -17,7 +19,15 @@ Remove the separate header links for My Progress, Roster and Statistics. Keep li
 
 Keep the orange accent, circular avatars and light and dark themes. Use condensed sports lettering for branding and major headings. Use legible text for names, controls and numeric data. Align columns, reduce empty panel space and use consistent tabs, badges and menus.
 
+Keep player card actions and participation text legible against every card background in both themes. Aim for at least 4.5:1 contrast for normal text. On Court, keep read-only lineups and waiting queues at full opacity. Show the games played label only with an authorized count. Preserve the existing limits on opening player details.
+
 **Acceptance check.** Try the full owner navigation at 375, 768, 862 and 1280 CSS pixels, including just above the current mobile breakpoint. Every destination, the active indicator, theme control and avatar must remain reachable without horizontal navigation scrolling, clipped labels or a wrapped logo. Check keyboard focus and both themes. A wide table or long chart can scroll within its own region.
+
+## Court and registration
+
+Start registration with **Auto-assign**. Open one **Preferred number** picker on demand. Mark taken numbers as unavailable, preserve the selection on dismissal and keep optional positions grouped below their label. Offer **Register only** and **Register & check in** separately when both are permitted.
+
+In Quick scoring, show manual winner selection when both final scores are blank. With two distinct, nonnegative whole scores, identify the winning team and offer one **Confirm result** action. Show guidance for a missing, invalid or tied score. Preserve entered scores for correction and keep the server’s winner checks. Live and Advanced retain their play-by-play controls.
 
 ## Preview as Player
 
@@ -97,17 +107,32 @@ In Membership & reviews, keep review queues available to their authorized review
 
 - Show Unassigned for a player without a role. Label an outstanding invitation as Invited while the roster record remains unclaimed. Distinguish pending, claimed and suspended accounts.
 - Show the temporary role and expiry while an override applies. Restore the permanent role when it ends. Let only the owner change assignments directly from the row. Keep role definitions, permission editing and ownership controls in Roles & permissions.
-- Open the email field and private invitation options only after choosing Invite or Replace invitation. Explain optional email binding, single use, 48-hour expiry and link replacement there. Preserve QR, copy, hide and revoke actions and the [reclaim rules](pickup-five-membership.md#membership-and-registration).
+- Open the email field and private invitation options only after choosing Invite or Replace invitation. Label the creation action **Create invitation link**. Explain that the optional email restricts the claim to that verified address. The organizer shares the link privately. No email is sent. Keep the single-use and 48-hour expiry guidance and the [reclaim rules](pickup-five-membership.md#membership-and-registration).
+- After creation, make **Copy invitation** the primary action and move focus to it. Keep the private link available for manual copying. Show the same invitation as a QR code up to 240 CSS px wide. Keep Hide and Revoke separate. Before replacement, require explicit confirmation that the previous link will stop working.
+- When a new invitation changes the player's status to Invited, keep the private result visible until dismissed, even under the Unclaimed filter. When a new search or filter excludes an ordinary open editor, close it while protecting unsaved changes. Canceling a filter change restores the previous search and filters.
+- While the private result is displayed, warn before closing the row, switching players, navigating away or applying a filter that would hide it. Explain that the link cannot be shown again. Canceling keeps the original player, filters and invitation in view. **Hide** immediately clears the displayed link and QR code without revoking the invitation. Copying keeps the result available. Never retain the link in persistent browser storage.
 
 **Acceptance check.** Find a player by name, filter by role, open a single invitation and return to the same results. Verify an invitation manager can see role names without changing them. A reviewer without invitation access sees only the reviews they can handle.
 
 ## Shared controls
 
-Use segments for two to four short choices where they fit. Use a dropdown for five to ten choices and for narrow layouts. Add search at eleven choices. Show the current value and a checkmark. On mobile, use a titled bottom sheet for long lists. Support arrows, Enter, Escape and touch. Dismissal preserves the value and restores focus. Keep actions in action menus.
+Use a common minimum height of 48 CSS px for fields, dropdowns and adjacent action buttons. Align the top and bottom of controls below their labels. Stack these controls at full width when the row cannot fit. Allow extra height for larger text.
+
+Give buttons, links, icon actions and checkbox labels a touch area of at least 44 × 44 CSS px. A visible icon or checkbox can be smaller within that area. Keep adjacent targets separate and keyboard focus visible.
+
+For all forms, show field errors next to their inputs and associate them with the relevant field. Focus the first invalid field on submission. Preserve entered values for correction and clear stale errors when changing modes. Keep service errors separate from field validation.
+
+Use segments for two to four short choices where they fit. For four short view choices such as the Statistics modes and My Progress sections, prefer one row, then a balanced two-by-two grid on phones. Switch to a labeled dropdown when labels no longer fit. Preserve the current selection on resize. Keep the separate Players view selector on narrow screens.
+
+Use a dropdown for five to ten choices. Add search at eleven choices. Show the current value and a checkmark. On mobile, use a titled bottom sheet for long lists. Support arrows, Enter, Escape and touch. Dismissal preserves the value and restores focus. Keep actions in action menus.
 
 The whole heading toggles each independent section. Rotate the right chevron over 180 ms unless motion is reduced. Restore ordinary sections when returning in the same session. Start sensitive and destructive sections collapsed and clear remembered state at sign-out. Give checkboxes a 20 px outline, contrasting tick, independent focus ring and a clickable row at least 44 px tall. Use switches for immediate settings.
 
+Place a left chevron icon before a visible destination label such as **Back to Settings**. Keep the tap target at least 44 px high. On mobile, pair it with right chevrons on Settings menu items.
+
 Back dismisses the top overlay, then leaves the current detail. Keep the previous allowed tab, period, filters, sort, row and scroll position. Confirm before discarding unsaved edits. Clear restricted state on access changes. Direct entries can use the labeled parent destination.
+
+Show progress on the active action while registering, creating an invitation or saving a profile. Prevent duplicate requests. On failure, keep the draft and place retry guidance beside the submit action.
 
 ## Sign-in and Profile
 

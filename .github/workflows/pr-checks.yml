@@ -20,5 +20,14 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:visual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pickup-five-ui
+          path: test-results/pickup-five/
+          if-no-files-found: ignore
+          retention-days: 7
       - run: npm run db:local
       - run: npx wrangler pages functions build --outfile=dist/functions.js

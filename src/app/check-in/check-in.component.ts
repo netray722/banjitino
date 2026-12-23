@@ -25,6 +25,8 @@ export class CheckIn {
   protected readonly editing = signal(0);
   protected readonly showingArchive = signal(false);
   protected readonly numbers = computed(() => availableNumbers(this.p.activePlayers()));
+  protected readonly registrationError = signal('');
+  protected readonly registering = signal<'only' | 'checkIn' | null>(null);
   protected readonly chosen = signal('');
   protected readonly status = signal('All');
   protected readonly allNumbers = computed(() =>
@@ -61,31 +63,38 @@ export class CheckIn {
     const next = this.editing() === id ? 0 : id;
     if (this.stack.discardDrafts()) this.editing.set(next);
   }
-  protected chooseNumber(field: HTMLSelectElement, value: string) {
+  protected chooseNumber(field: HTMLInputElement, value: string) {
+    this.chosen.set(value);
     field.value = value;
     field.dispatchEvent(new Event('change', { bubbles: true }));
   }
   protected async register(node: HTMLFormElement, event: SubmitEvent, guard: DraftGuard) {
+    if (this.p.busy()) return;
     const f = new FormData(node);
     const checkIn = event.submitter?.getAttribute('value') === 'checkIn';
-    if (
-      await this.p.send(
-        {
-          type: 'register',
-          checkIn,
-          player: {
-            name: f.get('name'),
-            nickname: f.get('nickname'),
-            positions: f.getAll('position'),
-            jersey: f.get('jersey') === '' ? undefined : Number(f.get('jersey')),
-          },
+    this.registrationError.set('');
+    this.registering.set(checkIn ? 'checkIn' : 'only');
+    const saved = await this.p.send(
+      {
+        type: 'register',
+        checkIn,
+        player: {
+          name: f.get('name'),
+          nickname: f.get('nickname'),
+          positions: f.getAll('position'),
+          jersey: f.get('jersey') === '' ? undefined : Number(f.get('jersey')),
         },
-        checkIn ? 'Registered and checked in' : 'Player registered',
-      )
-    ) {
+      },
+      checkIn ? 'Registered and checked in' : 'Player registered',
+    );
+    this.registering.set(null);
+    if (!saved) {
+      this.registrationError.set(this.p.takeError('Could not register this player. Try again.'));
+    } else {
       node.reset();
-      guard.saved();
+      node.querySelector<HTMLInputElement>('[name=jersey]')!.value = '';
       this.chosen.set('');
+      guard.saved();
       this.search.set('');
       this.status.set('All');
       node.closest('details')?.removeAttribute('open');

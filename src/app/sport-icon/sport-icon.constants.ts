@@ -11,7 +11,7 @@ export const ICONS: Record<string, string> = {
   screen: 'M3 4h18v13H3zM8 21h8m-4-4v4',
   expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
   close: 'M5 5l14 14M19 5 5 19',
-  back: 'M20 12H4m7-7-7 7 7 7',
+  left: 'm15 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',
   down: 'm6 9 6 6 6-6',
   up: 'm6 15 6-6 6 6',
@@ -29,5 +29,8 @@ export const ICONS: Record<string, string> = {
   play: 'M6 3v18l15-9z',
   stop: 'M5 5h14v14H5z',
   chart: 'M4 20V10m8 10V4m8 16v-7',
+  profile: 'M12 3a4 4 0 1 0 .01 0M4 21v-1a8 6 0 0 1 16 0v1',
+  preview: 'M2 12q10-16 20 0-10 16-20 0ZM12 9a3 3 0 1 0 .01 0',
+  logout: 'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
   pin: 'M12 22q8-8 8-13a8 8 0 0 0-16 0q0 5 8 13ZM12 6a3 3 0 1 0 .01 0',
 };

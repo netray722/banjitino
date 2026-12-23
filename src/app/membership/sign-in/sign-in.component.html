@@ -29,15 +29,38 @@
     <p>This invitation expired or was replaced. Ask for a fresh invitation.</p>
     <button (click)="decline()">Return to sign-in</button>
   } @else if (options()) {
-    <form class="stack" (submit)="$event.preventDefault(); submit()">
-      <label>Email<input type="email" autocomplete="email" [formField]="fields.email" /></label>
+    <form
+      novalidate
+      #signInForm
+      class="stack"
+      (input)="fieldError.set(null)"
+      (submit)="$event.preventDefault(); submit()"
+    >
+      <label
+        >Email<input
+          type="email"
+          autocomplete="email"
+          id="sign-in-email"
+          [attr.aria-invalid]="fieldError()?.field === 'email' || null"
+          [attr.aria-describedby]="fieldError()?.field === 'email' ? 'email-hint' : null"
+          [formField]="fields.email"
+      /></label>
+      @if (fieldError()?.field === 'email') {
+        <span class="field-error" id="email-hint" role="alert">{{ fieldError()?.message }}</span>
+      }
       @if (sent()) {
         <label
           >Six-digit code<input
             autocomplete="one-time-code"
             inputmode="numeric"
+            id="sign-in-code"
+            [attr.aria-invalid]="fieldError()?.field === 'code' || null"
+            [attr.aria-describedby]="fieldError()?.field === 'code' ? 'code-hint' : null"
             [formField]="fields.code"
         /></label>
+        @if (fieldError()?.field === 'code') {
+          <span class="field-error" id="code-hint" role="alert">{{ fieldError()?.message }}</span>
+        }
       }
       @if ((!claim && !link() && mode() === 'password') || (sent() && mode() !== 'code')) {
         <label
@@ -53,8 +76,16 @@
             [attr.autocomplete]="
               mode() === 'reset' || claim || link() ? 'new-password' : 'current-password'
             "
+            id="sign-in-password"
+            [attr.aria-invalid]="fieldError()?.field === 'password' || null"
+            [attr.aria-describedby]="fieldError()?.field === 'password' ? 'password-hint' : null"
             [formField]="fields.password"
         /></label>
+        @if (fieldError()?.field === 'password') {
+          <span class="field-error" id="password-hint" role="alert">{{
+            fieldError()?.message
+          }}</span>
+        }
         <div class="row">
           <button type="button" class="text" (click)="reveal.set(!reveal())">
             {{ reveal() ? 'Hide' : 'Show' }} password

@@ -55,3 +55,17 @@ it('clears remembered sections and inactive callbacks on access changes', () => 
   expect(stack.sections.size).toBe(0);
   expect(restricted).not.toHaveBeenCalled();
 });
+
+it('retains a private result until its specific dismissal warning is accepted', () => {
+  const stack = TestBed.inject(BackStack);
+  vi.spyOn(history, 'pushState').mockImplementation(() => {});
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const clear = vi.fn();
+  const release = stack.watchDraft(clear, 'Hide invitation?');
+  expect(stack.discardDrafts()).toBe(false);
+  expect(confirm).toHaveBeenCalledWith('Hide invitation?');
+  expect(clear).not.toHaveBeenCalled();
+  expect(stack.discardDrafts()).toBe(true);
+  expect(clear).toHaveBeenCalledOnce();
+  release();
+});

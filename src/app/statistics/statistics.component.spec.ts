@@ -46,7 +46,7 @@ describe('Statistics', () => {
     fixture.detectChanges();
   }
   function mode(label: string) {
-    Array.from(el.querySelectorAll<HTMLButtonElement>('.actions button'))
+    Array.from(el.querySelectorAll<HTMLButtonElement>('.view-options button'))
       .find((b) => b.textContent.trim() === label)!
       .click();
     fixture.detectChanges();

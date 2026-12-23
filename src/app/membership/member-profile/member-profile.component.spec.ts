@@ -42,6 +42,7 @@ async function profile(preview = false) {
     loginOptions: async () => ({}),
     resumeProfile: () => undefined,
     saveProfile,
+    takeError: (fallback: string) => fallback,
   };
   TestBed.configureTestingModule({ providers: [{ provide: Pickup, useValue: p }] });
   const stack = TestBed.inject(BackStack);
@@ -72,6 +73,7 @@ it('opens in viewing mode, keeps a failed draft and retries without editing the 
   expect(root.querySelector('.player-card h2')?.textContent).toBe('Flash');
   await click('Save profile');
   expect(root.querySelector('[name=nickname]')).toBe(nickname);
+  expect(root.querySelector('[role=alert]')?.textContent).toContain('Could not save your profile');
   expect(player.name).toBe('Test Player');
   expect(saveProfile).toHaveBeenCalledWith({
     nickname: 'Flash',

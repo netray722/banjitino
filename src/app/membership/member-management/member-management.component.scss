@@ -71,6 +71,7 @@ select {
   color: var(--green);
 }
 fieldset {
+  container-type: inline-size;
   padding: 14px;
   min-width: 0;
   border: 1px solid var(--line);
@@ -85,7 +86,34 @@ fieldset label {
   flex: 1 1 180px;
   min-width: 0;
 }
-fieldset img {
+.invitation-result {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(34%, 240px);
+  align-items: center;
+  gap: 20px;
+}
+.invitation-result img {
+  width: 100%;
+  height: auto;
+  max-width: 240px;
+  justify-self: center;
+}
+@container (max-width: 520px) {
+  .invitation-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  fieldset .field-actions {
+    flex-direction: column;
+    align-items: stretch;
+    > label,
+    > button {
+      flex: auto;
+      width: 100%;
+    }
+  }
+}
+.field-actions {
   width: 100%;
 }
 @media (max-width: 670px) {

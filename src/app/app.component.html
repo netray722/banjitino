@@ -61,21 +61,24 @@
               @if (me(); as v) {
                 <pf-face [id]="v.id" [avatar]="v.avatar" />
               } @else {
-                <pf-icon name="Players" />
+                <pf-icon name="profile" />
               }
             </button>
             <div id="accountMenu" popover="auto" #menu (click)="menu.hidePopover()">
+              <button (click)="navigate('Profile')"><pf-icon name="profile" />My Profile</button>
               @if (p.subject() && p.can('ownStats')) {
-                <button (click)="navigate('My Progress')">My Progress</button>
-              }
-              <button (click)="navigate('Profile')">My Profile</button>
-              @if (p.owner() && p.subject()) {
-                <button data-leave [disabled]="p.busy()" (click)="p.togglePreview()">
-                  Preview as Player
+                <button (click)="navigate('My Progress')">
+                  <pf-icon name="chart" />My Progress
                 </button>
               }
+              @if (p.owner() && p.subject()) {
+                <button data-leave [disabled]="p.busy()" (click)="p.togglePreview()">
+                  <pf-icon name="preview" />Preview as Player
+                </button>
+              }
+              <hr />
               <button data-leave [disabled]="p.preview()" (click)="p.send({ type: 'logout' })">
-                Sign out
+                <pf-icon name="logout" />Sign out
               </button>
             </div>
           </div>
@@ -141,7 +144,9 @@
               <div class="stack">
                 <div class="row">
                   <h1>Check in</h1>
-                  <button class="pf-back" (click)="p.backTo('court')">← Back to Court</button>
+                  <button class="pf-back" (click)="p.backTo('court')">
+                    <pf-icon name="left" />Back to Court
+                  </button>
                 </div>
                 @if (p.attendance()) {
                   @defer (on immediate) {
@@ -171,14 +176,8 @@
           }
         }
 
-        @if (!p.screen() && p.role() !== 'kiosk') {
-          <footer>
-            <span>{{ p.online() ? p.roleName() : 'Offline' }}</span><b></b
-            ><a href="#profile">Profile</a>
-            @if (p.admin()) {
-              <a href="#settings">Settings</a>
-            }
-          </footer>
+        @if (!p.screen() && p.role() !== 'kiosk' && view() !== 'settings') {
+          <footer>{{ p.online() ? p.roleName() : 'Offline' }}</footer>
         }
       </main>
     }

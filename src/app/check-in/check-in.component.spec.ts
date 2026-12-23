@@ -102,9 +102,11 @@ describe('Check-in', () => {
   });
   it('submits jersey zero and attendance together from the kiosk', async () => {
     const { el, button, http, league } = await render(false, true, 'kiosk');
-    const jersey = el.querySelector<HTMLSelectElement>('[name=jersey]')!;
-    expect(Array.from(jersey.options).map((o) => o.value)).not.toContain('42');
-    jersey.value = '0';
+    const picker = el.querySelector<HTMLDialogElement>('dialog[aria-label="Preferred number"]')!;
+    picker.close = vi.fn();
+    expect(button('42')!.disabled).toBe(true);
+    button('0')!.click();
+    expect(picker.close).toHaveBeenCalled();
     el.querySelector<HTMLInputElement>('[name=name]')!.value = 'Casey';
     button('Register & check in')!.click();
     const request = http.expectOne((r) => r.method === 'POST');

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:visual": "node scripts/pickup-visual.mjs",
     "build": "ng build && node scripts/build-cover.mjs",
     "db:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc && wrangler d1 migrations apply PICKUP --local --config wrangler.local.jsonc",
     "start": "npm run build && npm run db:local && wrangler pages dev dist/cloudflare --d1 DB --d1 PICKUP",
@@ -18,6 +19,7 @@
     "esbuild": "0.27.3",
     "jsdom": "^31.0.0",
     "miniflare": "4.20260430.0",
+    "playwright": "1.62.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0",

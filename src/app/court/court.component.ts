@@ -4,7 +4,7 @@ import { PlayerFace } from '../player-face/player-face.component';
 import { TeamJersey } from '../team-jersey/team-jersey.component';
 import { SportIcon } from '../sport-icon/sport-icon.component';
 import { liveScore, points } from './live-score';
-import type { CourtEvent, ScoreMode } from '../pickup.types';
+import type { CourtEvent, Score, ScoreMode } from '../pickup.types';
 import type { CourtSheet } from './court.types';
 import {
   Component,
@@ -52,6 +52,13 @@ export class Court {
   protected readonly action = signal(0);
   protected readonly visible = signal(false);
   protected readonly sheet = signal<CourtSheet>('Game actions');
+  protected readonly quickScore = signal<Score | undefined>(undefined);
+  protected readonly quickWinner = computed(() => {
+    const score = this.quickScore();
+    if (!score || score.some((n) => !Number.isSafeInteger(n) || n < 0) || score[0] === score[1])
+      return null;
+    return score[0] > score[1] ? 0 : 1;
+  });
   protected readonly mode = computed(() => this.n()?.active?.tracker?.mode ?? 'Quick');
   protected readonly tracker = computed(() => this.n()?.active?.tracker);
   protected readonly basket = computed(() => this.tracker()?.basket ?? this.setupBasket());
@@ -131,6 +138,7 @@ export class Court {
   }
   protected open(name: CourtSheet, id = 0) {
     this.visible.set(true);
+    if (name === 'End game') this.quickScore.set(undefined);
     this.sheet.set(name);
     this.action.set(id);
     const d = this.modal().nativeElement;
@@ -219,10 +227,18 @@ export class Court {
       this.open('Substitution', id);
     else if (id > 0 && !this.p.screen()) this.p.visit(id);
   }
-  protected async result(winner: number, a = '', b = '') {
+  protected updateQuickScore(white: HTMLInputElement, black: HTMLInputElement) {
+    // Invalid number inputs can expose an empty value. Only two genuinely blank fields allow manual selection.
+    const blank =
+      !white.value && !black.value && !white.validity.badInput && !black.validity.badInput;
+    this.quickScore.set(blank ? undefined : [white.valueAsNumber, black.valueAsNumber]);
+  }
+
+  protected async result(winner: number) {
+    if (!this.tracked() && this.quickScore() && this.quickWinner() !== winner) return;
     if (
       await this.p.send(
-        { type: 'finish', winner, score: this.tracked() ? this.score() : readScore(a, b) },
+        { type: 'finish', winner, score: this.tracked() ? this.score() : this.quickScore() },
         'Result saved',
       )
     )

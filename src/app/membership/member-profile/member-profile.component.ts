@@ -36,6 +36,8 @@ export class MemberProfile implements OnInit {
   protected readonly player = computed(() => this.p.player(this.p.subject() ?? 0));
   protected readonly positions = POSITIONS;
   protected readonly cards = CARD_STYLES;
+  protected readonly saveError = signal('');
+  protected readonly saving = signal(false);
   protected readonly editing = linkedSignal({
     source: this.stack.context,
     computation: (): boolean => false,
@@ -105,8 +107,7 @@ export class MemberProfile implements OnInit {
   }
   protected guardLink(e: MouseEvent) {
     const node = e.target as Element;
-    if (!this.editing() || !node.closest?.('#accountMenu button[data-leave],[data-signout]'))
-      return;
+    if (!this.editing() || !node.closest?.('#accountMenu button[data-leave]')) return;
     if (!this.cancel()) {
       e.preventDefault();
       e.stopPropagation();
@@ -115,6 +116,7 @@ export class MemberProfile implements OnInit {
   protected begin() {
     const v = this.player();
     if (!v || this.p.preview() || !this.p.can('ownProfile')) return;
+    this.saveError.set('');
     this.nickname.set(v.nickname ?? '');
     this.chosen.set([...v.positions]);
     this.look.set(this.p.member()?.appearance ?? DEFAULT_LOOK);
@@ -151,7 +153,13 @@ export class MemberProfile implements OnInit {
     requestAnimationFrame(() => this.editButton()?.nativeElement.focus({ preventScroll: true }));
   }
   protected async save() {
-    if (await this.p.saveProfile(this.payload())) this.finish();
+    if (this.p.busy()) return;
+    this.saving.set(true);
+    this.saveError.set('');
+    const saved = await this.p.saveProfile(this.payload());
+    this.saving.set(false);
+    if (saved) this.finish();
+    else this.saveError.set(this.p.takeError('Could not save your profile. Try again.'));
   }
   protected async remove() {
     if (
