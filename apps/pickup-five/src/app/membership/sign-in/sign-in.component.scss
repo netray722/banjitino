@@ -99,6 +99,9 @@ input:focus-visible {
   flex: 1;
 }
 .google {
+  // Match the iframe's color scheme so Chrome leaves the corners transparent.
+  // Google's theme option controls the button itself.
+  color-scheme: light;
   width: min(100%, 400px);
   min-width: 0;
   min-height: 40px;

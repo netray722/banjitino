@@ -263,6 +263,8 @@ async function review(browser, theme, role) {
   try {
     if (role === 'public') {
       await open('court', button('Sign in'));
+      const googleHost = page.locator('app-sign-in .google');
+      assert.equal(await googleHost.evaluate((el) => getComputedStyle(el).colorScheme), 'light');
       const password = page.locator('#sign-in-password');
       await measure(
         'login',
