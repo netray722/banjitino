@@ -8,7 +8,7 @@
       <button
         type="button"
         [attr.aria-pressed]="active() === $index"
-        (click)="active.set($index); showReverse.emit($index >= 3)"
+        (click)="active.set($index); showReverse.emit($index === 4)"
       >
         {{ g }}
       </button>
@@ -43,7 +43,42 @@
       Choose avatar opens the full face editor. Editing body or outfit creates a custom character.
     </p>
   }
+  @if (active() === 2) {
+    <label
+      >Card background
+      <select aria-label="Card background" #bg (change)="update({ card: bg.value })">
+        @for (option of backgrounds; track option) {
+          <option [selected]="look().card === option">{{ option }}</option>
+        }
+      </select>
+    </label>
+  }
   @if (active() === 3) {
+    @for (e of effects(); track e.key) {
+      <label
+        >{{ e.name }}
+        <select #effectField (change)="effect(e.key, effectField.value)">
+          <option value="" [selected]="!d()[e.key]">
+            {{ e.key === 'frame' ? 'Use saved border' : 'Off' }}
+          </option>
+          @for (option of e.options; track option) {
+            <option
+              [value]="option"
+              [selected]="d()[e.key] === option"
+              [disabled]="!enabled(e.key, option)"
+            >
+              {{ option }}{{ enabled(e.key, option) ? '' : ' · Locked' }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+    <small
+      >Season effects last until next season. Choose your animation in Collection after nine
+      nights.</small
+    >
+  }
+  @if (active() === 4) {
     <label
       >Favorite player<input
         #favorite
@@ -56,7 +91,7 @@
   @if (active() === 4) {
     <p>Choose up to three badges for the back of your card.</p>
     <div class="actions">
-      @for (b of ['Hooper', 'Team first', 'Hustle', 'Rookie']; track b) {
+      @for (b of badges(); track b) {
         <button
           type="button"
           [attr.aria-pressed]="d().badges.includes(b)"

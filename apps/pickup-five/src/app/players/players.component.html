@@ -33,13 +33,6 @@
     @let d = p.member()?.directory?.[v.id];
     @defer (on immediate) {
       <pf-player-card [player]="v" [totals]="d">
-        @if (d) {
-          <small
-            >Career · {{ d.nights }} {{ d.nights === 1 ? 'night' : 'nights' }} · {{ d.games }}
-            {{ d.games === 1 ? 'game' : 'games' }} · {{ d.seasons }}
-            {{ d.seasons === 1 ? 'season' : 'seasons' }}</small
-          >
-        }
         @if (v.id === p.subject()) {
           <a href="#profile" class="btn">My Profile</a>
         } @else if (canManage()) {
@@ -116,39 +109,28 @@
             <option [selected]="pos === position()">{{ pos }}</option>
           }</select
         ><pf-segments [field]="pfChoice3" />
-        <small
-          >{{ roster().length }} {{ roster().length === 1 ? 'player' : 'players' }} · Career</small
-        >
+        <small>{{ roster().length }} {{ roster().length === 1 ? 'player' : 'players' }}</small>
       </div>
       <div class="roster">
         @for (v of roster(); track v.id) {
-          @let d = p.member()?.directory?.[v.id];
-          <button class="person" (click)="p.visit(v.id)">
-            <span class="identity">
-              <pf-face [id]="v.id" [avatar]="v.avatar" />
-              <span
-                ><strong>{{ p.name(v.id) }}</strong
-                ><small
-                  >{{ v.positions.join(' / ') || 'Player' }}
-                  {{ p.subject() === v.id ? '· You' : '' }}</small
-                ></span
-              >
-              <b>#{{ v.jersey ?? v.id }}</b>
-            </span>
-            @if (p.member()?.directory) {
-              <span class="numbers">
-                <span
-                  >{{ d?.nights ?? 0
-                  }}<small>{{ d?.nights === 1 ? 'Night' : 'Nights' }}</small></span
-                >
-                <span
-                  >{{ d?.games ?? 0 }}<small>{{ d?.games === 1 ? 'Game' : 'Games' }}</small></span
-                >
-                <span
-                  >{{ d?.seasons ?? 0
-                  }}<small>{{ d?.seasons === 1 ? 'Season' : 'Seasons' }}</small></span
-                >
-              </span>
+          <button
+            type="button"
+            class="person"
+            (click)="p.visit(v.id)"
+            [attr.aria-label]="
+              'Open ' +
+              p.name(v.id) +
+              ' #' +
+              (v.jersey ?? v.id) +
+              ' ' +
+              v.positions.join(', ') +
+              (v.id === p.subject() ? ' · You' : '')
+            "
+          >
+            @defer (on viewport) {
+              <pf-player-card [player]="v" [roster]="true" [self]="v.id === p.subject()" />
+            } @placeholder {
+              <span class="loading-card">{{ p.name(v.id) }}</span>
             }
           </button>
         } @empty {

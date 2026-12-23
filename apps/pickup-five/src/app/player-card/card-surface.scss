@@ -60,9 +60,6 @@
   --shine: #ffd98d;
   --dark: #703828;
 }
-[data-style='Classic'] .art {
-  background: radial-gradient(#fff3 1px, transparent 1px) 0 0/4px 4px;
-}
 [data-edge='Copper'] {
   --edge: linear-gradient(135deg, #ab4a1c, #ffe9b8, #a44a21, #f59058);
 }
@@ -73,6 +70,8 @@
 [data-style='Legendary'] {
   --shine: #ffd24d;
   --dark: #292042;
+}
+[data-style='Legendary'][data-edge='Steel'] {
   --edge: linear-gradient(120deg, #ffbe34, #fffad2, #a2670b, #ffda45, #fff7d5);
 }
 .surface {
@@ -135,17 +134,8 @@
 [data-style='Classic'] .surface {
   box-shadow: inset 0 0 0 5px #ffd99490;
 }
-[data-edge='Neon'] {
-  animation: pulse 2s ease-in-out 2;
-}
-@keyframes pulse {
-  50% {
-    box-shadow: 0 0 26px #00edffcc;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .surface,
-  [data-edge='Neon'] {
+  .surface {
     animation: none !important;
   }
 }

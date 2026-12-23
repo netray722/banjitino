@@ -57,7 +57,9 @@ Keep test and production values separate. Store secrets in the Pages environment
 
 ## Interactive player cards
 
-Apply [0010](../migrations/0010_player_cards.sql) to PICKUP after 0009 before deploying the updated Worker. The migration adds account progress and reactions. Existing appearance JSON and league records stay in place.
+Apply [0010](../migrations/0010_player_cards.sql) and then [0011](../migrations/0011_card_rewards.sql) to PICKUP after 0009 before deploying the updated Worker. The second migration adds an empty reward history to each account. The Worker computes eligibility from existing check-ins and lineups on read, and retains earned milestones on league changes. Existing appearance JSON and league records stay in place.
+
+Rehearse on a local copy. Check that eight of eight nights earns Perfect Attendance when the season closes. Check nine of ten for animation, then start a new season. The equipped effect should disappear from both views and remain in private previews. Verify a permanent cosmetic still works. If reverting, retain the added column and roll back the frontend and Worker together. Older versions cannot display new designs.
 
 Verify with two test members. Check that historical nights unlock cosmetics, switching looks preserves the original character, and saved looks follow the account. Confirm only the active look is shared, a second reaction within 24 hours fails and deleting a test account clears its reactions without changing league history.
 

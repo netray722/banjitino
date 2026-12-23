@@ -14,6 +14,7 @@ const bundle = buildSync({
   stdin: {
     contents: `
     export { apply } from './domain/league';
+    export { BASE } from './domain/player-face/card';
     export { EMPTY } from './domain/pickup.constants';
     export { DEFAULT_ROLES } from './domain/organizer/access.constants';
   `,
@@ -24,7 +25,7 @@ const bundle = buildSync({
   platform: 'node',
   format: 'esm',
 });
-const { apply, EMPTY, DEFAULT_ROLES } = await import(
+const { apply, BASE, EMPTY, DEFAULT_ROLES } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
 );
 
@@ -688,9 +689,79 @@ async function review(browser, theme, role) {
         '1',
       );
       await measure('lineup');
+      const styles = ['Classic', 'Street', 'Elite', 'Arcade'];
+      const faces = [
+        'default',
+        'dimer',
+        'floor-general',
+        'rim-protector',
+        'gold-rush',
+        'slasher',
+        'hustler',
+      ];
+      state.league.players.forEach((v, i) => {
+        v.design = {
+          ...BASE,
+          style: styles[i % 4],
+          frame: i === 0 ? 'Gold' : undefined,
+          motion: i === 0 ? 'Aurora' : undefined,
+        };
+        v.avatar = { key: faces[i % faces.length] };
+      });
+      state.membership.appearance = {
+        key: 'default',
+        favorites: [],
+        recent: [],
+        card: 'Classic Hardwood',
+        design: state.league.players[0].design,
+      };
+      await page.reload();
+      await open('roster', page.locator('.person .tile'));
+      await page.locator('.person [data-motion=Aurora]').waitFor();
+      await measure(
+        'card-roster',
+        async (width) => {
+          assert.equal(
+            await page.locator('.person button,.person .numbers,.person .controls').count(),
+            0,
+          );
+          const first = page.locator('.person').first();
+          await first.locator('pf-card-figure').waitFor();
+          assert.ok(
+            await first
+              .locator('.art')
+              .evaluate(
+                (el) =>
+                  el.querySelector('pf-card-figure').getBoundingClientRect().bottom <=
+                  el.getBoundingClientRect().bottom + 1,
+              ),
+            'Full figure fits',
+          );
+          if (width === 375 || width === 1280)
+            assert.equal(
+              await page
+                .locator('app-players .roster')
+                .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length),
+              width === 375 ? 2 : 4,
+            );
+        },
+        [1280, 768, 390, 375, 320],
+      );
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      assert.equal(
+        await page
+          .locator('.person .motion')
+          .first()
+          .evaluate((el) => getComputedStyle(el).animationName),
+        'none',
+      );
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.locator('.person').first().tap();
+      await page.locator('pf-player-card .controls:visible').first().waitFor();
       await openAccount();
       await button('My Profile').tap();
-      await button('Edit profile').waitFor();
+      await button('Customize').waitFor();
+      assert.equal(await page.locator('.player-card[data-style=Classic]').count(), 1);
       const cardWidths = [1280, 862, 768, 390, 320, 375];
       await measure('my-card', () => targets('.launch button'), cardWidths);
       await button('Play basketball animation').tap();
@@ -698,23 +769,25 @@ async function review(browser, theme, role) {
       await button('Flip card').tap();
       await capture('card-back');
       await button('Show front').tap();
+      await button('Customize').tap();
       await button('Collection').tap();
       await measure('collection', undefined, cardWidths);
       await page.locator('.album button').filter({ hasText: 'Neon border' }).tap();
       await page.locator('.player-card[data-edge="Neon"]').waitFor();
       assert.equal(await button('Equip in Studio').count(), 0);
-      await button('← My card').tap();
+      await button('← Card Studio').tap();
+      await button('Cancel').tap();
       assert.equal(await button('Play').count(), 0);
-      assert.equal(await page.locator('.launch button').count(), 2);
+      assert.equal(await page.locator('.launch button').count(), 1);
       await button('Account settings').tap();
       await page
         .getByRole('dialog', { name: 'Account settings' })
         .getByRole('button', { name: 'Close', exact: true })
         .tap();
-      await button('Studio').tap();
+      await button('Customize').tap();
       await page.evaluate(() => window.scrollTo(0, 0));
       await measure('studio', undefined, cardWidths);
-      await button('Card').tap();
+      await button('Design').tap();
       await page.locator('pf-card-studio select').first().selectOption('Arcade');
       await page.locator('.player-card[data-style="Arcade"]').waitFor();
       await button('Character').tap();
@@ -748,7 +821,7 @@ async function review(browser, theme, role) {
       await button('Cancel').tap();
     }
     if (role === 'player' || role === 'owner') {
-      await open('players', page.locator('.view-options button'));
+      await open(role === 'player' ? 'progress' : 'players', page.locator('.view-options button'));
       const choice = page.locator('.view-options button').nth(1);
       stage = 'select-player-view';
       await choice.tap();

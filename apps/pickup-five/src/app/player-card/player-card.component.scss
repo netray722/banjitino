@@ -87,14 +87,9 @@ button.artwork {
 .artwork:active {
   cursor: grabbing;
 }
-.preset {
-  --face: 56cqw;
-  box-shadow:
-    0 0 0 5px var(--shine),
-    0 8px 20px #0008;
-}
 pf-card-figure {
   height: 98%;
+  position: relative;
   filter: drop-shadow(0 8px 6px #0006);
 }
 .tag {
@@ -117,10 +112,7 @@ pf-card-figure {
     italic 800 1.65rem 'Barlow Condensed',
     sans-serif;
 }
-.portrait {
-  position: relative;
-  --face: 44px;
-}
+
 .surface h2 {
   color: inherit;
   overflow-wrap: anywhere;
@@ -225,8 +217,7 @@ header small {
   .compact .name b {
     font-size: 1.1rem;
   }
-  .compact .name small,
-  .compact .portrait {
+  .compact .name small {
     display: none;
   }
   .compact .facts {

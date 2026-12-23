@@ -1,4 +1,5 @@
-import type { CardDesign } from './card.types';
+import type { CardDesign, Progress } from './card.types';
+export type { Progress } from './card.types';
 export const REACTIONS = [
   'Fist bump',
   'On fire',
@@ -7,15 +8,25 @@ export const REACTIONS = [
   'Respect',
 ] as const;
 export const OPTIONS = {
-  style: ['Premium', 'Street', 'Arcade', 'Classic', 'Legendary'],
+  style: [
+    'Premium',
+    'Street',
+    'Arcade',
+    'Classic',
+    'Elite',
+    'Legendary',
+    'Titanium',
+    'Heritage',
+    'Hall of Fame',
+  ],
   body: ['Athletic', 'Lean', 'Strong'],
   pose: ['Standing', 'Dribbling', 'Shooting'],
   shorts: ['Matching', 'Ink', 'Ivory', 'Orange'],
   shoes: ['Ivory', 'Ink', 'Orange', 'Electric'],
   ball: ['Orange', 'Night', 'Gold'],
-  border: ['Steel', 'Copper', 'Neon'],
-  finish: ['Satin', 'Matte', 'Holographic'],
-  lettering: ['Sport', 'Block', 'Serif'],
+  border: ['Steel', 'Copper', 'Neon', 'Lagoon', 'Orchid', 'Sunset'],
+  finish: ['Satin', 'Matte', 'Holographic', 'Stardust', 'Halftone', 'Sunburst'],
+  lettering: ['Sport', 'Block', 'Serif', 'Varsity'],
   playstyle: ['All-around', 'Playmaker', 'Sharpshooter', 'Defender', 'Slasher', 'Rebounder'],
   move: ['Crossover', 'Fadeaway', 'Euro step', 'Step back', 'Hook shot', 'Spin move'],
   celebration: ['Bounce', 'Flight', 'Flame'],
@@ -35,22 +46,103 @@ export const REWARDS = [
   ['Holographic finish', 'finish', 'Holographic', 'nights', 10, 'Epic'],
   ['Flight celebration', 'celebration', 'Flight', 'nights', 25, 'Epic'],
   ['Legendary frame', 'style', 'Legendary', 'nights', 50, 'Legendary'],
+  ['Varsity lettering', 'lettering', 'Varsity', 'nights', 75, 'Legendary'],
+  ['Black titanium', 'style', 'Titanium', 'nights', 100, 'Legendary'],
+  ['Heritage edition', 'style', 'Heritage', 'nights', 150, 'Legendary'],
+  ['Hall of Fame', 'style', 'Hall of Fame', 'nights', 200, 'Legendary'],
 ] as const;
-export type Reward = (typeof REWARDS)[number];
-export type Progress = { nights: number };
-export function unlocked(r: Reward, p: Progress) {
-  return p[r[3]] >= r[4];
+
+export const FRAMES = ['Bronze', 'Silver', 'Gold', 'Diamond', 'Prismatic'] as const;
+export const LIGHTS = ['Spotlight', 'Afterglow'] as const;
+export const MOTIONS = ['Aurora', 'Lightning', 'Galaxy', 'Inferno', 'Royal'] as const;
+export const FREE_BADGES = ['Hooper', 'Team first', 'Hustle'] as const;
+export type Reward = readonly [
+  string,
+  keyof CardDesign,
+  string,
+  'nights' | 'season' | 'choice' | 'badge',
+  number,
+  string,
+];
+export const SEASON_REWARDS: Reward[] = [
+  ['Bronze border', 'frame', 'Bronze', 'season', 2, 'Common'],
+  ['Silver border', 'frame', 'Silver', 'season', 3, 'Rare'],
+  ['Spotlight', 'lighting', 'Spotlight', 'season', 3, 'Rare'],
+  ['Gold border', 'frame', 'Gold', 'season', 5, 'Epic'],
+  ['Afterglow', 'lighting', 'Afterglow', 'season', 5, 'Epic'],
+  ['Diamond border', 'frame', 'Diamond', 'season', 8, 'Epic'],
+  ...MOTIONS.map((v): Reward => [v + ' motion', 'motion', v, 'season', 9, 'Legendary']),
+  ['Prismatic border', 'frame', 'Prismatic', 'season', 10, 'Legendary'],
+];
+export const PICKS: Reward[] = [
+  ['Lagoon border', 'border', 'Lagoon', 'choice', 1, 'Rare'],
+  ['Stardust foil', 'finish', 'Stardust', 'choice', 1, 'Epic'],
+  ['Orchid border', 'border', 'Orchid', 'choice', 1, 'Rare'],
+  ['Halftone print', 'finish', 'Halftone', 'choice', 1, 'Rare'],
+  ['Sunset border', 'border', 'Sunset', 'choice', 1, 'Epic'],
+  ['Sunburst foil', 'finish', 'Sunburst', 'choice', 1, 'Epic'],
+];
+export const GOALS = [
+  ['streak-3', 'Regular', 'best', 3, 'consecutive nights'],
+  ['streak-5', 'On a roll', 'best', 5, 'consecutive nights'],
+  ['streak-8', 'Mainstay', 'best', 8, 'consecutive nights'],
+  ['team-5', 'New faces', 'teammates', 5, 'different teammates'],
+  ['team-10', 'Social butterfly', 'teammates', 10, 'different teammates'],
+  ['team-15', 'The connector', 'teammates', 15, 'different teammates'],
+  ['attendance', 'Full house', 'checkIns', 50, 'league check-ins'],
+  ['games', 'Game on', 'games', 50, 'league games'],
+  ['pairs', 'Mix it up', 'pairs', 50, 'distinct teammate pairs'],
+] as const;
+export function offers(p: Progress) {
+  return PICKS.filter((r) => !p.picked?.includes(r[2])).slice(0, 3);
+}
+export function seasonGrant(p: Progress) {
+  return p.season && p.grants?.[p.season.id];
+}
+export function tier(nights: number) {
+  return SEASON_REWARDS.filter((r) => r[1] === 'frame' && r[4] <= nights).at(-1)?.[2] ?? 'Standard';
+}
+export function seasonBadges(p: Progress) {
+  const badges: string[] = [];
+  for (const [id, g] of Object.entries(p.grants ?? {})) {
+    if (g.perfect) badges.push('Perfect Attendance · ' + g.name);
+    if (Number(id) !== p.season?.id && g.nights) badges.push(tier(g.nights) + ' · ' + g.name);
+  }
+  return [...new Set(badges)];
+}
+export function unlocked(r: Reward, p: Progress): boolean {
+  if (r[3] === 'nights') return p.nights >= r[4];
+  if (r[3] === 'choice') return !!p.picked?.includes(r[2]);
+  if (r[3] === 'badge') return seasonBadges(p).includes(r[2]);
+  const grant = seasonGrant(p);
+  return !!grant && grant.nights >= r[4] && (r[1] !== 'motion' || grant.animation === r[2]);
 }
 export function available(field: string, value: string, p: Progress) {
-  const r = REWARDS.find((item) => item[1] === field && item[2] === value);
-  return !r || unlocked(r, p);
+  const r = [...REWARDS, ...SEASON_REWARDS, ...PICKS].find(
+    (item) => item[1] === field && item[2] === value,
+  );
+  if (r) return unlocked(r, p);
+  if (field === 'badges')
+    return FREE_BADGES.some((b) => b === value) || seasonBadges(p).includes(value);
+  return true;
 }
 export function hasAccess(look: { card: string; design?: CardDesign }, p: Progress) {
   const d = look.design ?? BASE;
-  return (
-    available('card', look.card, p) &&
-    Object.entries(d).every(([k, v]) =>
-      Array.isArray(v) ? v.every((b) => available('badges', b, p)) : available(k, v, p),
-    )
+  if ((d.frame || d.lighting || d.motion || d.season) && (!p.season || d.season !== p.season.id))
+    return false;
+  return Object.entries(d).every(([key, v]) =>
+    Array.isArray(v) ? v.every((b) => available(key, b, p)) : available(key, v, p),
   );
+}
+export function withEffect(
+  design: CardDesign,
+  field: 'frame' | 'lighting' | 'motion',
+  value: string,
+  season?: number,
+) {
+  const next = { ...design, season };
+  if (value) next[field] = value;
+  else delete next[field];
+  if (!next.frame && !next.lighting && !next.motion) delete next.season;
+  return next;
 }

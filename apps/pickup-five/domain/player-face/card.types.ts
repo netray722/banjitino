@@ -14,6 +14,10 @@ export interface CardDesign {
   favorite: string;
   celebration: string;
   badges: string[];
+  season?: number;
+  frame?: string;
+  lighting?: string;
+  motion?: string;
 }
 export interface SavedLook {
   name: string;
@@ -22,8 +26,38 @@ export interface SavedLook {
   character?: Character;
   design?: CardDesign;
 }
-export interface CardProgress {
+export interface SeasonGrants {
+  name: string;
   nights: number;
+  earned: string[];
+  perfect?: boolean;
+  animation?: string;
+}
+export interface CardLedger {
+  seasons?: Record<number, SeasonGrants>;
+  picked?: string[];
+}
+export interface SeasonProgress {
+  id: number;
+  name: string;
+  attended: number;
+  total: number;
+  ended: boolean;
+  streak: number;
+  best: number;
+  teammates: number;
+  checkIns: number;
+  games: number;
+  pairs: number;
+}
+export interface Progress {
+  nights: number;
+  season?: SeasonProgress;
+  grants?: Record<number, SeasonGrants>;
+  picked?: string[];
+  choices?: number;
+}
+export interface CardProgress extends Progress {
   accepting: boolean;
   feed: { sender: number; kind: string; sent: number; total: number }[];
 }

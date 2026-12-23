@@ -36,8 +36,7 @@ text {
 [data-action='Spin'] .ball {
   animation: spin 0.8s ease;
 }
-[data-action='Bounce'] .ball,
-[data-pose='Dribbling'] .ball {
+[data-action='Bounce'] .ball {
   animation: dribble 0.72s ease-in-out 2;
 }
 [data-action='Flight'],

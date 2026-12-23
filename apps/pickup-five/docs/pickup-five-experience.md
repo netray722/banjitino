@@ -76,7 +76,7 @@ Include performances from both types of night in the internal ability ratings us
 **Acceptance examples**
 
 - A player attended three of ten closed Season Nights. After an Open Night in the middle of the season, their season attendance stays at 3 of 10 whether they played that night or stayed home.
-- A newcomer plays six games at an Open Night between seasons. Their roster card shows “1 night · 6 games · 0 seasons”. Their results remain in Career when the next season starts.
+- A newcomer plays six games at an Open Night between seasons. The back of their player card shows “1 night · 6 games · 0 seasons” to viewers with access. Their results remain in Career when the next season starts.
 
 ### Player registration
 
@@ -120,9 +120,13 @@ Remember the last permitted view during the session. Returning from a profile re
 
 ### Roster and player profiles
 
-Display active players in a searchable grid with position filters. Aim for three or four cards per desktop row and two on phones where names and totals fit. Group avatar, jersey, name, “You” and preferred positions together. Align three labeled career totals below them. Use correct singulars and plurals, for example “1 night · 6 games · 1 season”. Show Add Player and management actions only when permitted.
+Display active players in a searchable grid with position filters. Each roster entry is the compact front of the [player card](#interactive-player-card). Show the full-body avatar, saved styling and equipped effects. Keep drafts, locked previews and other saved looks private. Open the full card for flipping, celebrations and reactions.
 
-Opening a card, a statistics row or a leaderboard entry leads to the same player profile. My Progress opens that profile for the signed-in member. Keep identity and participation visible above the available sections.
+Aim for four cards per desktop row and two on phones where names fit. Keep the name, jersey, “You” and preferred positions in consistent locations across designs. Leave attendance, career totals and achievement progress out of the grid. Show Add Player and management actions only when permitted.
+
+**Roster animation.** Most cards stay still. Show equipped seasonal animation directly in the grid without requiring a tap or hover. Keep the motion subtle, with an occasional stronger accent such as a glint across a border. Keep the avatar and identity readable. Respect the viewer’s Reduce Motion preference with a distinctive still version.
+
+Opening a card, a statistics row or a leaderboard entry leads to the same player profile. My Progress opens that profile for the signed-in member. Keep the card above the available sections and put permitted participation totals on its back.
 
 | Viewer                                  | What the profile shows                                                                                                                 |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -248,9 +252,9 @@ Show progress on the active action while registering, creating an invitation or 
 
 ### My Profile
 
-Open the saved player card in viewing mode. Show the active circular avatar, nickname or registered name, approved jersey number, preferred positions and authorized My Progress shortcut. Reuse the card in Players. Compact lists use just the avatar. Keep account and security, review tasks and account deletion separate. Registered name and jersey changes still require approval.
+Open the saved player card in viewing mode with the avatar on the card, nickname or registered name, approved jersey number and preferred positions. Below the card, show only **Customize**, progress toward the next unlock and the authorized **My Progress** shortcut. Keep account settings behind the gear. Use the same card in the Players roster and individual profiles. Compact lists elsewhere use just the avatar.
 
-**Edit profile** opens a draft. Choose Classic Hardwood, Blacktop, Arena Spotlight, Team Colors or theme-aware Minimal. Tapping the avatar opens a full-screen phone editor or desktop dialog with a live preview. **Use avatar** updates only the draft. **Save profile** publishes it. Cancel and Back protect unsaved edits. Keep the draft on a failed save so the member can retry.
+**Customize** opens Card Studio with an editable draft and access to the Collection. Choose Classic Hardwood, Blacktop, Arena Spotlight, Team Colors or theme-aware Minimal. Tapping the avatar in the editor opens a full-screen phone editor or desktop dialog with a live preview. **Use avatar** updates only the draft. **Save profile** publishes it. Cancel and Back protect unsaved edits. Keep the draft on a failed save so the member can retry. Registered name and jersey changes still require approval.
 
 **Browse** offers 40 presets across 20 NBA characters, 15 basketball roles and five special editions. Search by name, mark favorites, revisit recent choices or randomize. Team, era and position apply only to NBA portraits. **Create** supports face, skin tone, expression, hair, facial hair, headwear, glasses, accessories, jersey and background options with randomize, undo and reset. The decorative jersey number never changes league identity. Check every illustration at 27 px and in the live preview. See [0018](adr/0018-player-appearance.md) for defaults, privacy and retention.
 
@@ -258,33 +262,44 @@ Open the saved player card in viewing mode. Show the active circular avatar, nic
 
 #### Interactive player card
 
-On a phone, lead with the saved card and put Studio and Collection within thumb reach. On desktop, keep the card on the left and tools on the right. Show progress toward the next unlock, private reactions and the authorized My Progress shortcut. Offer an optional introduction through Card tips. The gear opens Account settings with league information, approval requests, sign-in controls and account deletion.
+On a phone, lead with the saved card and put Customize within thumb reach. On desktop, keep the card on the left and tools on the right. Keep private reactions and Card tips available inside Customize. The gear opens Account settings with league information, approval requests, sign-in controls and account deletion.
 
-Give every new member a starter set and the Bounce celebration. Preserve existing avatars and grant rewards for previous participation. See [saved looks](adr/0021-saved-card-looks.md) and the [migration checks](pickup-five-release.md#interactive-player-cards).
+Give every new member free choices in each customization category and the Bounce celebration. Achievements unlock additional variants. Preserve existing avatars and grant career rewards for previous participation. See [saved looks](adr/0021-saved-card-looks.md) and the [migration checks](pickup-five-release.md#interactive-player-cards).
 
-**Artwork.** Start with a premium collectible card with a metallic frame, light reflections and embossed lettering. Offer Street Basketball with graffiti and concrete textures, Arcade with neon colors, and Classic Basketball with vintage print details. Show an original full-body custom character on the card. Keep the circular portrait elsewhere in the app.
+**Artwork.** Give every player a full-body illustrated character on the card, including players using presets. Make the character the focal point. Reserve circular portraits for navigation, check-in and compact lists elsewhere in the app. Offer all four starter styles for free.
 
-**Front.** Drag to tilt the card and catch the light on a holographic finish. Offer animated borders. Tap the avatar for a random basketball animation or double-tap for the signature celebration. Respect Reduce Motion and provide controls that work without gestures.
+| Style | Art direction |
+| --- | --- |
+| Classic | Cream stock, hardwood and vintage print |
+| Street | Concrete, graffiti and bold lettering |
+| Arcade | Neon colors and pixel accents |
+| Elite | Matte black, metallic details and minimal typography |
 
-**Back.** Flip the card to see the member’s favorite basketball player, signature move, self-selected playstyle, equipped achievement badges and career participation totals. Keep individual performance in My Progress. The back of a shared card follows the same [visibility rules](pickup-five-permissions.md#visibility) as the front.
+**Front.** On the expanded card, drag to tilt the card and catch the light on a holographic finish. Tap the avatar for a basketball animation or double-tap for the signature celebration. These interactions are separate from automatic roster animation. Respect Reduce Motion and provide controls that work without gestures.
 
-**Card Studio.** Keep a live preview visible as the member edits. Offer Randomize, Undo, Reset and a comparison with the saved look.
+**Back.** Flip the card to see the member’s favorite basketball player, signature move, self-selected playstyle, equipped achievement badges and permitted career participation totals. Use correct singulars and plurals, for example “1 night · 6 games · 1 season”. Keep individual performance in My Progress. The back of a shared card follows the same [visibility rules](pickup-five-permissions.md#visibility) as the front.
+
+**Card Studio.** Let members edit the five categories independently with a live preview. Offer Randomize, Undo, Reset and a comparison with the saved look.
 
 | Category    | Choices |
 | ----------- | ------- |
 | Character   | Face, hair, body, expression and poses such as standing, dribbling or shooting |
 | Outfit      | Jersey, shorts, sneakers and basketball accessories |
-| Card        | Style, background, border, finish and typography |
-| Personality | Playstyle, signature move and celebration |
-| Badges      | Up to three equipped achievement badges |
+| Design      | Style, background, colors and typography |
+| Effects     | Border, foil finish, lighting and animations |
+| Personality | Playstyle, signature move, celebration and up to three equipped achievement badges |
 
 **Saved looks.** Let a member name, rename, duplicate and switch between [up to five saved looks](adr/0021-saved-card-looks.md). One is active at a time. Keep the others private.
 
-**Collection.** Show owned and locked cosmetics in an album grid with a completion percentage. Let members try locked items in the preview and see exactly how to unlock each one, including their progress. Reveal newly earned items with an animation that respects Reduce Motion. Use Common, Rare, Epic and Legendary as visual tiers. No paid or randomized loot boxes.
+**Collection.** Let every member browse the full reward catalog, including locked items, in an album grid with a completion percentage. Show the exact unlock requirements for each reward and the viewer’s own progress. A member can try any locked item in a private preview. Previewing it leaves the saved look and roster unchanged. Use Common, Rare, Epic and Legendary as visual tiers. No paid or randomized loot boxes.
+
+**Permanent reward choices.** Offer three distinct unowned cosmetics for each choice, or all remaining eligible options when fewer than three remain. A member picks one item. The other options remain available for future achievements. Allow members to choose later in Collection. Pending permanent choices never expire. Prevent duplicates even when a member has several choices waiting. No currency is required.
+
+**New rewards.** On the next visit to My Profile, group newly earned items and pending choices into one brief celebration that respects Reduce Motion. Dismissing it leaves pending choices available in Collection. Never interrupt check-in, live games or scorekeeping.
 
 The Midnight and Golden basketballs, Electric sneakers, Flame celebration and Arcade background are standard Studio choices. Members can keep using these items in existing looks.
 
-**Participation rewards.** Keep experimenting with a look the main reason to visit. Count each Open Night or Season Night once, including past nights and check-ins without a game. Grant all milestones already reached. [Keep earned cosmetics after corrections](adr/0022-earned-cosmetics.md). No purchases, expiration or penalties for missing nights.
+**Career participation rewards.** Count each Open Night or Season Night once, including past nights and check-ins without a game. Grant all milestones already reached. [Keep earned cosmetics after corrections](adr/0022-earned-cosmetics.md). Career rewards never expire. No purchases or penalties for missing nights.
 
 | Career nights | Cosmetic               |
 | ------------- | ---------------------- |
@@ -292,7 +307,55 @@ The Midnight and Golden basketballs, Electric sneakers, Flame celebration and Ar
 | 5             | Neon border            |
 | 10            | Holographic finish     |
 | 25            | Signature celebration  |
-| 50            | Legendary card design  |
+| 50            | Legendary card design with a static finish |
+
+**Veteran designs.** Additional permanent rewards include Varsity lettering at 75 career nights, Black Titanium at 100, Heritage at 150 and Hall of Fame at 200. Roster animation always requires qualification in the current season.
+
+**Automatic tracking.** Calculate every individual and community achievement from [recorded participation](adr/0024-participation-only-achievements.md) using existing check-ins, games and lineups. Require no additional submissions, verification or approval from players or organizers. Members choose and equip rewards after they qualify.
+
+**Individual achievements.** Recognize attendance streaks and playing alongside different teammates. Let members choose a permanent cosmetic when they complete an individual achievement. Existing career participation grants stay automatic. Leave self-improvement goals, reflections and volunteer tracking out of the app.
+
+**Equal access.** Every achievement, including the hardest, must be attainable at any basketball skill level. Exclude box score statistics, wins, rankings, ability ratings and changes in those measures from all card rewards, including optional routes and community goals. A player who never scores or has no recorded statistics can earn the same rewards as any other player with the same participation. Keep individual progress and the reason for each unlock private. Respect [visibility permissions](pickup-five-permissions.md#visibility).
+
+**Attendance streaks.** Track consecutive Season Nights within the same season. An Open Night neither advances nor breaks a streak. Missing a Season Night resets only the current streak. Keep cumulative attendance, unlocked effects and earned rewards.
+
+**Community achievements.** Start with participation goals based on attendance, games played and the variety of teammates who play together. Show collective progress toward shared cosmetic choices without listing individual contributions or ranking participants.
+
+Initial goals award one choice each per season. Individual goals use streaks of 3, 5 and 8 nights and 5, 10 and 15 distinct teammates. Count players who appeared on the same side of a recorded game, including substitutes. Community goals use 50 check-ins, 50 games and 50 distinct teammate pairs across completed Season Nights. Each pair counts once regardless of how often they play together.
+
+Each member who attended at least one completed Season Night in that season earns one choice per completed community goal, even if their first night came after the league met the goal. Community cosmetics stay with the account across seasons.
+
+**Season attendance.** Count each completed Season Night with a check-in once, including a night when the player has no recorded games. Apply this rule to seasonal borders, roster animation, attendance streaks and eligibility for community rewards. Open Nights still count toward career participation.
+
+**Existing history at launch.** Evaluate recorded history across past and current seasons. Credit achievements and reward choices once, including eligible community rewards and commemorative badges for earlier seasons. Preserve existing unlocks and saved looks. Apply the usual seasonal reset so past effects do not replace the current design.
+
+**Seasonal effects.** A typical season has ten Season Nights. Border and animation thresholds stay fixed for seasons of any length. Members can apply a seasonal border, lighting effect or roster animation over a saved look or keep their original design. Effects remain available throughout the break, even during Open Nights.
+
+| Season Nights attended | Unlock | Appearance or use |
+| --- | --- | --- |
+| 0 | Standard | Customizable solid color |
+| 2 | Bronze | Brushed metal |
+| 3 | Silver | Polished chrome |
+| 5 | Gold | Reflective gold |
+| 8 | Diamond | Iridescent crystal |
+| 9 | Roster animation | Choose one effect to apply with any border |
+| 10 | Prismatic | Rainbow foil |
+
+**Perfect Attendance.** At season end, award the permanent badge to each player who checked in for every completed Season Night. A season must have at least one completed Season Night. Ignore Open Nights. Evaluate this badge separately from the fixed thresholds above.
+
+**Seasonal animation.** After the ninth checked-in Season Night closes, even in a member’s first season, they can choose one roster animation. It can be equipped immediately and remains available throughout the break. Keep chosen animations from past seasons in the member’s private Collection for preview only. A saved look cannot reactivate an expired animation. Everyone can still trigger basketball moves and celebrations on an expanded card.
+
+When the next season starts, reset seasonal progress and remove expired borders, lighting and roster animation from both My Profile and the roster. Keep the avatar, saved looks, individual achievement cosmetics and career rewards intact. Preserve the highest attendance tier earned as a [season badge](adr/0023-seasonal-card-effects.md) the member can choose to display on the back.
+
+**Acceptance examples**
+
+- A shortened season ends after eight nights. A player who attended all eight earns Diamond and Perfect Attendance. Roster animation and Prismatic stay locked.
+- A player attends ten of eleven nights. They earn roster animation and Prismatic. They miss Perfect Attendance.
+- Two first-season players attend all ten nights and share the same lineups. One has no recorded statistics. The other leads the league in assists and rebounds. Both can equip an animation for night ten, earn Prismatic when that night closes and receive Perfect Attendance at season end.
+- A player attends the first five Season Nights, skips an Open Night, misses the sixth Season Night and attends the remaining four. They finish with nine nights, a four-night streak, Diamond and an animation for the break. The missed night leaves their earlier streak rewards intact.
+- A veteran equips a seasonal animation over a Legendary card. It plays during the break. At the start of the next season the Legendary design remains, the animation stops and the member can still preview it privately.
+- The league reaches a goal on night four. A member checks in for the first time on night six and plays no recorded games. When the night closes, they qualify for that goal. Checking in again on night seven grants no duplicate choice.
+- A returning member has three choices from past seasons. My Profile shows one celebration. They pick one item and save two choices for later. The item they picked drops out of the remaining offers.
 
 **Card reactions.** Visit a teammate’s saved card in Players to send Fist bump, On fire, Great teammate, Let’s hoop or Respect. Allow one reaction to the same teammate every 24 hours. Give the recipient a brief celebration that respects Reduce Motion, private totals and a private feed showing who reacted. Let them disable incoming reactions. Offer no free-text comments or public reaction rankings.
 

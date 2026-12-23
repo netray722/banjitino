@@ -2,12 +2,19 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import type { Appearance, Character } from '../../../../domain/player-face/appearance.types';
 import {
   BASE,
+  FRAMES,
+  LIGHTS,
+  FREE_BADGES,
+  seasonBadges,
+  seasonGrant,
+  withEffect,
   OPTIONS,
   available,
   type Choice,
   type Progress,
 } from '../../../../domain/player-face/card';
-import { PARTS, STARTER } from '../../../../domain/player-face/catalog.constants';
+import { cardCharacter } from '../../player-face/card-character';
+import { PARTS, CARD_STYLES } from '../../../../domain/player-face/catalog.constants';
 @Component({
   selector: 'pf-card-studio',
   templateUrl: './card-studio.component.html',
@@ -19,17 +26,37 @@ export class CardStudio {
   readonly changeLook = output<Appearance>();
   readonly choose = output<void>();
   readonly showReverse = output<boolean>();
-  protected readonly groups = ['Character', 'Outfit', 'Card', 'Personality', 'Badges'];
+  protected readonly groups = ['Character', 'Outfit', 'Design', 'Effects', 'Personality'];
   protected readonly parts = PARTS;
   protected readonly active = signal(0);
   protected readonly d = computed(() => this.look().design ?? BASE);
-  protected readonly c = computed(() => this.look().character ?? STARTER);
+  protected readonly c = computed(() =>
+    cardCharacter(this.look().key, this.look().character, this.jersey()),
+  );
+  readonly jersey = input<number>(5);
+  protected readonly backgrounds = [...CARD_STYLES, 'Arcade'];
+  protected readonly badges = computed(() => [
+    ...FREE_BADGES,
+    'Rookie',
+    ...seasonBadges(this.progress()),
+  ]);
+  protected readonly effects = computed(() => {
+    const motion = seasonGrant(this.progress())?.animation;
+    return [
+      { key: 'frame', name: 'Season border', options: FRAMES },
+      { key: 'lighting', name: 'Lighting', options: LIGHTS },
+      { key: 'motion', name: 'Roster animation', options: motion ? [motion] : [] },
+    ] as const;
+  });
+  protected effect(key: 'frame' | 'lighting' | 'motion', v: string) {
+    this.update({ design: withEffect(this.d(), key, v, this.progress().season?.id) });
+  }
   protected readonly fields: Choice[][] = [
     ['body', 'pose'],
     ['shorts', 'shoes', 'ball'],
-    ['style', 'border', 'finish', 'lettering'],
+    ['style', 'lettering'],
+    ['border', 'finish'],
     ['playstyle', 'move', 'celebration'],
-    [],
   ];
   protected readonly options = OPTIONS;
   protected readonly characterFields: (keyof typeof PARTS)[][] = [

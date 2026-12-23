@@ -1,3 +1,5 @@
+import { cardHistory } from '../domain/player-face/card-history';
+import type { CardLedger } from '../domain/player-face/card.types';
 import { playerStatistics } from './player-statistics';
 import type { Env } from './pickup-env.types';
 import type { Context, Transaction } from './member.types';
@@ -159,6 +161,7 @@ async function handle(request: Request, env: Env) {
           (role === 'kiosk' ? ' · kiosk' : '');
   let summary: string, reply: unknown;
   const prior = new Map(league.players.map((p) => [p.id, p.photo]));
+  const priorHistory = cardHistory(league);
   const previousParticipation = participation(league, -1).directory;
   if (auth) {
     const result = await authenticate(t, data);
@@ -209,6 +212,25 @@ async function handle(request: Request, env: Env) {
       WHERE members.player=CAST(earned.key AS INTEGER) AND members.card_nights<earned.value AND `,
       JSON.stringify(peaks),
     );
+    // Keep grants from both sides of a correction, including the first write
+    // after upgrade. The same revision guard protects choices and history.
+    const nextHistory = cardHistory(t.league);
+    const rows = await db
+      .prepare('SELECT player,card_rewards FROM members')
+      .all<{ player: number; card_rewards: string }>();
+    const changed: Record<number, CardLedger> = {};
+    for (const row of rows.results) {
+      const ledger: CardLedger = JSON.parse(row.card_rewards);
+      priorHistory(row.player, ledger);
+      nextHistory(row.player, ledger);
+      if (JSON.stringify(ledger) !== row.card_rewards) changed[row.player] = ledger;
+    }
+    if (Object.keys(changed).length)
+      guarded(
+        t,
+        'UPDATE members SET card_rewards=earned.value FROM json_each(?) AS earned WHERE members.player=CAST(earned.key AS INTEGER) AND ',
+        JSON.stringify(changed),
+      );
     await protectPhotos(t, prior);
     expireGrants(t);
   }

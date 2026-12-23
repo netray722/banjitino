@@ -1,4 +1,5 @@
-import { visibleAvatar, readAppearance } from './appearance';
+import { cardHistory } from '../domain/player-face/card-history';
+import { visibleAvatar, readAppearance, removeExpiredEffects } from './appearance';
 import type { CardProgress } from '../domain/player-face/card.types';
 import { assignLegacyNumbers } from '../domain/jersey-numbers';
 import type { League } from '../domain/pickup.types';
@@ -184,11 +185,12 @@ export async function snapshot(c: Context, league: League) {
   }
   const view = leagueView(league, c);
   if (role !== 'kiosk') {
+    const history = cardHistory(league);
     const avatars = new Map(
       (
         await db
           .prepare(
-            "SELECT player,appearance,status,reactions_enabled,card_nights FROM members WHERE status!='pending'",
+            "SELECT player,appearance,status,reactions_enabled,card_nights,card_rewards FROM members WHERE status!='pending'",
           )
           .all<MemberRow>()
       ).results.map((m) => [m.player, m]),
@@ -201,7 +203,8 @@ export async function snapshot(c: Context, league: League) {
       delete player.acceptsReactions;
       const row = avatars.get(player.id);
       if (row) {
-        const look = readAppearance(row.appearance);
+        const progress = history(player.id, JSON.parse(row.card_rewards));
+        const look = removeExpiredEffects(readAppearance(row.appearance), progress.season?.id);
         player.design = look.design;
         player.acceptsReactions = row.status === 'claimed' && !!row.reactions_enabled;
         player.avatar = visibleAvatar(look, player.nickname || player.name);
@@ -215,6 +218,7 @@ export async function snapshot(c: Context, league: League) {
           membership.appearance = look;
           const directory = membership.directory ?? participation(league, -1).directory;
           membership.cardProgress = {
+            ...progress,
             nights: Math.max(row.card_nights, directory[subject]?.nights ?? 0),
             accepting: !!row.reactions_enabled,
             feed: (

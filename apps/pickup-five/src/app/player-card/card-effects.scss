@@ -1,0 +1,131 @@
+[data-edge='Bronze'] {
+  --edge: linear-gradient(130deg, #744323, #ffe2b6, #ad5d29, #814123, #ffca8f);
+}
+[data-edge='Silver'] {
+  --edge: linear-gradient(
+    115deg,
+    #79879b,
+    #fff 25%,
+    #bac4cf 32%,
+    #687987 38%,
+    #c2cadb,
+    #fff,
+    #8199b2
+  );
+}
+[data-edge='Gold'] {
+  --edge: linear-gradient(135deg, #d68411, #fff5af, #ffa805, #99570a, #fff6ad, #f9a832);
+}
+[data-edge='Diamond'] {
+  --edge: repeating-conic-gradient(
+    from 18deg,
+    #8cefff,
+    #e1ecff 8deg,
+    #9fafff 15deg,
+    #fff 20deg,
+    #62ceff 27deg
+  );
+}
+[data-edge='Prismatic'] {
+  --edge: conic-gradient(#ffc9f3, #96baff, #bcfffa, #fff9ab, #ffaca7, #d798ff, #ffc9f3);
+}
+[data-edge='Lagoon'] {
+  --edge: linear-gradient(125deg, #02b6d2, #adffe4, #0680a7);
+}
+[data-edge='Orchid'] {
+  --edge: linear-gradient(135deg, #d557ff, #ffc6ea, #853cff);
+}
+[data-edge='Sunset'] {
+  --edge: linear-gradient(150deg, #fb3e64, #ffed65, #f64886);
+}
+[data-finish='Stardust'] .art:before,
+[data-finish='Halftone'] .art:before,
+[data-finish='Sunburst'] .art:before,
+.motion {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+[data-finish='Stardust'] .art:before {
+  background:
+    radial-gradient(white 1px, transparent 2px) 1px 4px/31px 39px,
+    radial-gradient(#fff7 1px, transparent 2px) 0 0/19px 13px;
+}
+[data-finish='Halftone'] .art:before {
+  background: radial-gradient(#ffecb980 1px, transparent 2px) 0 0/6px 6px;
+}
+[data-finish='Sunburst'] .art:before {
+  background: repeating-conic-gradient(#ffb82466 0deg 10deg, transparent 10deg 20deg);
+}
+[data-lighting='Spotlight'] .art {
+  box-shadow: inset 0 36px 45px -18px #fffbd3c9;
+}
+[data-lighting='Afterglow'] .art {
+  box-shadow: inset 0 -50px 62px -15px #ff527a;
+}
+.art {
+  overflow: hidden;
+}
+.motion {
+  background: linear-gradient(112deg, #00ffbb66, #0000 30% 61%, #ff5fe673);
+  mix-blend-mode: screen;
+  animation: glimmer 8s ease-in-out infinite;
+}
+[data-motion='Galaxy'] .motion,
+[data-motion='Royal'] .motion {
+  background:
+    radial-gradient(#fff 1px, transparent 2px) 0 0/37px 43px,
+    radial-gradient(#aaaaff 1px, #6622ff18 2px) 7px 13px/21px 28px;
+  inset: -20%;
+  animation: stars 9s ease-in-out infinite;
+}
+[data-motion='Royal'] .motion {
+  background: radial-gradient(#ffce32 1.5px, #efa30e16 2px) 0 0/33px 25px;
+}
+[data-motion='Lightning'] .motion {
+  background: #9befff;
+  clip-path: polygon(80% 0, 98% 0, 82% 41%, 98% 35%, 67% 92%, 83% 47%, 70% 54%);
+}
+[data-motion='Inferno'] .motion {
+  background: radial-gradient(ellipse at 50% 117%, #ff9332, #ff350d69 35%, transparent 60%);
+}
+@keyframes glimmer {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  55% {
+    opacity: 0.6;
+  }
+  75% {
+    opacity: 0.48;
+  }
+  82% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.45;
+  }
+}
+@keyframes stars {
+  0%,
+  100% {
+    transform: translateY(8%);
+    opacity: 0.4;
+  }
+  60% {
+    transform: translateY(-12%);
+    opacity: 1;
+  }
+}
+.still .motion {
+  animation: none;
+  opacity: 0.65;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion {
+    animation: none;
+    opacity: 0.65;
+  }
+}

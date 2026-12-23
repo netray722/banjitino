@@ -127,6 +127,9 @@ The record of a **player** arriving for a **night**. Registration and sign-in ar
 **Career nights**\
 The number of distinct **Season Nights** and **Open Nights** on which a **player** checked in or appeared in a recorded game. A **night** counts once even if the player checked in several times or played multiple games.
 
+**Attendance streak**\
+The number of consecutive **Season Nights** a **player** has attended in one **season**. An **Open Night** leaves the streak unchanged.
+
 **Live court**\
 The current lineup, waiting queue and live game state that members can follow during a **night**.
 
@@ -170,7 +173,10 @@ A **member’s** own editable character assembled from approved parts. The **pla
 The personal space where a **member** customizes their **player card**, browses their **collection** and manages their **account**. **My Progress** is where they review their basketball performance.
 
 **Player card**\
-The two-sided presentation of a **player** that other **members** can see. The front shows their **avatar** and roster identity, and the back shows their basketball interests, chosen badges and participation totals.
+The two-sided presentation of a **player** that other **members** can see. The roster shows the front with a full-body **avatar** and roster identity. The back shows basketball interests, chosen badges and participation totals.
+
+**Roster animation**\
+A **seasonal effect** earned by attending nine **Season Nights** in one **season**. It plays automatically on the roster when equipped and stays available for private preview in the **collection** after it expires.
 
 **Card Studio**\
 The part of **My Profile** where a **member** creates and previews **looks** for their **player card**.
@@ -179,7 +185,7 @@ The part of **My Profile** where a **member** creates and previews **looks** for
 One of up to five saved combinations of character, outfit and card styling. Only the active **look** appears on the shared **player card**.
 
 **Collection**\
-A **member’s** album of **cosmetics**, including the items they own and those they can still unlock.
+A **member’s** private album of all card rewards, their unlock requirements and the member’s progress. It includes previews of locked **cosmetics** and past **roster animations**.
 
 **Rarity**\
 The visual tier of a **cosmetic**. The four tiers are Common, Rare, Epic and Legendary.
@@ -196,8 +202,26 @@ A special action a **member** can trigger on the front of their **player card**.
 **Cosmetic**\
 A visual detail a **member** can apply to their **player card** or **avatar**, such as a foil finish. It has no effect on league results or **ability ratings**.
 
+**Individual achievement**\
+A milestone based on recorded participation, such as an **attendance streak** or playing alongside different teammates. A **player’s** basketball performance has no bearing on eligibility.
+
+**Reward choice**\
+An opportunity earned through an **individual achievement** or **community achievement** to pick one permanent **cosmetic**. A **member** can save the choice for later without losing it.
+
+**Community achievement**\
+A shared goal the league reaches together. Each **member** who attended at least one **Season Night** that **season** earns a **reward choice**, including those who join after the goal is met.
+
+**Seasonal effect**\
+An optional border, lighting effect or **roster animation** earned during one **season** that lasts until the next **season** begins. A **member’s** saved **look** remains intact underneath it.
+
 **Achievement badge**\
 A **cosmetic** that a **member** earns and can choose to display on the back of their **player card**.
+
+**Season badge**\
+An **achievement badge** that commemorates the highest attendance tier a **member** earned in a particular **season**. It stays in their **collection** after the **seasonal effect** expires.
+
+**Perfect Attendance**\
+A permanent **achievement badge** earned at the end of a **season** for attending every completed **Season Night**, even in a shortened season. **Open Nights** have no bearing on it.
 
 **Card reaction**\
 A gesture of appreciation one **member** sends another through their **player card**, such as a fist bump.

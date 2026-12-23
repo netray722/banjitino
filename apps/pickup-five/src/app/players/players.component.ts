@@ -6,7 +6,6 @@ import { PlayerCard } from '../player-card/player-card.component';
 import { CardReactions } from '../player-card/card-reactions/card-reactions.component';
 import { Component, DestroyRef, computed, inject, signal, OnInit } from '@angular/core';
 import { Pickup } from '../pickup.service';
-import { PlayerFace } from '../player-face/player-face.component';
 import { CheckIn } from '../check-in/check-in.component';
 import { MyProgress } from '../membership/my-progress/my-progress.component';
 import { Statistics } from '../statistics/statistics.component';
@@ -19,7 +18,6 @@ import { Leaders } from '../leaders/leaders.component';
     SportIcon,
     PlayerCard,
     CardReactions,
-    PlayerFace,
     CheckIn,
     MyProgress,
     Statistics,

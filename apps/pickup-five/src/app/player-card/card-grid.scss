@@ -1,0 +1,176 @@
+:host:has(.tile) {
+  display: block;
+}
+.tile {
+  max-width: none;
+}
+.tile .player-card {
+  padding: clamp(3px, 1.75cqw, 6px);
+  border-radius: 7cqw;
+  box-shadow: 0 6px 14px -8px #080b16aa;
+}
+.tile .surface {
+  border-radius: 5.5cqw;
+  border-width: 1px;
+}
+.tile header,
+.tile .name {
+  padding: 3cqw 4cqw;
+  gap: 1.5cqw;
+}
+.tile header {
+  font-size: clamp(0.79rem, 6cqw, 1.23rem);
+  line-height: 1;
+}
+.tile header small,
+.tile .name small,
+.tile .tag {
+  font-size: clamp(0.625rem, 4cqw, 0.78rem);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+.tile .name {
+  min-height: 26cqw;
+}
+.tile .name div {
+  min-width: 0;
+}
+.tile .name h2 {
+  font-size: clamp(1rem, 9.8cqw, 2.1rem);
+  line-height: 1.03;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tile [data-letter='Block'] h2,
+.tile [data-letter='Serif'] h2 {
+  font-size: 7cqw;
+}
+.tile .name b {
+  font-size: clamp(1rem, 9cqw, 1.8rem);
+  white-space: nowrap;
+}
+.tile .name small {
+  display: block;
+  margin-top: 1.6cqw;
+}
+.tile .art {
+  height: 88cqw;
+}
+.tile .tag {
+  bottom: 2cqw;
+  padding: 1.6cqw 5cqw 1.6cqw 3cqw;
+}
+.tile pf-card-figure {
+  position: absolute;
+  inset: 2% 0;
+  margin: auto;
+  height: 96%;
+  width: auto;
+  filter: drop-shadow(0 4px 4px #05082044);
+}
+.tile .art strong {
+  font-size: 66cqw;
+}
+.tile .art strong.three {
+  font-size: 47cqw;
+}
+.tile .art {
+  touch-action: auto;
+}
+.art:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+[data-bg='Blacktop'] .art:after {
+  background: repeating-linear-gradient(15deg, #0004 0 2px, #0002 2px 4px);
+  mix-blend-mode: multiply;
+}
+[data-bg='Arena Spotlight'] .art:after {
+  background: conic-gradient(from 145deg at 60% -15%, #cbdeff66, transparent 20%, transparent);
+  mix-blend-mode: screen;
+}
+[data-bg='Team Colors'] .art:after {
+  box-shadow:
+    inset 9px 0 #ea512b,
+    inset -9px 0 #1d57b9;
+}
+[data-bg='Minimal'] .art {
+  background: var(--panel);
+}
+[data-bg='Minimal'] .art svg {
+  display: none;
+}
+[data-bg='Arcade'] .art {
+  background: linear-gradient(165deg, #321d74, #a81191, #190f46);
+}
+[data-letter='Varsity'] h2 {
+  letter-spacing: 0.05em;
+  -webkit-text-stroke: 1px var(--shine);
+  text-shadow: 2px 2px #000;
+}
+[data-style='Classic'] header,
+[data-style='Classic'] .name {
+  background: #f7e7c6;
+  color: #371e1c;
+  --shine: #8a3126;
+}
+[data-style='Classic'] header small,
+[data-style='Classic'] .name small {
+  color: #653928;
+}
+[data-style='Classic'] h2 {
+  text-shadow: none;
+}
+[data-style='Classic'] .art {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 12%, #3b180b38 12% 12.6%),
+    linear-gradient(165deg, #f9ce8b, #9e4626);
+}
+[data-style='Street'] .art {
+  background:
+    repeating-linear-gradient(-36deg, #0000 0 17%, #bcf12722 17% 20%, #0000 20% 23%),
+    radial-gradient(ellipse at bottom, #737b42, transparent 66%);
+}
+[data-style='Arcade'] .art {
+  background:
+    radial-gradient(circle at 50% 52%, #ff67b9, transparent 56%),
+    linear-gradient(#190c4c, #462095 69%, #180b42);
+  color: #b38dff;
+}
+[data-style='Arcade'] header {
+  box-shadow: inset 0 -3px #ff55cd;
+}
+[data-style='Elite'] {
+  --shine: #e2c284;
+  --dark: #111319;
+}
+[data-style='Elite'] .surface {
+  background: linear-gradient(125deg, #111317, #434447 46%, #141518 52%, #202125);
+}
+[data-style='Titanium'] {
+  --shine: #c3e1ff;
+  --dark: #050a0f;
+}
+[data-style='Titanium'] .art {
+  background: repeating-linear-gradient(135deg, #0005 0 2px, #fff1 2px 4px);
+}
+[data-style='Heritage'] {
+  --shine: #ffde96;
+  --dark: #043e32;
+}
+[data-style='Heritage'] .art {
+  box-shadow:
+    inset 0 0 0 6px #bc9658,
+    inset 0 0 0 9px #fff2bb;
+}
+[data-style='Hall of Fame'] {
+  --shine: #ffd37a;
+  --dark: #451323;
+}
+[data-style='Hall of Fame'] .art {
+  background: repeating-conic-gradient(#ffe59730 0 8deg, transparent 8deg 16deg);
+}

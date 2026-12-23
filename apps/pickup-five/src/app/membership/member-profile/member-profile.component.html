@@ -31,20 +31,7 @@
             [compact]="editing() || view() === 'collection'"
             [showcase]="true"
             [totals]="m?.directory?.[v.id]"
-          >
-            @if (allowed && view() === 'home' && !editing()) {
-              <button
-                type="button"
-                portrait
-                [disabled]="p.busy()"
-                class="edit-avatar"
-                aria-label="Change avatar"
-                (click)="open()"
-              >
-                Edit
-              </button>
-            }
-          </pf-player-card>
+          />
         </div>
         <div class="stack tools">
           @if (reveals().length) {
@@ -52,93 +39,56 @@
               <span role="status">{{ reveals().join(' · ') }}</span> ×
             </button>
           }
-          @if (!editing() && allowed) {
-            @if (view() === 'home') {
+          @if (allowed && view() === 'collection') {
+            <button class="link" (click)="home()">
+              {{ editing() ? '← Card Studio' : '← My card' }}
+            </button>
+            <pf-card-collection
+              [progress]="progress()"
+              [selected]="trial()"
+              (preview)="previewItem($event)"
+              (equip)="equip($event)"
+            />
+          } @else if (!editing()) {
+            @if (allowed) {
               <div class="launch">
                 <button #editButton class="primary" (click)="begin()">
                   <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M4 4v16m8-16v16m8-16v16M1 9h6m2 6h6m2-7h6" /></svg
-                  >Studio
-                </button>
-                <button (click)="showCollection()">
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <rect x="9" y="3" width="12" height="16" rx="2" />
-                    <path d="M6 6H3v15h13M12 9h6m-6 4h4" /></svg
-                  >Collection
+                    <path d="M4 4v16m8-16v16m8-16v16M1 9h6m2 6h6m2-7h6" />
+                  </svg>
+                  Customize
                 </button>
               </div>
-              @if (next(); as reward) {
-                <button class="unlock" (click)="showCollection(); previewItem(reward)">
-                  <small>Next unlock</small
-                  ><span>{{ progress().nights }} / {{ reward[4] }} nights</span>
-                  <b>{{ reward[0] }}</b><progress
-                    [value]="progress().nights"
-                    [max]="reward[4]"
+              @if (pending()) {
+                <button class="unlock" (click)="showCollection()">
+                  <small>Collection</small><span>→</span
+                  ><b
+                    >{{ pending() }} {{ pending() === 1 ? 'reward' : 'rewards' }} ready to choose</b
+                  >
+                </button>
+              } @else if (next(); as reward) {
+                <button class="unlock" (click)="showCollection(); previewItem(reward.item)">
+                  <small>{{ reward.period }} · Next unlock</small
+                  ><span>{{ reward.count }} / {{ reward.item[4] }} nights</span>
+                  <b>{{ reward.label }}</b>
+                  <progress
+                    [attr.aria-label]="reward.label"
+                    [value]="reward.count"
+                    [max]="reward.item[4]"
                   ></progress>
                 </button>
-              } @else {
-                <p>All participation rewards unlocked</p>
               }
-              <details class="feed">
-                <summary>Reactions · {{ feedTotal() }}</summary>
-                <div class="stack">
-                  @for (r of progress().feed; track r.sender) {
-                    <div class="row">
-                      <b>{{ reactionName(r.sender) }}</b><span
-                        >{{ r.kind }} · {{ r.total }} total</span
-                      >
-                    </div>
-                  } @empty {
-                    <p>Teammate reactions will appear here. Only you can see them.</p>
-                  }
-                  <button
-                    [disabled]="p.busy()"
-                    (click)="p.send({ type: 'allowReactions', enabled: !progress().accepting })"
-                  >
-                    {{ progress().accepting ? 'Turn off' : 'Allow' }} incoming reactions
-                  </button>
-                </div>
-              </details>
-              <div class="actions">
-                <button (click)="begin(true)">Edit profile</button>
-                @if (p.can('ownStats')) {
-                  <a class="progress" href="#progress">My Progress →</a>
-                }
-              </div>
-              @if (!intro()) {
-                <button class="link" (click)="intro.set(1)">Card tips</button>
-              } @else {
-                <div class="panel stack">
-                  <p>
-                    {{
-                      intro() === 1
-                        ? 'Drag your card to catch the light. Tap the character for an animation or double-tap to celebrate.'
-                        : intro() === 2
-                          ? 'Flip your card. Add your signature move, favorite player and badges in Studio.'
-                          : 'Join league nights to unlock cosmetics. Preview them in Collection.'
-                    }}
-                  </p>
-                  <div class="actions">
-                    <button (click)="intro.set(intro() === 3 ? 0 : intro() + 1)">
-                      {{ intro() === 3 ? 'Done' : 'Next' }}</button><button (click)="intro.set(0)">
-                      Skip
-                    </button>
-                  </div>
-                </div>
-              }
-            } @else {
-              <button class="link" (click)="home()">← My card</button>
-              <pf-card-collection
-                [progress]="progress()"
-                [selected]="trial()"
-                (preview)="previewItem($event)"
-                (equip)="equip($event)"
-              />
             }
-          } @else if (!editing() && p.can('ownStats')) {
-            <a class="progress" href="#progress">My Progress →</a>
-          }
-          @if (allowed && editing()) {
+            @if (p.can('ownStats')) {
+              <a class="progress" href="#progress">My Progress →</a>
+            }
+          } @else if (allowed) {
+            <div class="actions">
+              <button type="button" (click)="showCollection()">Collection</button>
+              @if (pending()) {
+                <small>{{ pending() }} ready to choose</small>
+              }
+            </div>
             <form class="panel stack" (submit)="$event.preventDefault(); save()">
               <fieldset class="stack" [disabled]="p.busy()">
                 <div class="row">
@@ -153,6 +103,7 @@
                 </div>
                 <pf-card-studio
                   [look]="look()"
+                  [jersey]="v.jersey ?? v.id"
                   [progress]="progress()"
                   (changeLook)="change($event)"
                   (choose)="open()"
@@ -166,7 +117,6 @@
                 </div>
                 <label
                   >Nickname<input
-                    #nicknameField
                     name="nickname"
                     maxlength="40"
                     [value]="nickname()"
@@ -187,27 +137,6 @@
                     }
                   </div>
                 </fieldset>
-                <label
-                  >Card background
-                  <div class="cards">
-                    <span aria-hidden="true" [attr.data-swatch]="cardIndex()"></span
-                    ><select
-                      aria-label="Card background"
-                      #backgroundField
-                      (change)="background(backgroundField.value)"
-                    >
-                      @for (c of cards; track c) {
-                        <option
-                          [value]="c"
-                          [disabled]="!canUse('card', c, progress())"
-                          [selected]="look().card === c"
-                        >
-                          {{ c }}{{ canUse('card', c, progress()) ? '' : ' · Locked' }}
-                        </option>
-                      }
-                    </select>
-                  </div></label
-                >
                 @if (saveError()) {
                   <p role="alert">{{ saveError() }}</p>
                 }
@@ -223,6 +152,47 @@
                 </div>
               </fieldset>
             </form>
+            <details class="feed">
+              <summary>Reactions · {{ feedTotal() }}</summary>
+              <div class="stack">
+                @for (r of progress().feed; track r.sender) {
+                  <div class="row">
+                    <b>{{ reactionName(r.sender) }}</b><span
+                      >{{ r.kind }} · {{ r.total }} total</span
+                    >
+                  </div>
+                } @empty {
+                  <p>Teammate reactions will appear here. Only you can see them.</p>
+                }
+                <button
+                  [disabled]="p.busy()"
+                  (click)="p.send({ type: 'allowReactions', enabled: !progress().accepting })"
+                >
+                  {{ progress().accepting ? 'Turn off' : 'Allow' }} incoming reactions
+                </button>
+              </div>
+            </details>
+            @if (!intro()) {
+              <button class="link" (click)="intro.set(1)">Card tips</button>
+            } @else {
+              <div class="panel stack">
+                <p>
+                  {{
+                    intro() === 1
+                      ? 'Drag your card to catch the light. Tap the character for an animation or double-tap to celebrate.'
+                      : intro() === 2
+                        ? 'Flip your card. Add your signature move, favorite player and badges in Studio.'
+                        : 'Join league nights to unlock cosmetics. Preview them in Collection.'
+                  }}
+                </p>
+                <div class="actions">
+                  <button (click)="intro.set(intro() === 3 ? 0 : intro() + 1)">
+                    {{ intro() === 3 ? 'Done' : 'Next' }}</button><button (click)="intro.set(0)">
+                    Skip
+                  </button>
+                </div>
+              </div>
+            }
             @if (studio()) {
               <pf-avatar-editor
                 [value]="look()"

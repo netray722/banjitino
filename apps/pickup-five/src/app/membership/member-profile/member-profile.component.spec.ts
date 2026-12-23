@@ -62,10 +62,11 @@ async function profile(preview = false) {
 it('opens in viewing mode, keeps a failed draft and retries without editing the shared record', async () => {
   const { fixture, root, click, saveProfile, player } = await profile();
   expect(root.querySelector('[name=nickname]')).toBeNull();
-  await click('Edit profile');
+  await click('Customize');
   const nickname = root.querySelector<HTMLInputElement>('[name=nickname]')!;
   nickname.value = 'Flash';
   nickname.dispatchEvent(new Event('input'));
+  await click('Design');
   const background = root.querySelector<HTMLSelectElement>('[aria-label="Card background"]')!;
   background.value = 'Blacktop';
   background.dispatchEvent(new Event('change'));
@@ -89,15 +90,15 @@ it('does not offer editing in Player preview', async () => {
   const { root } = await profile(true);
   expect(root.querySelector('.player-card')).not.toBeNull();
   expect(root.querySelector('.edit-avatar')).toBeNull();
-  expect(root.textContent).not.toContain('Edit profile');
+  expect(root.textContent).not.toContain('Customize');
   expect(root.querySelector('.preview-guard:disabled')).not.toBeNull();
 });
 
 it('keeps an inactive look private in the draft and preserves both looks after a failed save', async () => {
   const { fixture, root, click, saveProfile } = await profile();
-  await click('Studio');
+  await click('Customize');
   await click('Duplicate look');
-  await click('Card');
+  await click('Design');
   const style = root.querySelector<HTMLSelectElement>('pf-card-studio select')!;
   style.value = 'Classic';
   style.dispatchEvent(new Event('change'));
@@ -110,4 +111,25 @@ it('keeps an inactive look private in the draft and preserves both looks after a
   expect(data.appearance.saved).toHaveLength(1);
   expect(data.appearance.saved[0].design.style).toBe('Classic');
   expect(saveProfile.mock.calls[1][0]).toEqual(data);
+});
+
+it('preserves a nickname draft across private Collection previews without publishing locked items', async () => {
+  const { root, click, fixture, saveProfile } = await profile();
+  await click('Customize');
+  const input = root.querySelector<HTMLInputElement>('[name=nickname]')!;
+  input.value = 'Sky';
+  input.dispatchEvent(new Event('input'));
+  await click('Collection');
+  const neon = Array.from(root.querySelectorAll<HTMLButtonElement>('.album button')).find((b) =>
+    b.textContent.includes('Neon border'),
+  )!;
+
+  neon.click();
+  await fixture.whenStable();
+  expect(root.querySelector('.player-card')?.getAttribute('data-edge')).toBe('Neon');
+  expect(root.textContent).not.toContain('Equip in Studio');
+  await click('← Card Studio');
+  expect(root.querySelector<HTMLInputElement>('[name=nickname]')!.value).toBe('Sky');
+  expect(root.querySelector('.player-card')?.getAttribute('data-edge')).toBe('Steel');
+  expect(saveProfile).not.toHaveBeenCalled();
 });

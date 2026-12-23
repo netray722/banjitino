@@ -14,55 +14,13 @@ legend {
   color: var(--soft);
   font-size: 0.92rem;
 }
-fieldset button.edit-avatar {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  width: 100%;
-  padding: 0 0 4px;
-  border: none;
-  border-radius: 50%;
-  color: white;
-  background: linear-gradient(transparent 65%, #000d);
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-fieldset button.edit-avatar:hover {
-  background: #0005;
-}
 .progress {
+  text-align: center;
   font-weight: 700;
   padding: 10px;
   font-size: 0.925rem;
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.cards {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.cards span {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 6px;
-  background: linear-gradient(110deg, #70351c, #d29556);
-  border: 1px solid #a3a3a378;
-}
-span[data-swatch='1'] {
-  background: #222;
-}
-span[data-swatch='2'] {
-  background: linear-gradient(#718db6, #171b4d);
-}
-span[data-swatch='3'] {
-  background: linear-gradient(130deg, #172958 50%, #ed7132 50%);
-}
-span[data-swatch='4'] {
-  background: var(--panel);
 }
 details p,
 details strong {
@@ -93,12 +51,12 @@ details strong {
 }
 .launch {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .launch button {
-  flex-direction: column;
-  min-height: 84px;
+  gap: 10px;
+  min-height: 54px;
   padding: 10px 3px;
 }
 .launch svg {
@@ -113,7 +71,9 @@ details strong {
   text-align: left;
   grid-template-columns: 1fr auto;
   gap: 8px;
-  padding: 18px;
+  padding: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: linear-gradient(100deg, #f77a2914, transparent), var(--panel);
 }
 .unlock b,
