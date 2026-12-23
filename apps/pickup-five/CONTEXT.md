@@ -10,6 +10,7 @@ Read the [glossary](GLOSSARY.md) for the vocabulary of this single domain. The [
 
 ## Boundaries that matter
 
+- [Season Nights and Open Nights](docs/pickup-five-experience.md#season-nights-and-open-nights) use the same league roster. Players can play without signing up for a season. An Open Night welcomes the public at the court while the app remains private.
 - A player can play without an account. Claiming a profile connects an account to the existing history. Deleting the account leaves that history under the registered name.
 - First claims need a valid invitation, verified identity and profile confirmation. Access starts immediately with the [preset role](docs/adr/0019-invitation-roles.md), which defaults to Player. Only the owner can select another role, resolve disputes or approve reclaims.
 - The effective role applies immediately. A helper can balance teams without seeing ability ratings. Members share named lineups and participation totals while personal progress and matchups stay private.

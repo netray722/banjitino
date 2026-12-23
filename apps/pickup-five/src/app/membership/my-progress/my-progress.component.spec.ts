@@ -13,7 +13,19 @@ it('shows the heading before published game stats and links to that game', async
         provide: Pickup,
         useValue: {
           section: () => '',
-          league: () => ({ nights: [{ id: 1, date: '2026-12-19', games }] }),
+          league: () => ({
+            seasons: [{ id: 9, name: 'Winter' }],
+            nights: [
+              { id: 1, season: 9, name: 'Friday', date: '2026-12-19', games },
+              {
+                id: 2,
+                season: 0,
+                date: '2026-12-01',
+                name: 'Community',
+                games: [{ id: 10, winner: 0 }],
+              },
+            ],
+          }),
           member: () => ({ games }),
           can: () => false,
         },
@@ -32,6 +44,16 @@ it('shows the heading before published game stats and links to that game', async
     'Your stats PTS 3 REB 7 AST 1 STL 0 BLK —',
   );
   expect(pending.querySelector('dl, a')).toBeNull();
+  const select = root.querySelector<HTMLSelectElement>('select[aria-label="Filter nights"]')!;
+  expect(root.textContent).toContain('Season Night · Winter');
+  select.value = '0';
+  select.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  expect(root.textContent).toContain('Community');
+  expect(root.textContent).not.toContain('Friday');
+  root.querySelectorAll('button')[1].click();
+  await fixture.whenStable();
+  expect(root.textContent).toContain('No results yet.');
 });
 
 it('omits missing values while counting a recorded zero in personal averages', async () => {

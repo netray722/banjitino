@@ -38,6 +38,13 @@ export class Players implements OnInit {
   protected readonly selectedSeason = this.filters.selectedSeason;
   protected readonly selectedNight = this.filters.selectedNight;
   protected readonly period = this.filters.period;
+  private defaultPeriod() {
+    return this.season() || this.tab() === 'MVP Race'
+      ? 'Season'
+      : this.tab() === 'Statistics'
+        ? 'Career'
+        : 'Night';
+  }
   private managementScroll = 0;
   protected readonly canManage = computed(() =>
     this.p.can(
@@ -91,11 +98,12 @@ export class Players implements OnInit {
   protected readonly nights = computed(() =>
     this.p
       .league()
-      .nights.filter((n) => n.season === this.season())
-      .slice()
-      .reverse(),
+      .nights.slice()
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
   );
-  protected readonly night = computed(() => this.selectedNight() || this.nights()[0]?.id || 0);
+  protected readonly night = computed(
+    () => this.nights().find((n) => n.id === this.selectedNight())?.id || this.nights()[0]?.id || 0,
+  );
   protected readonly rows = computed(() =>
     this.p.boardRows().filter((r) => this.matches(r.id, this.query())),
   );
@@ -112,6 +120,7 @@ export class Players implements OnInit {
     if (this.p.page() === 'progress' && this.tabs().includes('My Progress'))
       this.p.playersView.set('My Progress');
     if (this.p.page() === 'roster') this.p.playersView.set('Roster');
+    if (this.period() === 'Season' && !this.season()) this.period.set(this.defaultPeriod());
     this.reload();
   }
   protected select(tab: string, picker?: HTMLSelectElement) {
@@ -124,7 +133,7 @@ export class Players implements OnInit {
     this.endManagement = undefined;
     this.p.playersView.set(tab);
     this.managing.set(false);
-    this.period.set('Season');
+    this.period.set(this.defaultPeriod());
     this.selectedNight.set(0);
     this.query.set('');
     this.reload();
@@ -132,11 +141,15 @@ export class Players implements OnInit {
   protected reload() {
     this.p.boardRows.set([]);
     if (!this.p.can('allStats') || ['My Progress', 'Roster'].includes(this.tab())) return;
-    if (this.period() === 'Night' && !this.night()) return;
+    if (
+      (this.period() === 'Night' && !this.night()) ||
+      (this.period() === 'Season' && !this.season())
+    )
+      return;
     void this.p.send({
       type: 'viewBoard',
       ranked: this.tab() !== 'Statistics',
-      season: this.period() === 'Career' ? 0 : this.season(),
+      season: this.period() === 'Season' ? this.season() : 0,
       night: this.period() === 'Night' ? this.night() : 0,
     });
   }

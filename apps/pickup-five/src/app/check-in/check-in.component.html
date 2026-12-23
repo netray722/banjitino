@@ -102,11 +102,14 @@
       </div>
       @if (!p.night() && p.can('checkIn', 'checkout')) {
         <div class="notice row">
-          <span>Check-in is closed until a night opens.</span>
+          <span>Check-in is closed until a night starts.</span>
           @if (p.can('openNight')) {
-            <a class="button" href="#settings/games">Open night</a>
+            <a class="button" href="#settings/games">Start a night</a>
           }
         </div>
+      }
+      @if (p.night(); as night) {
+        <small>{{ night.season ? 'Season Night' : 'Open Night · No season credit' }} </small>
       }
       <input
         type="search"

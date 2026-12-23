@@ -252,7 +252,7 @@ export function ratings(league: League) {
 }
 export function seasonBoard(league: League, id: number) {
   return board(
-    league.nights.filter((n) => n.season === id),
+    league.nights.filter((n) => id > 0 && n.season === id),
     league.previous[id],
     league.mvpMinimums,
   );

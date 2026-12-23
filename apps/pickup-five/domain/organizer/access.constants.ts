@@ -50,7 +50,7 @@ export const PERMISSION_GROUPS = [
   {
     name: 'Games',
     actions: [
-      ['openNight', 'Open night'],
+      ['openNight', 'Start a night'],
       ['closeNight', 'Close night'],
       ['teams', 'Manage teams'],
       ['finish', 'Record scores'],

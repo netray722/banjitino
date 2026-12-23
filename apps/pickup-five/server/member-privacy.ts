@@ -183,7 +183,7 @@ export function participation(league: League, subject: number) {
       const row = (directory[id] ??= { games: 0, nights: 0, seasons: 0 });
       row.nights++;
       const played = seasons.get(id) ?? new Set<number>();
-      played.add(n.season);
+      if (n.season) played.add(n.season);
       seasons.set(id, played);
       row.seasons = played.size;
     }

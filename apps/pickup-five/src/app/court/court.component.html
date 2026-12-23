@@ -2,6 +2,9 @@
 @let live = night?.active;
 <div class="row top">
   <div class="title">
+    @if (night) {
+      <div class="eyebrow">{{ night.season ? 'Season Night' : 'Open Night' }}</div>
+    }
     <h1>{{ night?.name || 'Court' }}</h1>
     <div class="meta">
       @if (night) {
@@ -31,7 +34,7 @@
         >
       }
       @if (!night && p.can('openNight')) {
-        <a class="btn primary" href="#settings/games"><pf-icon name="play" />Open night</a>
+        <a class="btn primary" href="#settings/games"><pf-icon name="play" />Start a night</a>
       } @else if (night && controls()) {
         <button class="btn primary" (click)="open('Game actions')">
           Game actions <pf-icon name="down" />
@@ -204,15 +207,15 @@
         <span class="soft">{{ night?.spots?.length ?? 0 }} / 10</span>
       </div>
       <h3>
-        {{ night ? 10 - night.spots.length + ' more to play' : 'Waiting for a night to open' }}
+        {{ night ? 10 - night.spots.length + ' more to play' : 'Waiting for a night to start' }}
       </h3>
       <p>
         {{
           night
             ? 'Check in at the organizer’s device. Teams form when ten players are here.'
             : p.can('openNight')
-              ? 'Open a night to start check-in and build the first two lineups.'
-              : 'Check in with the organizer when the next night opens.'
+              ? 'Start a night to enable check-in and build the first two lineups.'
+              : 'Check in with the organizer when the next night starts.'
         }}
       </p>
       <div class="slots">

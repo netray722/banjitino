@@ -116,7 +116,7 @@ export async function changeAccess(
         season !== undefined &&
         until !== undefined &&
         (until === null || until > now),
-      'Choose an open night, current season or future date.',
+      'Choose an active night, current season or future date.',
     );
     statements.push(
       db

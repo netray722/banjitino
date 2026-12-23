@@ -683,6 +683,34 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   await owner.post('login', { password: 'owner-local' });
   assert.equal((await owner.get()).owner, true);
 });
+test('keeps Open Night results in Career across corrections and backup restore', async (t) => {
+  const { owner } = await emulator(t);
+  const start = {
+    season: 0,
+    name: 'Community',
+    free: false,
+    date: '2026-01-14',
+    historical: false,
+  };
+  await owner.post('night', start);
+  await owner.post('register', { player: { name: 'Robin', positions: [] }, checkIn: true });
+  const { league } = await owner.get();
+  const id = league.serial,
+    open = league.nights.at(-1).id;
+  await owner.post('closeNight');
+  await owner.post('backfill', { id: open, teams: [[3], [id]], winner: 1 });
+  const backup = await owner.get('?backup');
+  await owner.post('restore', { data: backup });
+  const games = async (season, night = 0) =>
+    (await owner.post('viewBoard', { ranked: true, season, night })).rows.find((r) => r.id === id)
+      ?.gp ?? 0;
+  assert.equal(await games(1), 0);
+  assert.equal(await games(0), 1);
+  assert.equal(await games(0, open), 1);
+  await owner.post('editNight', { id: open, season: 1, date: '2026-01-14', name: 'League' });
+  assert.equal(await games(1), 1);
+  assert.equal(await games(0), 1);
+});
 test('run a night with a guest kiosk and server-balanced teams, then close it', async (t) => {
   const { owner, client } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });

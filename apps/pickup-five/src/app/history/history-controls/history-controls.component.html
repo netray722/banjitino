@@ -26,9 +26,7 @@
 @if (f === 'add') {
   <div class="actions panel">
     <button (click)="toggle('season')">Add past season</button>
-    @if (s) {
-      <button (click)="toggle('night')">Add past night</button>
-    }
+    <button (click)="toggle('night')">Add past night</button>
     @if (n?.closed) {
       <button (click)="toggle('game')">Add past game</button>
     } @else if (n) {
@@ -60,7 +58,7 @@
         <h2>Add past season</h2>
       }
       @case ('night') {
-        <h2>Add night to {{ s?.name }}</h2>
+        <h2>Add past night</h2>
       }
       @case ('game') {
         <h2>Add game to {{ n?.name }}</h2>
@@ -102,11 +100,14 @@
             >Date<input required type="date" name="date" [value]="editing ? n?.date : ''"
           /></label>
         }
-        @if (editing && n?.closed) {
+        @if (!editing || n?.closed) {
           <label
-            >Season<select #pfChoice1 name="season">
+            >Night type<select #pfChoice1 name="season">
+              <option value="0" [selected]="!s">Open Night</option>
               @for (v of seasons(); track v.id) {
-                <option [value]="v.id" [selected]="v.id === s?.id">{{ v.name }}</option>
+                <option [value]="v.id" [selected]="v.id === s?.id">
+                  Season Night · {{ v.name }}
+                </option>
               }</select
             ><pf-segments [field]="pfChoice1"
           /></label>
@@ -132,6 +133,15 @@
               name="night"
               (change)="destination.set(+$any($event.target).value)"
             >
+              <optgroup label="Open Nights">
+                @for (v of nights(); track v.id) {
+                  @if (!v.season) {
+                    <option [value]="v.id" [selected]="v.id === n?.id">
+                      {{ v.date }} · {{ v.name }}
+                    </option>
+                  }
+                }
+              </optgroup>
               @for (season of seasons(); track season.id) {
                 <optgroup [label]="season.name">
                   @for (v of nights(); track v.id) {

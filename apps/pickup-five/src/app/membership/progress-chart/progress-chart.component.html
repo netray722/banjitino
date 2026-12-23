@@ -35,7 +35,10 @@
   @if (c.points.length) {
     @if (current(); as point) {
       <div class="readout" aria-live="polite">
-        <strong>{{ point.n.date }} {{ night() ? '· Game ' + point.label.slice(1) : '' }}</strong>
+        <strong
+          >{{ point.n.date }}{{ point.n.season ? '' : ' · Open Night' }}
+          {{ night() ? '· Game ' + point.label.slice(1) : '' }}</strong
+        >
         <b>{{ key().toUpperCase() }} {{ format(point.value) }}</b>
         @if (point.mean != null) {
           <span

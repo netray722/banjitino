@@ -108,7 +108,7 @@ export class Organizer {
         name: f.get('name'),
         date: f.get('date'),
         historical,
-        season: Number(f.get('season') || this.active()?.id),
+        season: Number(f.get('season')),
         free: f.has('free'),
       },
       'Night created',
@@ -168,7 +168,7 @@ export class Organizer {
             ['Season', 'Date', 'Game', 'White', 'Black', 'Winner', 'White score', 'Black score'],
             ...l.nights.flatMap((n) =>
               n.games.map((g, i) => [
-                l.seasons.find((s) => s.id === n.season)?.name,
+                l.seasons.find((s) => s.id === n.season)?.name ?? 'Open Night',
                 n.date,
                 g.name ? i + 1 + ' · ' + g.name : i + 1,
                 ...box(g, g.published, n.free).all.map((t) =>

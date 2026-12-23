@@ -2,7 +2,14 @@ import { ChoiceSegments } from '../../navigation/choice-segments.component';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Pickup, readScore } from '../../pickup.service';
 import { BLANK, SIDES } from '../../../../domain/pickup.constants';
-import type { Command, Game, Night, Season, Sheet, TrashItem } from '../../../../domain/pickup.types';
+import type {
+  Command,
+  Game,
+  Night,
+  Season,
+  Sheet,
+  TrashItem,
+} from '../../../../domain/pickup.types';
 import { RosterEditor } from '../../scorebook/roster-editor/roster-editor.component';
 import { parentItem, trashLabel, trashId } from '../../../../domain/history/history-records';
 
@@ -89,7 +96,7 @@ export class HistoryControls {
       case 'night':
         return this.save({
           type: 'night',
-          season: s!.id,
+          season: Number(value('season')),
           name,
           date,
           free: data.has('free'),
@@ -145,7 +152,7 @@ export class HistoryControls {
     const id = g?.id ?? (this.form() === 'editNight' ? n!.id : s.id);
     const title = g
       ? 'Game ' + (this.position() + 1) + ' ' + (g.name ?? '')
-      : id === s.id
+      : id === s?.id
         ? s.name + ' and ' + this.children().length + ' nights'
         : n!.name;
     if (

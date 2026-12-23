@@ -39,6 +39,10 @@ export class MyProgress {
       : this.p.member()?.attendance,
   );
   protected readonly mine = signal(false);
+  protected readonly nightFilter = signal(-1);
+  protected readonly seasonNames = computed(
+    () => new Map(this.p.league().seasons.map((s) => [s.id, s.name])),
+  );
   protected readonly byGame = computed(() => new Map(this.games().map((g) => [g.id, g])));
   protected readonly lists = computed(() => [
     { name: 'Chemistry', entries: this.p.member()?.chemistry },
@@ -47,7 +51,8 @@ export class MyProgress {
   protected readonly nights = computed(() =>
     this.p
       .league()
-      .nights.map((n) => ({
+      .nights.filter((n) => this.nightFilter() === -1 || n.season === this.nightFilter())
+      .map((n) => ({
         ...n,
         games: n.games
           .map((g, i) => ({ ...g, number: i + 1 }))

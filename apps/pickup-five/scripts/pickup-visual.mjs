@@ -150,6 +150,8 @@ async function review(browser, theme, role) {
             : [];
           return route.fulfill({ json: { role: state.role, rows } });
         }
+        case 'night':
+        case 'closeSeason':
         case 'closeNight':
         case 'finish':
           apply(state.league, body, 'admin');
@@ -452,7 +454,7 @@ async function review(browser, theme, role) {
       await open('settings/games', button('End night'));
       page.once('dialog', (d) => d.accept());
       await button('End night').tap();
-      await button('Open night').waitFor();
+      await button('Start a night').waitFor();
       await page.getByText('Backfill a past night', { exact: true }).tap();
       await measure(
         'night-dates',
@@ -480,6 +482,34 @@ async function review(browser, theme, role) {
           button('Close season'),
         ),
       );
+      const liveForm = page.locator('app-organizer form').filter({ has: button('Start a night') });
+      assert.equal(await liveForm.locator('[name=season]').inputValue(), '1');
+      await liveForm.locator('select[name=season]').selectOption('0');
+      await liveForm.locator('[name=name]').fill('Community');
+      await button('Start a night').tap();
+      await button('End night').waitFor();
+      assert.equal(state.league.nights.at(-1).season, 0);
+      await open('history', page.locator('app-history'));
+      const filter = page.locator('app-history select').first();
+      await filter.selectOption('0');
+      await page.locator('app-history h2').filter({ hasText: 'Community' }).waitFor();
+      assert.equal(await page.locator('app-history select').nth(1).locator('option').count(), 1);
+      await filter.selectOption('1');
+      await page.locator('app-history h2').filter({ hasText: 'Saturday' }).waitFor();
+      await measure('season-history', undefined, [375, 320]);
+      await open('settings/games', button('End night'));
+      page.once('dialog', (d) => d.accept());
+      await button('End night').tap();
+      await button('Start a night').waitFor();
+      await page.getByText('Close Winter', { exact: true }).tap();
+      await page.getByLabel('End date', { exact: true }).fill('2026-12-31');
+      page.once('dialog', (d) => d.accept());
+      await button('Close season').tap();
+      await button('Create season').waitFor();
+      await liveForm.locator('[name=name]').fill('Between seasons');
+      await button('Start a night').tap();
+      await button('End night').waitFor();
+      assert.equal(state.league.nights.at(-1).season, 0);
     }
     if (role === 'player') {
       await open('court', page.locator('.roster .player'));

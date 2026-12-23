@@ -11,12 +11,16 @@ Run commands from the repository root. Start the app with `npm run dev -w pickup
 ## Running a league
 
 1. Open `/pickup-five/`. Sign in with your linked owner account. For initial setup or emergency recovery open `/pickup-five/#owner-recovery`. Verify the setup and turn off **Settings → League preferences → Lockdown** for members-only access.
-2. Create a season under **Settings → Seasons & games** and open a night. Under **Players → Add / manage players**, register guests and optionally check them in. Guests can play before claiming an account. **Lock to check-in** restricts that device to registration and attendance through the end of the night or 12 hours.
+2. Under **Settings → Seasons & games**, choose **Start a night**. During an active season, **Season Night** is selected by default. Choose **Open Night** for public games outside the season, including between seasons. Both use the same league roster without season signup. Under **Players → Add / manage players**, register guests and optionally check them in. Guests can play before claiming an account. **Lock to check-in** restricts that device to registration and attendance through the end of the night or 12 hours.
 3. Under **Settings → Membership & reviews**, choose **Invite**. The owner can select Player, Admin or a custom role. Other invitation managers issue Player invitations. Share the 48-hour link or QR code privately. Email is optional. Without it, anyone eligible who gets the link and verifies their identity can claim the selected role. First claims open immediately. The owner approves returning accounts.
    - To change a role before the player joins, choose **Manage → Edit preset role**. The link, QR code, email restriction and expiry stay the same.
    - Choose **Replace invitation** to invalidate the old link and start a new 48-hour period. Check the preselected role and enter any email restriction for the new invitation before sharing.
 4. With ten players, review lineups under **Court**, start play and select a player to substitute. A winner is sufficient to finish a game. Record stats under **History**. Save unfinished work as a draft. Confirm missing tracked counts are zero before publishing a complete box score. Review any mismatch and correct the lines, adopt the recorded score or explicitly keep the official score. Resolve winner conflicts first. Unknown values stay out of averages.
 5. Players use **Players → My Progress** to review personal results and request corrections. An independent reviewer approves or rejects the request with a reason. History shows both teams and highlights the member. Roster shares participation totals. My Progress includes private Chemistry, Rivals and nightly trends. Select a night for game detail.
+
+### Tracking participation
+
+Use **History** to filter by **All Nights**, **Open Nights** or a specific season. To correct a night’s type, close it first and choose **⋯ Night**. Every player’s results follow the night type. Open Nights count toward nightly and Career results only. See the [permissions](docs/pickup-five-permissions.md#night-and-season-permissions).
 
 ## Statistics and preview
 

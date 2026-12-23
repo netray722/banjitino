@@ -141,6 +141,7 @@ export interface Rotation {
 }
 export interface Night extends Rotation {
   id: number;
+  /** Zero identifies a night outside every season. Season IDs are positive. */
   season: number;
   date: string;
   name: string;

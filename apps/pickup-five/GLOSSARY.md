@@ -104,10 +104,16 @@ An independent way for the **owner** to enter the league before claiming a profi
 ### Play, privacy and review
 
 **Season**\
-A period that groups league **nights** and their results.
+A period that groups **Season Nights** and their results. Players do not sign up for individual seasons.
 
 **Night**\
-One organized gathering within a **season**. A night can include check-ins, multiple games and a **kiosk**.
+One organized gathering, either a **Season Night** or an **Open Night**. A night can include **check-ins**, multiple games and a **kiosk**.
+
+**Season Night**\
+A **night** whose results count toward one **season**. Any active **player** can take part.
+
+**Open Night**\
+A **night** where anyone can come and play without signing up for a season. It belongs to no **season**, even when it takes place during one.
 
 **Check-in**\
 The record of a **player** arriving for a **night**. Registration and sign-in are separate events.

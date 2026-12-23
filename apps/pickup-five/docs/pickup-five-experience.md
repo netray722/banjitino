@@ -25,6 +25,46 @@ Keep player card actions and participation text legible against every card backg
 
 ## Court and registration
 
+### Season Nights and Open Nights
+
+See [the decision on season credit](adr/0020-season-credit.md) and [the operating guide](../README.md#running-a-league).
+
+When starting a night, default to **Season Night** during an active season and let the organizer choose **Open Night** instead. Between seasons, select **Open Night** automatically. Only one night can be live at a time. Starting or closing an Open Night leaves the active season uninterrupted.
+
+| Rule | Season Night | Open Night |
+| --- | --- | --- |
+| Who can play | Any active league player, with no season signup | Anyone who comes to play, including first-time guests |
+| Season results | Count every participant’s games | Exclude from every season’s statistics, standings, MVP Race and awards |
+| Season attendance | Count check-ins toward season attendance | Leave both attendance and the number of qualifying nights unchanged |
+| Career | Count games and participation as usual | Count nights, games, wins, losses, recorded statistics, personal bests, Chemistry and Rivals. Add no season played. |
+
+Use the same [organizer permissions](pickup-five-permissions.md#night-and-season-permissions), check-in, team balancing, substitutions, scoring and box score workflow for both types. The date alone never assigns an Open Night to a season.
+
+Include performances from both types of night in the internal ability ratings used to balance future teams. An Open Night can therefore influence future lineups while leaving all season results unchanged.
+
+**Acceptance examples**
+
+- A player attended three of ten closed Season Nights. After an Open Night in the middle of the season, their season attendance stays at 3 of 10 whether they played that night or stayed home.
+- A newcomer plays six games at an Open Night between seasons. Their roster card shows “1 night · 6 games · 0 seasons”. Their results remain in Career when the next season starts.
+
+### Player registration
+
+Use one league roster for all nights. Self check-in, organizer check-in, kiosk check-in and **Register & check in** work without a season signup. Reuse the same record when a player returns. Register a newcomer once, even if they never claim an account. Playing on an Open Night has no effect on later season credit.
+
+Public participation is limited to the court. Keep [invitations, claims and private app access](pickup-five-membership.md#membership-and-registration) and [kiosk permissions](pickup-five-permissions.md#how-to-read-the-table) unchanged.
+
+### Correcting a night’s type
+
+Allow organizers with **Edit history** to correct a night’s type even after games have been recorded. Preserve the games, lineups, attendance and box scores. For a Season Night, require the date to be within the chosen season. A rejected correction leaves the original records intact.
+
+Recalculate affected statistics, standings, attendance and awards after a successful correction. For example, moving a Season Night to an Open Night removes its games and attendance from the season. Each game still counts once in Career.
+
+### Existing seasons
+
+Preserve each existing night’s season, attendance, games and statistics. Existing appearances count normally unless explicitly corrected. No season signup or data migration is required. Backup and restore preserve night types.
+
+### Registration and scoring
+
 Start registration with **Auto-assign**. Open one **Preferred number** picker on demand. Mark taken numbers as unavailable, preserve the selection on dismissal and keep optional positions grouped below their label. Offer **Register only** and **Register & check in** separately when both are permitted.
 
 In Quick scoring, show manual winner selection when both final scores are blank. With two distinct, nonnegative whole scores, identify the winning team and offer one **Confirm result** action. Show guidance for a missing, invalid or tied score. Preserve entered scores for correction and keep the server’s winner checks. Live and Advanced retain their play-by-play controls.
@@ -63,9 +103,11 @@ Use the Overview for per-game highlights, shooting, participation and a trend pr
 
 ### Statistics and rankings
 
+Offer nightly leaderboards and awards for each Open Night under the existing ranking permissions and nightly minimums. Keep Open Nights out of season leaderboards, season awards and the MVP Race.
+
 Open Statistics on the current season’s **Per Game** table. Put summary highlights above the table. Offer Night, Season including past seasons, and Career. Switch among Per Game, Totals, Advanced and Coverage. Keep the player column and headers visible while scrolling. Support player search and keyboard sorting. Show the active sort direction. Open the selected profile without losing table position.
 
-Include every player who appeared in the selected period, including guests and players later archived. Retain participation when a game has no recorded statistics. Distinguish an empty period from a search with no matches. Keep a player with zero production visible.
+Include every player who appeared in the selected period, including guests and players later archived. Night and Career include Open Nights. Season includes only the selected season’s nights. Retain participation when a game has no recorded statistics. Distinguish an empty period from a search with no matches. Keep a player with zero production visible.
 
 Sorting is available with `allStats`. Apply the [ranking permission](pickup-five-permissions.md#players-access-checks) to every ranked view and any highlights naming leaders. A sorted table alone shows no rank numbers.
 
@@ -84,8 +126,10 @@ Keep the [existing season scoring calculation](../domain/leaders/standings.ts). 
 | Requirement                                         | Default |
 | --------------------------------------------------- | ------: |
 | Complete published games                            |       5 |
-| Attendance across closed season nights              |     30% |
+| Attendance across closed Season Nights              |     30% |
 | Complete published games as a share of games played |     60% |
+
+Count every closed Season Night in the attendance denominator. A player with five check-ins over fifteen closed Season Nights has 5/15 attendance (33.3%). Open Nights never change either count.
 
 Require all three. Rank qualifiers first. Show provisional players separately with a score, no rank and an explanation of each unmet requirement. If nobody qualifies, show provisional progress without declaring a winner. Exact ties share a place, for example 1, 1, 3.
 
@@ -163,6 +207,8 @@ Open the saved player card in viewing mode. Show the active circular avatar, nic
 
 ## History and Roster
 
+Label each night **Season Night** with the season name or **Open Night**. Offer **All Nights**, **Season Nights** with a season selector, and **Open Nights**. An Open Night in the middle of a season appears under All Nights and Open Nights only. Keep this filter independent of All games and My games.
+
 Offer All games and My games. Show date, final score and expandable named teams with avatars even to members who sat out. Mark the member with “You” and a personal W/L badge only when they played. Show only their own published line and a link to their details. Check that a nonparticipant receives no individual lines.
 
 Keep the [shared roster](#roster-and-player-profiles) free of individual matchup lookup, participation rankings and detailed absence calendars. Apply the [visibility matrix](pickup-five-permissions.md#visibility) on the server.
@@ -174,10 +220,10 @@ Use the same chart in My Progress and authorized individual player views. Defaul
 | View   | Each point                              | Reference                             |
 | ------ | --------------------------------------- | ------------------------------------- |
 | Season | Nightly per-game average in that season | Rolling mean of three recorded nights |
-| Career | Nightly per-game average across seasons | Rolling mean of five recorded nights  |
+| Career | Nightly per-game average across Season Nights and Open Nights | Rolling mean of five recorded nights  |
 | Night  | One game in play order                  | Nightly average                       |
 
-Group by stable season and night IDs. Display oldest first. Use a numbered, automatically scaled Y-axis with units and readable tick labels. Include negative values for metrics such as plus/minus. Keep the axis readable when the timeline scrolls. Distinguish actual values, averages and trends by labels and line style. Remove detached numbers above the plot. Separate seasons visually in Career and show each season’s average.
+Group by night ID and, where applicable, season ID. Display oldest first. Use a numbered, automatically scaled Y-axis with units and readable tick labels. Include negative values for metrics such as plus/minus. Keep the axis readable when the timeline scrolls. Distinguish actual values, averages and trends by labels and line style. Remove detached numbers above the plot. Separate seasons visually in Career and show each season’s average. Keep Open Nights in the Career timeline and exclude them from season averages.
 
 On hover, keyboard focus or tap, show a tooltip with the date, game or night, coverage, exact values for all visible lines at that point and the difference from the reference when available. Give keyboard and touch users a separate way to open the selected night’s games so inspecting a value keeps the chart visible.
 
