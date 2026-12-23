@@ -569,7 +569,9 @@ test('separate suspension, deletion and archive, reset avatars and defend agains
   });
   await owner.post('deletePlayer', { id: 3 });
   assert.equal((await p.get()).membership.games.length, 1);
-  assert.ok((await owner.get()).league.players[0].archived);
+  const archived = await owner.get();
+  assert.ok(archived.league.players[0].archived);
+  assert.equal(archived.membership.members.find((m) => m.player === 3).status, 'claimed');
 });
 test('temporary privileges, custom roles, independent corrections, activity and recovery', async (t) => {
   const { owner, client, db } = await emulator(t);

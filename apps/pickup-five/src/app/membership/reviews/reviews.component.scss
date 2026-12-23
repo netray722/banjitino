@@ -7,3 +7,10 @@ label {
   display: grid;
   gap: 0.5rem;
 }
+section:not(.panel) {
+  gap: 8px;
+  article {
+    gap: 8px;
+    padding-block: 12px;
+  }
+}

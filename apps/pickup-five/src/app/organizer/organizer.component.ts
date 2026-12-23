@@ -37,13 +37,13 @@ export class Organizer {
           {
             key: 'games',
             icon: 'calendar',
-            title: 'Seasons & games',
+            title: 'Seasons',
             show: this.p.can('seasons', 'openNight', 'closeNight', 'manageHistory'),
           },
           {
             key: 'awards',
             icon: 'Leaders',
-            title: 'Awards & eligibility',
+            title: 'Awards',
             show: this.p.can('minimums'),
           },
         ],
@@ -54,18 +54,18 @@ export class Organizer {
           {
             key: 'membership',
             icon: 'Players',
-            title: 'Membership & reviews',
+            title: 'Members',
             show: this.p.can('invite', 'profile', 'review'),
           },
-          { key: 'roles', icon: 'shield', title: 'Roles & permissions', show: this.p.owner() },
+          { key: 'roles', icon: 'shield', title: 'Roles', show: this.p.owner() },
           { key: 'lockdown', icon: 'lock', title: 'Lockdown', show: this.p.owner() },
         ],
       },
       {
         name: 'System',
         items: [
-          { key: 'backup', icon: 'download', title: 'Backup & export', show: this.p.can('export') },
-          { key: 'activity', icon: 'History', title: 'Activity log', show: this.p.owner() },
+          { key: 'backup', icon: 'download', title: 'Data', show: this.p.can('export') },
+          { key: 'activity', icon: 'History', title: 'Activity', show: this.p.owner() },
         ],
       },
     ]

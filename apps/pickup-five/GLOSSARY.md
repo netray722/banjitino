@@ -86,6 +86,9 @@ The built-in, configurable **role** for running the league. Its default permissi
 **Owner**\
 The sole league authority responsible for role definitions, grants, suspensions, recovery and **lockdown**. **Ownership transfer** moves this authority to another approved member.
 
+**Permanent role**\
+The **role** a **member** holds between **temporary overrides**. Ending an override restores this role.
+
 **Temporary override**\
 A time-limited replacement for a member’s permanent **role**. The **effective role** is the override while it applies and the permanent role otherwise.\
 _Avoid_ Additional role, stacked permissions
@@ -169,6 +172,9 @@ _Avoid_ Player ranking
 
 **Box score**\
 Individual statistics for a game. A **draft** is work in progress, while a **published box score** contributes to the official record.
+
+**Review queue**\
+The unresolved profile changes and **correction requests** a reviewer may decide for other **players**. The **owner’s** queue also includes **pending** claims and **reclaims**.
 
 **Correction request**\
 A player’s proposed change to a published statistic for one game, with a reason. An authorized reviewer other than the affected player decides it.

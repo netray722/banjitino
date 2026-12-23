@@ -69,7 +69,16 @@ function fixture(role) {
   }
   run({ type: 'start', mode: 'Quick', basket: 2 });
   state.subject = league.players[0].id;
-  if (owner) state.settings = { roles: DEFAULT_ROLES, assignments: [] };
+  if (owner)
+    state.settings = {
+      roles: DEFAULT_ROLES,
+      assignments: league.players
+        .filter((_, i) => i !== 1)
+        .map(({ id }) => ({
+          player: id,
+          role: id === state.subject ? 'owner' : 'player',
+        })),
+    };
   state.membership = {
     email: 'casey@example.invalid',
     games: [],
@@ -84,6 +93,26 @@ function fixture(role) {
         }))
       : [],
   };
+  if (owner) {
+    const helper = state.membership.members[3];
+    Object.assign(helper, { roleName: 'Admin', temporary: true, expires: 'End of night' });
+    state.settings.assignments.find((a) => a.player === helper.player).temporary = 'admin';
+    const claim = state.membership.members.at(-1);
+    Object.assign(claim, {
+      status: 'pending',
+      presetRole: 'player',
+      email: 'drew@example.invalid',
+    });
+    state.settings.assignments = state.settings.assignments.filter(
+      (a) => a.player !== claim.player,
+    );
+    state.membership.requests.push({
+      id: 1,
+      player: helper.player,
+      details: { kind: 'profile', name: 'Sam', jersey: 25 },
+      decision: null,
+    });
+  }
   return state;
 }
 
@@ -391,7 +420,10 @@ async function review(browser, theme, role) {
     if (role === 'owner') {
       await open('settings/league', button('End night'));
       const links = page.locator('.settings-layout nav a');
-      assert.equal(await links.count(), 7);
+      assert.deepEqual(
+        (await links.allTextContents()).map((text) => text.trim()),
+        ['Seasons', 'Awards', 'Members', 'Roles', 'Lockdown', 'Data', 'Activity'],
+      );
       assert.equal(
         await page.locator('.settings-layout [aria-current]').getAttribute('href'),
         '#settings/games',
@@ -422,18 +454,34 @@ async function review(browser, theme, role) {
     if (role === 'owner' || role === 'admin') {
       await open('settings/membership', page.getByLabel('Search members'));
       const search = page.getByLabel('Search members');
+      await measure(
+        'members',
+        () => targets('app-member-management button'),
+        [1280, 862, 768, 390, 375, 320],
+      );
+      if (role === 'owner') {
+        await button('Reviews (2)').tap();
+        await button('Approve claim').waitFor();
+        await measure('reviews', undefined, [1280, 375, 320]);
+        await button('All members').tap();
+        await page.getByRole('button', { name: /More actions for .*Sam/ }).tap();
+        await button('End temporary access').waitFor();
+      }
       await search.fill('Alex');
+      const editRole = page.getByRole('button', { name: /Edit role for .*Alex/ });
       if (role === 'admin') {
-        assert.equal(await button('Manage').count(), 0);
+        assert.equal(await editRole.count(), 0);
       } else {
-        await button('Manage').tap();
-        await measure('assignment', () =>
-          aligned(page.locator('[name=duration]'), button('Apply role')),
-        );
+        await editRole.tap();
+        await measure('assignment', () => aligned(page.locator('[name=duration]'), button('Save')));
+        await page.locator('[name=duration]').selectOption('date');
+        await page.locator('[name=until]').waitFor();
+        await measure('custom-expiry', undefined, [1280, 862, 375, 320]);
+        await button('Cancel').tap();
       }
       await search.fill('Taylor');
       await button('Invite').waitFor();
-      assert.equal(await button('Apply role').count(), 0);
+      assert.equal(await button('Save').count(), 0);
       await page
         .locator('select[aria-label="Filter by status"]')
         .selectOption('unclaimed', { force: true });

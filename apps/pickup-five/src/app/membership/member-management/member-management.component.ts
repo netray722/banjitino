@@ -29,6 +29,41 @@ export class MemberManagement {
   protected readonly status = signal('');
   protected readonly role = signal('');
   protected readonly open = signal(0);
+  protected readonly editor = signal<'role' | 'actions' | 'invite'>('invite');
+  protected readonly archived = signal(false);
+  protected readonly reviewing = signal(false);
+  protected readonly showReviews = computed(
+    () => !this.p.can('invite') || (this.reviewing() && this.p.can('profile', 'review')),
+  );
+  protected readonly requests = computed(
+    () =>
+      this.p
+        .member()
+        ?.requests.filter(
+          (request) =>
+            !request.decision &&
+            request.player !== this.p.subject() &&
+            this.p.can(request.details.kind === 'profile' ? 'profile' : 'review'),
+        ) ?? [],
+  );
+  protected readonly claims = computed(() =>
+    this.p.owner()
+      ? (this.p
+          .member()
+          ?.members.filter((m) => m.status === 'pending' && m.player !== this.p.subject()) ?? [])
+      : [],
+  );
+  protected readonly reviewCount = computed(() => this.requests().length + this.claims().length);
+  protected readonly assignments = computed(
+    () => new Map(this.p.settings()?.assignments.map((a) => [a.player, a])),
+  );
+  protected readonly hasArchived = computed(
+    () => this.p.owner() && this.p.member()?.members.some((m) => this.p.player(m.player)?.archived),
+  );
+  protected readonly duration = signal('permanent');
+  protected readonly dateError = signal('');
+  protected readonly activeSeason = computed(() => this.p.league().seasons.some((s) => !s.end));
+
   protected readonly roles = computed(
     () => new Set(this.p.member()?.members.map((m) => m.roleName ?? 'Unassigned')),
   );
@@ -68,6 +103,7 @@ export class MemberManagement {
 
   private matches(m: MemberSummary) {
     return (
+      (!this.p.player(m.player)?.archived || (this.p.owner() && this.archived())) &&
       (!this.status() || m.status === this.status()) &&
       (!this.role() || (m.roleName ?? 'Unassigned') === this.role()) &&
       (this.p.label(m.player) + ' ' + this.p.player(m.player)?.name)
@@ -93,14 +129,54 @@ export class MemberManagement {
   protected expiry(value: string) {
     return value.includes('T') && value.endsWith('Z') ? new Date(value).toLocaleString() : value;
   }
-  protected async assign(id: number, role: string, duration: string, guard: DraftGuard) {
-    if (!confirm('Change access for ' + this.p.label(id) + '?')) return;
-    if (await this.p.send({ type: 'assign', id, role, duration }, 'Assignment saved'))
-      guard.saved();
+  protected reviewTab(reviews: boolean) {
+    if (reviews === this.showReviews() || this.creating() || !this.stack.discardDrafts()) return;
+    this.open.set(0);
+    this.reviewing.set(reviews);
   }
-  protected toggle(m: MemberSummary) {
+
+  protected toggleArchived(field: HTMLInputElement) {
+    if (!field.checked && this.open() && this.p.player(this.open())?.archived) {
+      if (!this.stack.discardDrafts()) {
+        field.checked = true;
+        return;
+      }
+      this.open.set(0);
+    }
+    this.archived.set(field.checked);
+  }
+
+  protected permanentName(id: string) {
+    return this.assignable().find((role) => role.id === id)?.name;
+  }
+
+  protected async assign(id: number, role: string, date: HTMLInputElement, guard: DraftGuard) {
+    const duration = this.duration();
+    const until = duration === 'date' ? Date.parse(date.value) : undefined;
+    if (duration === 'date' && (!until || until <= Date.now())) {
+      this.dateError.set('Choose a future date and time.');
+      date.focus();
+      return;
+    }
+    if (await this.p.send({ type: 'assign', id, role, duration, until }, 'Assignment saved')) {
+      guard.saved();
+      if (this.open() === id) this.open.set(0);
+    }
+  }
+
+  protected async endTemporary(id: number, role: string) {
+    if (
+      await this.p.send({ type: 'assign', id, role, duration: 'cancel' }, 'Temporary access ended')
+    )
+      this.open.set(0);
+  }
+
+  protected toggle(m: MemberSummary, editor: 'role' | 'actions' | 'invite' = 'invite') {
     if (this.creating() || !this.stack.discardDrafts()) return;
-    this.open.update((current) => (current === m.player ? 0 : m.player));
+    this.open.set(this.open() === m.player && this.editor() === editor ? 0 : m.player);
+    this.editor.set(editor);
+    this.duration.set('permanent');
+    this.dateError.set('');
     this.resetInvite(m);
   }
 

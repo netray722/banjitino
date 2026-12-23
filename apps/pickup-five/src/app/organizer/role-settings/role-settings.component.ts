@@ -1,16 +1,17 @@
 import { BackStack } from '../../navigation/back-stack';
 import { DraftGuard } from '../../navigation/draft-guard.directive';
-import { ChoiceSegments } from '../../navigation/choice-segments.component';
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { Pickup } from '../../pickup.service';
-import { PERMISSION_GROUPS, DEFAULT_ROLES, KIOSK_ACTIONS } from '../../../../domain/organizer/access.constants';
+import {
+  PERMISSION_GROUPS,
+  DEFAULT_ROLES,
+  KIOSK_ACTIONS,
+} from '../../../../domain/organizer/access.constants';
 import type { AccessRole } from '../../../../domain/organizer/access.types';
-import { isAssignableRole } from '../../../../domain/organizer/authorize';
 
 @Component({
   selector: 'app-role-settings',
-  imports: [ChoiceSegments, DatePipe, DraftGuard],
+  imports: [DraftGuard],
   styleUrl: './role-settings.component.scss',
   templateUrl: './role-settings.component.html',
 })
@@ -22,8 +23,17 @@ export class RoleSettings {
   protected readonly groups = PERMISSION_GROUPS;
   protected readonly kiosk = KIOSK_ACTIONS;
   protected readonly roles = computed(() => this.p.settings()?.roles ?? []);
-  protected readonly assignable = computed(() => this.roles().filter(isAssignableRole));
   protected readonly assignments = computed(() => this.p.settings()?.assignments ?? []);
+
+  protected readonly successors = computed(() => {
+    const claimed = new Set(
+      this.p
+        .member()
+        ?.members.filter((m) => m.status === 'claimed')
+        .map((m) => m.player),
+    );
+    return this.assignments().filter((a) => a.role !== 'owner' && claimed.has(a.player));
+  });
 
   protected readonly current = computed<AccessRole>(
     () =>
@@ -97,41 +107,12 @@ export class RoleSettings {
     )
       this.selected.set('admin');
   }
-  protected name(id: string) {
-    return this.roles().find((r) => r.id === id)?.name;
-  }
-  protected async assign(
-    id: number,
-    role: string,
-    duration: string,
-    date: string,
-    guard: DraftGuard,
-  ) {
-    if (duration === 'date' && (!date || Date.parse(date) <= Date.now())) {
-      this.p.error.set('Choose a future date.');
-      return;
-    }
-    if (!confirm('Change permissions for ' + this.p.label(id) + '?')) return;
-    if (
-      await this.p.send(
-        {
-          type: 'assign',
-          id,
-          role,
-          duration,
-          until: duration === 'date' ? Date.parse(date) : undefined,
-        },
-        'Assignment saved',
-      )
-    )
-      guard.saved();
-  }
   protected transfer(id: number) {
-    if (
-      confirm(
-        'Transfer sole owner access to ' + this.p.label(id) + '? Current owner sessions will end.',
-      )
-    )
+    if (!this.successors().some((a) => a.player === id)) return;
+    const message = this.p.member()?.recovery
+      ? 'The recovery session will end. Sign in with the new owner account.'
+      : 'You will lose owner access. Both accounts will be signed out.';
+    if (confirm('Transfer sole owner access to ' + this.p.label(id) + '? ' + message))
       void this.p.send({ type: 'transfer', id });
   }
 }

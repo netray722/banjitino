@@ -152,7 +152,7 @@ Show the metric, unit, period and applicable game or shooting-attempt minimum. G
 
 ### MVP Race
 
-Keep the [existing season scoring calculation](../domain/leaders/standings.ts). The owner can change the following qualification thresholds under Settings → Awards & eligibility. Keep them independent of nightly and seasonal category award minimums.
+Keep the [existing season scoring calculation](../domain/leaders/standings.ts). The owner can change the following qualification thresholds under Settings → Awards. Keep them independent of nightly and seasonal category award minimums.
 
 | Requirement                                         | Default |
 | --------------------------------------------------- | ------: |
@@ -172,15 +172,15 @@ Explain the score using the existing percentile weights of 40% production, 25% a
 
 Use the same navigation, spacing, form alignment and responsive behavior across all seven destinations. Pair destination labels with icons. Keep headings clear, descriptions short and controls aligned. Reduce excess space and avoid nesting panels. Preserve existing permissions and league rules. Hide unavailable items and empty groups.
 
-On desktop, show a grouped sidebar and open the first permitted section, **Seasons & games** for the owner. On mobile, start with the grouped menu and provide **Back to Settings** in each detail view. When returning during the same session, restore the last section if still permitted. Honor direct links to permitted sections. Treat the retired League preferences link as an entry to Settings. Keep **Lock to check-in** available to authorized helpers even when it is their only Settings action.
+On desktop, show a grouped sidebar and open the first permitted section, **Seasons** for the owner. On mobile, start with the grouped menu and provide **Back to Settings** in each detail view. When returning during the same session, restore the last section if still permitted. Honor direct links to permitted sections. Treat the retired League preferences link as an entry to Settings. Keep **Lock to check-in** available to authorized helpers even when it is their only Settings action.
 
-| Group  | Destinations                                        |
-| ------ | --------------------------------------------------- |
-| League | Seasons & games, Awards & eligibility               |
-| Access | Membership & reviews, Roles & permissions, Lockdown |
-| System | Backup & export, Activity log                       |
+| Group  | Destinations             |
+| ------ | ------------------------ |
+| League | Seasons, Awards          |
+| Access | Members, Roles, Lockdown |
+| System | Data, Activity           |
 
-**Acceptance check.** Open the old `#settings/league` bookmark on desktop and mobile. Verify the owner can reach Seasons & games and a helper with only check-in access can still start a kiosk during an open night. Return after a role change and verify the previous section disappears if access was lost. A Player without any Settings permissions can still open Device preferences from the avatar menu.
+**Acceptance check.** Open the old `#settings/league` bookmark on desktop and mobile. Verify the owner can reach Seasons and a helper with only check-in access can still start a kiosk during an open night. Return after a role change and verify the previous section disappears if access was lost. A Player without any Settings permissions can still open Device preferences from the avatar menu.
 
 ### Lockdown
 
@@ -188,18 +188,26 @@ Reserve **Access → Lockdown** for the owner. Present it as a separate emergenc
 
 **Acceptance check.** Cancel the confirmation and verify that another signed-in member keeps access. Confirm once and verify that the member loses access while the initiating owner stays signed in. Check that a delegated admin cannot see the action.
 
-### Membership & reviews
+### Members
 
-In Membership & reviews, keep review queues available to their authorized reviewers. For the owner and invitation managers, show a searchable member table with avatar, jersey, name, preset or effective role, claim or invitation status and permitted actions. Offer role and status filters. Keep names and actions readable on narrow screens.
+Open **All members** for the owner and invitation managers. Use a compact searchable table with avatar, jersey, name, preset or effective role, claim or invitation status and permitted actions. Offer role and status filters. Aim for 48–52 px rows on desktop. On phones, place status below the name and keep actions beside it. Allow longer names and temporary roles to wrap.
+
+**Reviews** counts only decisions the viewer can make. Show outstanding profile changes and statistics corrections according to the viewer’s permissions. Exclude their own requests. Include pending claims and reclaims for the owner only. Show an empty message when the queue is clear. Reviewers without invitation access go straight to Reviews. Keep the search and filters when switching views.
 
 - Show **Unassigned** without a role or preset. An outstanding invitation shows **Invited** and the selected role with **(preset)**, such as **Admin (preset)**. The record remains unclaimed. Keep the preset label on a pending reclaim until approval. A claimed member shows the effective role without the label. Distinguish suspended accounts.
-- Show the temporary role and expiry while an override applies. Restore the permanent role when it ends. Let only the owner change assignments directly from the row. Keep role definitions, permission editing and ownership controls in Roles & permissions.
+- The owner can include linked archived accounts with **Show archived**. Keep suspended accounts visible. Changing a role leaves archive and suspension status intact.
+- Show the temporary role and expiry during an override. Show the underlying permanent role to the owner. Selecting a role opens one inline editor with duration, **Cancel** and **Save**. Default to the permanent role. Explain that a permanent save ends any override. Offer Tonight during an open night, 24 hours, End of season during an active season and Until date with a future time.
+- Only the owner can change assignments. Save directly and keep **End temporary access**, **Suspend** and **Reinstate** in the row’s additional actions. Confirm suspension.
 - Open the email field and private invitation options only after choosing Invite or Replace invitation. Label the creation action **Create invitation link**. Explain that the optional email restricts the claim to that verified address. The organizer shares the link privately. No email is sent. Keep the single-use and 48-hour expiry guidance and the [reclaim rules](pickup-five-membership.md#membership-and-registration).
 - After creation, make **Copy invitation** the primary action and move focus to it. Keep the private link available for manual copying. Show the same invitation as a QR code up to 240 CSS px wide. Keep Hide and Revoke separate. Before replacement, require explicit confirmation that the previous link will stop working.
 - When a new invitation changes the player's status to Invited, keep the private result visible until dismissed, even under the Unclaimed filter. When a new search or filter excludes an ordinary open editor, close it while protecting unsaved changes. Canceling a filter change restores the previous search and filters.
 - While the private result is displayed, warn before closing the row, switching players, navigating away or applying a filter that would hide it. Explain that the link cannot be shown again. Canceling keeps the original player, filters and invitation in view. **Hide** immediately clears the displayed link and QR code without revoking the invitation. Copying keeps the result available. Never retain the link in persistent browser storage.
 
 **Acceptance check.** Find a player by name, filter by role, open a single invitation and return to the same results. Verify an invitation manager can see role names without changing them. A reviewer without invitation access sees only the reviews they can handle.
+
+### Roles
+
+Start with the role selector beside **New role**. Group permissions in two columns on desktop and one on narrow screens. Keep **Transfer ownership** collapsed with one selector for eligible claimed members. Confirm the target and session changes before transfer. Show previous assignments separately for read-only review when available.
 
 ### Invitation roles
 

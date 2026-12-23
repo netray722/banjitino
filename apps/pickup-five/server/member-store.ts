@@ -125,8 +125,10 @@ export async function snapshot(c: Context, league: League) {
         await db.prepare('SELECT player FROM unclaimed_history').all<{ player: number }>()
       ).results;
       const grants = owner ? settings!.assignments : can('invite') ? await assignments(c) : [];
-      for (const p of league.players.filter((p) => !p.archived)) {
+      for (const p of league.players) {
         const m = list.find((m) => m.player === p.id);
+        // Only the owner can manage roles on linked accounts outside the active roster.
+        if (p.archived && (!owner || !m || m.status === 'pending')) continue;
         const assignment = grants.find((a) => a.player === p.id);
         const invite = invites.find((i) => i.player === p.id);
         const presetRole =

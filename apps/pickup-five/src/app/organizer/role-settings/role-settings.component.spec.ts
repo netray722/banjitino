@@ -5,7 +5,15 @@ import { DEFAULT_ROLES } from '../../../../domain/organizer/access.constants';
 
 async function render() {
   const role = { id: 'test', name: 'Assistant', permissions: ['checkIn'] };
-  const settings = { roles: [...DEFAULT_ROLES, role], assignments: [{ player: 4, role: role.id }] };
+  const settings = {
+    roles: [...DEFAULT_ROLES, role],
+    assignments: [
+      { player: 4, role: role.id },
+      { player: 5, role: 'owner' },
+      { player: 6, role: 'player' },
+    ],
+  };
+  const send = vi.fn();
   TestBed.configureTestingModule({
     imports: [RoleSettings],
     providers: [
@@ -13,7 +21,15 @@ async function render() {
         provide: Pickup,
         useValue: {
           settings: () => settings,
-          activePlayers: () => [],
+          send,
+          member: () => ({
+            members: [
+              { player: 4, status: 'claimed' },
+              { player: 5, status: 'claimed' },
+              { player: 6, status: 'suspended' },
+            ],
+          }),
+          player: () => ({ archived: false }),
           busy: () => false,
           label: () => 'Taylor',
         },
@@ -30,7 +46,7 @@ async function render() {
     field.value = id;
     field.dispatchEvent(new Event('change'));
   };
-  return { el, button, fixture, select };
+  return { el, button, fixture, select, send };
 }
 it('protects built-in roles and prevents deletion of assigned roles', async () => {
   const { el, button, fixture, select } = await render();
@@ -97,4 +113,24 @@ it('requires statistics, confirms revocation and never silently grants rankings'
   expect(ranks.checked || ranks.disabled).toBe(false);
   expect(prompt).toHaveBeenCalledTimes(2);
   prompt.mockRestore();
+});
+
+it('offers one confirmed ownership handoff only to other claimed members', async () => {
+  const { el, send } = await render();
+  expect(el.textContent).not.toContain('Player access');
+  expect(el.querySelector('[name=duration]')).toBeNull();
+  const handoff = el.querySelector('details')!;
+  expect(handoff.open).toBe(false);
+  const target = handoff.querySelector('select')!;
+  expect(Array.from(target.options, (o) => o.value)).toEqual(['', '4']);
+  target.value = '4';
+  const prompt = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  try {
+    handoff.querySelector('button')!.click();
+    expect(send).not.toHaveBeenCalled();
+    handoff.querySelector('button')!.click();
+    expect(send).toHaveBeenCalledWith({ type: 'transfer', id: 4 });
+  } finally {
+    prompt.mockRestore();
+  }
 });
