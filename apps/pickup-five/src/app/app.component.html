@@ -57,7 +57,7 @@
             >
               <pf-icon [name]="device.light() ? 'moon' : 'sun'" />
             </button>
-            <button class="account" aria-label="Account menu" popovertarget="accountMenu">
+            <button #avatar class="account" aria-label="Account menu" popovertarget="accountMenu">
               @if (me(); as v) {
                 <pf-face [id]="v.id" [avatar]="v.avatar" />
               } @else {
@@ -71,6 +71,9 @@
                   <pf-icon name="chart" />My Progress
                 </button>
               }
+              <button aria-haspopup="dialog" (click)="preferences.open(menu, avatar)">
+                <pf-icon name="sliders" />Device preferences
+              </button>
               @if (p.owner() && p.subject()) {
                 <button data-leave [disabled]="p.busy()" (click)="p.togglePreview()">
                   <pf-icon name="preview" />Preview as Player
@@ -82,6 +85,7 @@
               </button>
             </div>
           </div>
+          <app-preferences #preferences />
         }
       </div>
     </header>

@@ -107,7 +107,10 @@ button {
   --green: #b1ef66;
   --live: #20311d;
   --radius: 18px;
-  --gutter: 24px;
+  --card-padding: 24px;
+  --section-gap: 20px;
+  --row-padding: 10px;
+  --gutter: var(--card-padding);
   --row: 60px;
   min-height: 100dvh;
   background: var(--bg);
@@ -138,11 +141,12 @@ button {
 }
 .shell.large {
   font-size: 1.08rem;
-  --row: 68px;
 }
 .shell.dense {
-  --row: 50px;
-  --gutter: 16px;
+  --card-padding: 16px;
+  --section-gap: 12px;
+  --row-padding: 5px;
+  --row: 48px;
 }
 h1,
 h2,
@@ -199,7 +203,7 @@ small,
 .stack {
   flex-direction: column;
   align-items: stretch;
-  gap: 18px;
+  gap: var(--section-gap);
 }
 .wrap {
   width: min(1160px, 92%);
@@ -288,14 +292,14 @@ main:has(> .card) > .top {
 .push {
   margin-left: auto;
 }
-.player {
+.shell .player {
   position: relative;
   width: 100%;
   min-height: var(--row);
   border-top: 1px solid var(--subline);
   text-align: left;
   gap: 12px;
-  padding: 6px 0;
+  padding: min(6px, calc(var(--row-padding) - 1px)) 0;
 }
 .player strong {
   min-width: 0;
@@ -430,7 +434,6 @@ dialog::backdrop {
 @media (max-width: 800px) {
   .shell {
     --gutter: 16px;
-    --row: 55px;
     --radius: 15px;
     font-size: 0.9rem;
   }
@@ -438,7 +441,6 @@ dialog::backdrop {
     font-size: 1rem;
   }
   .shell.dense {
-    --row: 47px;
     --gutter: 12px;
   }
   .wrap {
@@ -465,9 +467,6 @@ dialog::backdrop {
   }
   .segments button {
     font-size: 0.85em;
-  }
-  .stack {
-    gap: 14px;
   }
   dialog {
     width: 100%;

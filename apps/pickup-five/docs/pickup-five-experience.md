@@ -23,6 +23,37 @@ Keep player card actions and participation text legible against every card backg
 
 **Acceptance check.** Try the full owner navigation at 375, 768, 862 and 1280 CSS pixels, including just above the current mobile breakpoint. Every destination, the active indicator, theme control and avatar must remain reachable without horizontal navigation scrolling, clipped labels or a wrapped logo. Check keyboard focus and both themes. A wide table or long chart can scroll within its own region.
 
+### Device preferences
+
+Every signed-in member can open **Device preferences** from the avatar menu, including members without access to Settings. Keep the quick light and dark theme switch in the header. Explain that changes apply to this browser on this device. Keep avatar and player card editing in My Profile.
+
+Open a centered dialog on desktop and a bottom sheet on phones. Keep the underlying page, scroll position and drafts intact. Close, Escape or Back dismisses the panel and returns focus to the avatar. Apply changes immediately, without a Save button. Remember them in this browser.
+
+| Group       | Controls                                          |
+| ----------- | ------------------------------------------------- |
+| Appearance  | Dark, Light and System in one theme selector       |
+| Display     | Large text and Compact spacing switches            |
+| Interaction | Reduce motion and Haptic feedback switches         |
+
+Hide Haptic feedback when the browser lacks vibration support. When available, show “Vibrate when a score is recorded.” Trigger feedback only after a successful scoring action.
+
+Place **Reset to defaults** below the three groups. Restore the existing defaults of Dark theme, Haptic feedback on and the other three switches off. Preserve the selected scoring mode, profile and league data.
+
+**Acceptance check.** Open the panel while editing a profile. Change the theme, dismiss the panel and check that the draft survives and the header reflects the new theme. Select a scoring mode other than Quick, reset the preferences and reload. Verify the five defaults and the unchanged scoring mode.
+
+#### Compact spacing
+
+Use one switch for two spacing levels across Pickup Five. Reduce card padding, gaps between sections and vertical space in lists and tables. The change must be visible in Device preferences itself. Preserve font sizes and the [shared control sizes](#shared-controls). Let rows grow for Large text and wrapped labels.
+
+| Measurement          |    Default |    Compact |
+| -------------------- | ---------: | ---------: |
+| Card padding         |      24 px |      16 px |
+| Section gap          |      20 px |      12 px |
+| Minimum list row     |      60 px |      48 px |
+| Minimum touch target | 44 × 44 px | 44 × 44 px |
+
+**Acceptance check.** Open Device preferences as a Player and as the Owner. Switch Compact spacing on and off without leaving the panel. Measure the change in row heights and section gaps in the panel and representative lists on Court, Players, History and Settings where permitted. Reload to check persistence. Repeat on a phone and desktop with Large text enabled. Labels must remain readable and touch targets must stay separate.
+
 ## Court and registration
 
 ### Season Nights and Open Nights
@@ -139,13 +170,25 @@ Explain the score using the existing percentile weights of 40% production, 25% a
 
 ## Settings and membership
 
-Use a grouped sidebar on desktop and a drill-down menu with a clear return action on mobile. Hide unavailable items and empty groups.
+Use the same navigation, spacing, form alignment and responsive behavior across all seven destinations. Pair destination labels with icons. Keep headings clear, descriptions short and controls aligned. Reduce excess space and avoid nesting panels. Preserve existing permissions and league rules. Hide unavailable items and empty groups.
 
-| Group  | Destinations                                              |
-| ------ | --------------------------------------------------------- |
-| League | League preferences, Seasons & games, Awards & eligibility |
-| Access | Membership & reviews, Roles & permissions                 |
-| System | Backup & export, Activity log                             |
+On desktop, show a grouped sidebar and open the first permitted section, **Seasons & games** for the owner. On mobile, start with the grouped menu and provide **Back to Settings** in each detail view. When returning during the same session, restore the last section if still permitted. Honor direct links to permitted sections. Treat the retired League preferences link as an entry to Settings. Keep **Lock to check-in** available to authorized helpers even when it is their only Settings action.
+
+| Group  | Destinations                                        |
+| ------ | --------------------------------------------------- |
+| League | Seasons & games, Awards & eligibility               |
+| Access | Membership & reviews, Roles & permissions, Lockdown |
+| System | Backup & export, Activity log                       |
+
+**Acceptance check.** Open the old `#settings/league` bookmark on desktop and mobile. Verify the owner can reach Seasons & games and a helper with only check-in access can still start a kiosk during an open night. Return after a role change and verify the previous section disappears if access was lost. A Player without any Settings permissions can still open Device preferences from the avatar menu.
+
+### Lockdown
+
+Reserve **Access → Lockdown** for the owner. Present it as a separate emergency action. Before enabling it, require confirmation and explain that all other member sessions end, including the owner’s other sessions. Only the owner can access the league during lockdown. Turning it off restores members-only access. The league stays private and enrollment is unchanged.
+
+**Acceptance check.** Cancel the confirmation and verify that another signed-in member keeps access. Confirm once and verify that the member loses access while the initiating owner stays signed in. Check that a delegated admin cannot see the action.
+
+### Membership & reviews
 
 In Membership & reviews, keep review queues available to their authorized reviewers. For the owner and invitation managers, show a searchable member table with avatar, jersey, name, preset or effective role, claim or invitation status and permitted actions. Offer role and status filters. Keep names and actions readable on narrow screens.
 

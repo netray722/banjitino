@@ -3,12 +3,7 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 @Injectable({ providedIn: 'root' })
 export class DevicePreferences {
   readonly themes = ['Dark', 'Light', 'System'] as const;
-  readonly options = [
-    ['large', 'Large text'],
-    ['compact', 'Compact spacing'],
-    ['still', 'Reduce motion'],
-    ['haptic', 'Haptic feedback'],
-  ] as const;
+  readonly supportsHaptics = typeof navigator.vibrate === 'function';
   private readonly media = window.matchMedia?.('(prefers-color-scheme: light)');
   private readonly system = signal(this.media?.matches ?? false);
   readonly theme = signal(this.read('theme', 'Dark'));
@@ -55,6 +50,14 @@ export class DevicePreferences {
   toggle(key: 'large' | 'compact' | 'still' | 'haptic') {
     this[key].update((v) => !v);
     this.save(key, String(this[key]()));
+  }
+  resetPreferences() {
+    this.setTheme('Dark');
+    for (const key of ['large', 'compact', 'still', 'haptic'] as const) {
+      const value = key === 'haptic';
+      this[key].set(value);
+      this.save(key, String(value));
+    }
   }
   feedback() {
     if (this.haptic()) navigator.vibrate?.(15);

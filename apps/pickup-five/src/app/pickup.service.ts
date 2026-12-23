@@ -34,6 +34,7 @@ export class Pickup {
     this.route() === 'organizer' ? 'settings' : this.route().split('/')[0],
   );
   readonly section = computed(() => this.route().split('/')[1]);
+  lastSettingsSection?: string;
   readonly screen = signal(false);
   readonly league = computed(() => this.state().league);
   readonly role = computed(() => this.state().role);
@@ -73,6 +74,7 @@ export class Pickup {
     history.scrollRestoration = 'manual';
     const change = (event: HashChangeEvent) => {
       const returning = history.state?.pickupRoute;
+      if (this.page() === 'settings') this.lastSettingsSection = this.section();
       if (!this.focusPlayer()) this.routeScroll.set(this.route(), window.scrollY);
       const previous = new URL(event.oldURL || location.href).hash;
       if (
@@ -249,6 +251,7 @@ export class Pickup {
     ) {
       this.boardRows.set([]);
       this.stack.reset();
+      this.lastSettingsSection = undefined;
       this.routeScroll.clear();
       this.scrollRequest++;
       this.selectedSeason.set(-1);

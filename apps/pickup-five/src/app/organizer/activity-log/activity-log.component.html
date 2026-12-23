@@ -19,7 +19,15 @@
         <small>{{ entry.time | date: 'medium' }}</small>
       </article>
     } @empty {
-      <p>{{ loading() ? 'Loading activity…' : 'No changes recorded yet.' }}</p>
+      <p role="status">
+        {{
+          loading()
+            ? 'Loading activity…'
+            : filter()
+              ? 'No matching activity. Try another person or action.'
+              : 'No changes recorded yet.'
+        }}
+      </p>
     }
   </div>
   @if (more()) {

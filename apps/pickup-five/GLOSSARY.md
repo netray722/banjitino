@@ -26,6 +26,9 @@ Someone using the app without signing in. A **visitor** might already be a **pla
 **Account**\
 A person’s sign-in identity, linked to one **roster record**. Several sign-in methods can belong to the same **account**.
 
+**Device preferences**\
+The display and feedback choices for Pickup Five in one browser on one device. They are separate from a **member’s** shared **player card** and league settings.
+
 **Member**\
 A **player** with a successfully linked account. A **suspended** member keeps their account but loses access.
 

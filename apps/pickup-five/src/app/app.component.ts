@@ -2,6 +2,7 @@ import { FieldFeedback } from './field-feedback.directive';
 import { BackStack } from './navigation/back-stack';
 import { ChoiceMenu } from './navigation/choice-menu.component';
 import { DevicePreferences } from './device-preferences';
+import { Preferences } from './preferences/preferences.component';
 import { PlayerFace } from './player-face/player-face.component';
 import { SportIcon } from './sport-icon/sport-icon.component';
 import { Component, inject, signal, computed } from '@angular/core';
@@ -19,6 +20,7 @@ import { CheckIn } from './check-in/check-in.component';
   hostDirectives: [FieldFeedback],
   imports: [
     ChoiceMenu,
+    Preferences,
     PlayerFace,
     SportIcon,
     Court,
@@ -74,6 +76,10 @@ export class App {
     this.p.activePlayers().find((v) => v.id === this.p.subject()),
   );
   protected navigate(tab: string) {
+    if (tab === 'Settings' && this.view() !== 'settings' && this.p.lastSettingsSection) {
+      void this.stack.navigate('settings/' + this.p.lastSettingsSection);
+      return;
+    }
     if (tab === 'My Progress') this.p.playersView.set('My Progress');
     void this.stack.navigate(tab === 'My Progress' ? 'progress' : tab.toLowerCase());
   }

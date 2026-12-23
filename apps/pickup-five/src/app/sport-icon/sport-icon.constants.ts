@@ -1,4 +1,13 @@
 export const ICONS: Record<string, string> = {
+  sliders: 'M4 7h5m4 0h7M4 17h9m4 0h3M9 5h4v4H9zM13 15h4v4h-4z',
+  calendar: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',
+  shield: 'M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5ZM8.5 12l2.4 2.4 4.7-5',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  type: 'M3 8V5h12v3M9 5v14m-3 0h6m2-8h7m-3.5 0v8',
+  spacing: 'M4 3h16M4 21h16M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3',
+  motion: 'M3 8h5m-7 4h5m-3 4h5m7-10a6 6 0 1 1-.01 0',
+  vibrate: 'M7 4h10v16H7zM4 8v8m16-8v8M1 10v4m22-4v4',
   Court: 'M2 5h20v14H2zM12 5v14M2 9h4v6H2m20-6h-4v6h4M12 9a3 3 0 1 0 .01 0',
   Players:
     'M9 4a3.7 3.7 0 1 0 .01 0M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1m0-16a4 4 0 0 1 0 7.5m2 3a5 5 0 0 1 4 5',

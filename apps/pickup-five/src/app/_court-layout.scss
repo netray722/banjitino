@@ -256,7 +256,7 @@ pf-jersey {
   display: grid;
   grid-template-columns: minmax(0, 2.12fr) minmax(305px, 1fr);
   align-items: start;
-  gap: 20px;
+  gap: var(--section-gap);
   margin-top: 20px;
 }
 .dashboard .card {
@@ -338,7 +338,6 @@ pf-jersey {
   border-bottom: 1px solid var(--line);
 }
 .queue .player {
-  min-height: calc(var(--row) * 0.8333 + 7px);
   --face: 34px;
   gap: 13px;
 }
@@ -380,32 +379,6 @@ pf-jersey {
 .history strong,
 .history h2 {
   text-align: center;
-}
-.preference {
-  padding-block: 8px;
-  border-top: 1px solid var(--line);
-  min-height: 50px;
-}
-.preference i {
-  border-radius: 40px;
-  padding: 4px;
-  width: 48px;
-  background: var(--hover);
-}
-.preference i:before {
-  content: '';
-  display: block;
-  border-radius: 50%;
-  background: var(--soft);
-  width: 20px;
-  height: 20px;
-}
-.preference[aria-checked='true'] i {
-  background: var(--orange);
-}
-.preference[aria-checked='true'] i:before {
-  transform: translateX(20px);
-  background: #151517;
 }
 main > footer {
   justify-content: center;
@@ -453,7 +426,6 @@ main > footer {
     font-size: 0.88em;
   }
   .dashboard {
-    gap: 14px;
     grid-template-columns: 1.82fr 1fr;
   }
   .dashboard .card {
@@ -786,7 +758,6 @@ main > footer {
   }
   .dashboard {
     margin-top: 15px;
-    --row: 50px;
   }
   .section-heading {
     height: 48px;

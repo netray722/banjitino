@@ -24,7 +24,6 @@ a {
   button:not(
     .btn,
     .link,
-    .preference,
     .player,
     .icon,
     .segments button,
@@ -126,23 +125,26 @@ a {
 
   .cols {
     display: grid;
-    gap: 18px;
+    gap: var(--section-gap);
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .panel,
   details {
     background: var(--panel);
-    padding: clamp(16px, 2vw, 26px);
+    padding: min(var(--card-padding), clamp(18px, 3vw, 24px));
     border: 1px solid var(--line);
     border-radius: 18px;
     min-width: 0;
+  }
+  details:not([open]) {
+    padding-block: var(--row-padding);
   }
   summary {
     cursor: pointer;
     font-weight: 700;
   }
   details[open] > summary {
-    margin-bottom: 18px;
+    margin-bottom: var(--section-gap);
   }
   .eyebrow,
   .tag {
@@ -181,7 +183,8 @@ a {
     justify-content: space-between;
     gap: 8px;
     border-top: 1px solid var(--line);
-    padding: 11px 0;
+    min-height: var(--row);
+    padding: var(--row-padding) 0;
   }
   .item:first-child {
     border-top: 0;
@@ -200,7 +203,7 @@ a {
   }
   th,
   td {
-    padding: 13px 10px;
+    padding: calc(var(--row-padding) + 3px) 10px;
     border-bottom: 1px solid var(--line);
   }
   th {
@@ -227,16 +230,12 @@ a {
     .cols {
       grid-template-columns: minmax(0, 1fr);
     }
-    .cols,
-    .stack {
-      gap: 14px;
-    }
     .item {
       flex-wrap: wrap;
     }
     th,
     td {
-      padding: 10px 7px;
+      padding: var(--row-padding) 7px;
     }
   }
 }
@@ -252,16 +251,10 @@ a {
 .shell.light .primary {
   background: #ff763e;
 }
-.shell.light .preference[aria-checked='true'] i {
-  background: #ff763e;
-}
 // Give native date pickers enough room before a pair wraps, including inside the Settings sidebar layout.
 .pair:has(input[type='date']) > label {
   flex-basis: 15rem;
   grid-template-columns: minmax(0, 1fr);
-}
-.interior .row.preference {
-  flex-wrap: nowrap;
 }
 .shell .mast .brand {
   font-family: 'Barlow Condensed', sans-serif;

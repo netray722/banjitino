@@ -1,7 +1,6 @@
 import { DraftGuard } from '../navigation/draft-guard.directive';
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { ChoiceSegments } from '../navigation/choice-segments.component';
-import { DevicePreferences } from '../device-preferences';
 import { SportIcon } from '../sport-icon/sport-icon.component';
 import { RoleSettings } from './role-settings/role-settings.component';
 import { ActivityLog } from './activity-log/activity-log.component';
@@ -28,7 +27,6 @@ import { board } from '../../../domain/leaders/standings';
   styleUrl: './organizer.component.scss',
 })
 export class Organizer {
-  protected readonly device = inject(DevicePreferences);
   protected readonly p = inject(Pickup);
 
   protected readonly groups = computed(() =>
@@ -36,13 +34,18 @@ export class Organizer {
       {
         name: 'League',
         items: [
-          { key: 'league', title: 'League preferences', show: true },
           {
             key: 'games',
+            icon: 'calendar',
             title: 'Seasons & games',
             show: this.p.can('seasons', 'openNight', 'closeNight', 'manageHistory'),
           },
-          { key: 'awards', title: 'Awards & eligibility', show: this.p.can('minimums') },
+          {
+            key: 'awards',
+            icon: 'Leaders',
+            title: 'Awards & eligibility',
+            show: this.p.can('minimums'),
+          },
         ],
       },
       {
@@ -50,29 +53,30 @@ export class Organizer {
         items: [
           {
             key: 'membership',
+            icon: 'Players',
             title: 'Membership & reviews',
             show: this.p.can('invite', 'profile', 'review'),
           },
-          { key: 'roles', title: 'Roles & permissions', show: this.p.owner() },
+          { key: 'roles', icon: 'shield', title: 'Roles & permissions', show: this.p.owner() },
+          { key: 'lockdown', icon: 'lock', title: 'Lockdown', show: this.p.owner() },
         ],
       },
       {
         name: 'System',
         items: [
-          { key: 'backup', title: 'Backup & export', show: this.p.can('export') },
-          { key: 'activity', title: 'Activity log', show: this.p.owner() },
+          { key: 'backup', icon: 'download', title: 'Backup & export', show: this.p.can('export') },
+          { key: 'activity', icon: 'History', title: 'Activity log', show: this.p.owner() },
         ],
       },
     ]
       .map((group) => ({ ...group, items: group.items.filter((item) => item.show) }))
       .filter((group) => group.items.length),
   );
-  protected readonly tab = computed(
-    () =>
-      this.groups()
-        .flatMap((g) => g.items)
-        .find((i) => i.key === this.p.section())?.key ?? 'league',
+  protected readonly items = computed(() => this.groups().flatMap((group) => group.items));
+  protected readonly selected = computed(() =>
+    this.items().find((item) => item.key === this.p.section()),
   );
+  protected readonly tab = computed(() => this.selected()?.key ?? this.items()[0]?.key);
   protected readonly eligibility = computed(() => this.p.league().mvpMinimums ?? MVP_MINIMUMS);
   private readonly loginData = signal({ password: '' });
   protected readonly auth = form(this.loginData);
@@ -87,8 +91,8 @@ export class Organizer {
     'Games for win rate',
   ];
   protected readonly active = computed(() => this.p.league().seasons.find((s) => !s.end));
-  protected toggleLockdown() {
-    const enabled = !this.p.lockdown();
+  protected setLockdown(enabled: boolean) {
+    if (!this.p.owner() || this.p.busy() || enabled === this.p.lockdown()) return;
     void this.p.send(
       { type: 'setLockdown', enabled },
       enabled ? 'Lockdown on. Owner access only.' : 'Lockdown off. Members only.',

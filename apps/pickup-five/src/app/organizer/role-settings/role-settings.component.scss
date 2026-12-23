@@ -18,8 +18,11 @@ fieldset label {
   min-height: 44px;
   cursor: pointer;
 }
-.item {
-  flex-wrap: wrap;
+.item.stack {
+  display: grid;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: var(--row-padding);
   overflow-wrap: anywhere;
 }
 .actions {
