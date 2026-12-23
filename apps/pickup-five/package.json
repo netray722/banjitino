@@ -1,0 +1,42 @@
+{
+  "name": "pickup-five",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "ng build && node scripts/build-worker.mjs",
+    "dev": "npm run build && wrangler d1 migrations apply PICKUP --local --cwd ../.. --config wrangler.local.jsonc && wrangler pages dev apps/pickup-five/dist --cwd ../.. --d1 PICKUP",
+    "test": "ng test --watch=false && npm run test:domain && npm run test:server",
+    "test:visual": "node scripts/pickup-visual.mjs",
+    "test:domain": "tsc -p tsconfig.domain.json && vitest run --globals domain",
+    "test:server": "tsc -p tsconfig.server.json && node --test server/pickup.spec.mjs"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@fontsource-variable/inter": "^5.2.0",
+    "@fontsource/barlow-condensed": "^5.2.0",
+    "jose": "^6.3.1",
+    "qrcode": "^1.5.4",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "@cloudflare/workers-types": "^4.20260501.0",
+    "@types/qrcode": "^1.5.6",
+    "esbuild": "0.27.3",
+    "jsdom": "^31.0.0",
+    "miniflare": "4.20260430.0",
+    "playwright": "1.62.1",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0",
+    "wrangler": "^4.87.0"
+  }
+}

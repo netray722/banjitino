@@ -1,31 +1,8 @@
-# Domain Docs
+# Domain documentation
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase.
+Start with the [app directory](../../README.md). Read the root [agent instructions](../../AGENTS.md) and the instructions in the workspace being changed. For site-wide changes, consult [App architecture](../architecture/apps.md).
 
-## Before exploring, read these
+- [Homepage](../../apps/home/README.md) covers the static fallback, message and database.
+- [Pickup Five](../../apps/pickup-five/AGENTS.md) has its own [context](../../apps/pickup-five/CONTEXT.md), [glossary](../../apps/pickup-five/GLOSSARY.md) and [decision records](../../apps/pickup-five/docs/adr/).
 
-- **[`CONTEXT.md`](../../CONTEXT.md)** for the domain overview.
-- **[`GLOSSARY.md`](../../GLOSSARY.md)** for canonical terms.
-- **`docs/adr/`** for decisions relevant to the area being changed.
-
-If these files don't exist, proceed silently. The domain-modeling workflow creates them when terms or decisions are resolved.
-
-## File structure
-
-This is a single-context repository:
-
-```
-/
-├── CONTEXT.md
-├── GLOSSARY.md
-├── docs/adr/
-└── src/
-```
-
-## Use the glossary's vocabulary
-
-When output names a domain concept, use the term defined in `GLOSSARY.md`. Avoid synonyms the glossary explicitly rejects.
-
-## Flag ADR conflicts
-
-If output contradicts an existing ADR, surface the conflict explicitly rather than silently overriding it.
+For each affected app, read its context, glossary and relevant decisions when present. Use that app’s terms and flag conflicts with existing decisions explicitly. Keep product decisions under the owning app. Record decisions that span apps in the root docs.

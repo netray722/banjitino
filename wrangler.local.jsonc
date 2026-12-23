@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "d1_databases": [
-    { "binding": "DB", "database_name": "banjitino" },
-    { "binding": "PICKUP", "database_name": "pickup-five", "migrations_dir": "pickup-migrations" },
+    { "binding": "DB", "database_name": "banjitino", "migrations_dir": "apps/home/migrations" },
+    { "binding": "PICKUP", "database_name": "pickup-five", "migrations_dir": "apps/pickup-five/migrations" },
   ],
 }
