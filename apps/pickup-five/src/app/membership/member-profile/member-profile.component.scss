@@ -1,6 +1,6 @@
 :host {
   display: block;
-  max-width: 48rem;
+  max-width: 64rem;
   margin: auto;
 }
 fieldset {
@@ -72,4 +72,160 @@ details strong {
 }
 .risk {
   color: var(--danger, #ffab95);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(18px, 4vw, 56px);
+  align-items: start;
+}
+.showcase {
+  position: sticky;
+  top: 14px;
+  min-width: 0;
+}
+.tools {
+  align-self: center;
+  min-width: 0;
+}
+.editor .tools {
+  align-self: start;
+}
+.launch {
+  display: grid;
+  grid-template-columns: 1fr 1.18fr 1fr;
+  gap: 8px;
+}
+.launch button {
+  flex-direction: column;
+  min-height: 84px;
+  padding: 10px 3px;
+}
+.launch svg {
+  width: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.tools button.unlock {
+  display: grid;
+  text-align: left;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 18px;
+  background: linear-gradient(100deg, #f77a2914, transparent), var(--panel);
+}
+.unlock b,
+progress {
+  grid-column: 1/-1;
+}
+.unlock small {
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--accent);
+}
+.feed b {
+  overflow-wrap: anywhere;
+}
+.save {
+  position: sticky;
+  bottom: 10px;
+  padding: 8px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  z-index: 1;
+}
+.save button {
+  flex: 1 1 auto;
+}
+@media (max-width: 850px) {
+  .save {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 620px) {
+  .save {
+    position: static;
+  }
+}
+.tools .reveal {
+  animation: pop 0.5s ease-out;
+  color: var(--accent);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.82);
+    opacity: 0;
+  }
+}
+dialog {
+  max-height: 88dvh;
+  width: min(32rem, 94vw);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--fg);
+  background: var(--bg);
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #080911a8;
+}
+@media (max-width: 740px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .showcase {
+    position: static;
+    max-width: min(100%, 46svh);
+    width: 100%;
+    margin: auto;
+  }
+  .showcase.game {
+    display: none;
+  }
+  .editor .showcase {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    max-width: 100%;
+    background: var(--bg);
+    box-shadow: 0 4px 0 var(--bg);
+  }
+  .editor .showcase pf-player-card {
+    max-width: min(100%, 25svh);
+    margin: auto;
+  }
+  .editor .tools :is(input, select, button, summary) {
+    scroll-margin-top: 305px;
+    scroll-margin-bottom: 145px;
+  }
+  .editor .tools .stack {
+    gap: 12px;
+  }
+  .launch button {
+    font-size: 0.85em;
+  }
+}
+@media (min-width: 851px) {
+  .save {
+    bottom: 0;
+  }
+}
+@media (max-height: 620px) {
+  .editor .showcase {
+    position: static;
+    max-width: 280px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tools .reveal {
+    animation: none;
+  }
 }

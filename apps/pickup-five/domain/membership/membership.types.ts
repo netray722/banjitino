@@ -67,6 +67,7 @@ export interface ProfileDraft {
 }
 
 export interface Membership {
+  cardProgress?: import('../player-face/card.types').CardProgress;
   playerRoleName?: string;
   appearance?: Appearance;
   email?: string;

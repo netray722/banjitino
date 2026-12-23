@@ -1,0 +1,13 @@
+@if (sent() === recipient()) {
+  <p role="status">Reaction sent. You can react again in 24 hours.</p>
+} @else {
+  <details>
+    <summary>Send a reaction</summary>
+    <p>Choose one every 24 hours. Only this player sees who reacted.</p>
+    <div class="actions">
+      @for (kind of kinds; track kind) {
+        <button type="button" [disabled]="p.busy()" (click)="react(kind)">{{ kind }}</button>
+      }
+    </div>
+  </details>
+}

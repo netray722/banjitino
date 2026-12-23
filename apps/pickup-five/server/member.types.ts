@@ -5,6 +5,9 @@ export interface MemberRow extends Assignment {
   status: 'pending' | 'claimed' | 'suspended';
   email: string;
   appearance: string | null;
+  card_nights: number;
+  free_throw: string | null;
+  reactions_enabled: number;
   google: string | null;
   password: string | null;
 }

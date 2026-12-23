@@ -3,6 +3,7 @@ import { SportIcon } from '../sport-icon/sport-icon.component';
 import { BackStack } from '../navigation/back-stack';
 import { PlayerListState } from './player-list-state';
 import { PlayerCard } from '../player-card/player-card.component';
+import { CardReactions } from '../player-card/card-reactions/card-reactions.component';
 import { Component, DestroyRef, computed, inject, signal, OnInit } from '@angular/core';
 import { Pickup } from '../pickup.service';
 import { PlayerFace } from '../player-face/player-face.component';
@@ -17,6 +18,7 @@ import { Leaders } from '../leaders/leaders.component';
     ChoiceSegments,
     SportIcon,
     PlayerCard,
+    CardReactions,
     PlayerFace,
     CheckIn,
     MyProgress,

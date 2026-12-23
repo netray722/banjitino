@@ -3,10 +3,10 @@ import type { Env } from './pickup-env.types';
 import type { Context, Transaction } from './member.types';
 import { context, response, changeSession } from './member-session';
 import { authenticate, invitation, limit, startMemberSession } from './member-auth';
-import { load, persist, snapshot } from './member-store';
+import { load, persist, snapshot, guarded } from './member-store';
 import { memberAction } from './member-actions';
 import { leagueAction, protectPhotos, cleanPhotos, expireGrants } from './league-actions';
-import { leagueView, personalGames } from './member-privacy';
+import { leagueView, personalGames, participation } from './member-privacy';
 import { requireRule } from '../domain/scorebook/box-score';
 import type { Command } from '../domain/pickup.types';
 import { EMPTY } from '../domain/pickup.constants';
@@ -159,6 +159,7 @@ async function handle(request: Request, env: Env) {
           (role === 'kiosk' ? ' · kiosk' : '');
   let summary: string, reply: unknown;
   const prior = new Map(league.players.map((p) => [p.id, p.photo]));
+  const previousParticipation = participation(league, -1).directory;
   if (auth) {
     const result = await authenticate(t, data);
     if (result instanceof Response) return result;
@@ -194,6 +195,20 @@ async function handle(request: Request, env: Env) {
     summary = (await memberAction(t, data)) ?? (await leagueAction(t, data));
   }
   if (t.saveLeague) {
+    // Include pre-migration history even when the first change removes a night.
+    const totals = participation(t.league, -1).directory;
+    const peaks = Object.fromEntries(
+      t.league.players.map((p) => [
+        p.id,
+        Math.max(previousParticipation[p.id]?.nights ?? 0, totals[p.id]?.nights ?? 0),
+      ]),
+    );
+    guarded(
+      t,
+      `UPDATE members SET card_nights=earned.value FROM json_each(?) AS earned
+      WHERE members.player=CAST(earned.key AS INTEGER) AND members.card_nights<earned.value AND `,
+      JSON.stringify(peaks),
+    );
     await protectPhotos(t, prior);
     expireGrants(t);
   }

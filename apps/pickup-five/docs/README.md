@@ -17,6 +17,8 @@ The [UI and interaction QA report](pickup-five-ux-qa.md) compares before-and-aft
 
 The [unified Players page](pickup-five-experience.md#navigation), [membership table](pickup-five-experience.md#settings-and-membership), [statistics and rankings](pickup-five-experience.md#statistics-and-rankings) and [box score rules](pickup-five-experience.md#zeros-and-missing-statistics) define the current design. Check the [visibility matrix](pickup-five-permissions.md#visibility) alongside the acceptance criteria. Release and rollout guides describe the existing system.
 
+- [0022 · Earned cosmetics and corrections to league history](adr/0022-earned-cosmetics.md)
+- [0021 · Saved looks for the interactive player card](adr/0021-saved-card-looks.md)
 - [0020 · Season credit by night](adr/0020-season-credit.md)
 - [0018 · Member appearance and shared player cards](adr/0018-player-appearance.md)
 - [0017 · Read-only Player preview](adr/0017-player-preview.md)

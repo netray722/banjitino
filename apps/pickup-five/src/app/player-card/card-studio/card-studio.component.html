@@ -1,0 +1,94 @@
+<div class="stack">
+  <div class="actions">
+    <button type="button" (click)="choose.emit()">Choose avatar</button
+    ><button type="button" (click)="shuffle()">Randomize</button>
+  </div>
+  <div class="actions tabs">
+    @for (g of groups; track g) {
+      <button
+        type="button"
+        [attr.aria-pressed]="active() === $index"
+        (click)="active.set($index); showReverse.emit($index >= 3)"
+      >
+        {{ g }}
+      </button>
+    }
+  </div>
+  <div class="picks">
+    @for (k of characterFields[active()] ?? []; track k) {
+      <label
+        >{{ k
+        }}<select #partField (change)="part(k, +partField.value)">
+          @for (v of parts[k]; track v) {
+            <option [value]="$index" [selected]="c()[k] === $index">{{ v }}</option>
+          }
+        </select></label
+      >
+    }
+    @for (k of fields[active()]; track k) {
+      <label
+        >{{ k
+        }}<select #field (change)="design(k, field.value)">
+          @for (v of options[k]; track v) {
+            <option [value]="v" [selected]="d()[k] === v" [disabled]="!enabled(k, v)">
+              {{ v }}{{ enabled(k, v) ? '' : ' · Locked' }}
+            </option>
+          }
+        </select></label
+      >
+    }
+  </div>
+  @if (active() === 0) {
+    <p>
+      Choose avatar opens the full face editor. Editing body or outfit creates a custom character.
+    </p>
+  }
+  @if (active() === 3) {
+    <label
+      >Favorite player<input
+        #favorite
+        maxlength="48"
+        [value]="d().favorite"
+        (input)="design('favorite', favorite.value)"
+        placeholder="Optional · shared on your card"
+    /></label>
+  }
+  @if (active() === 4) {
+    <p>Choose up to three badges for the back of your card.</p>
+    <div class="actions">
+      @for (b of ['Hooper', 'Team first', 'Hustle', 'Rookie']; track b) {
+        <button
+          type="button"
+          [attr.aria-pressed]="d().badges.includes(b)"
+          [disabled]="!enabled('badges', b) || (!d().badges.includes(b) && d().badges.length >= 3)"
+          (click)="badge(b)"
+        >
+          {{ b }}{{ enabled('badges', b) ? '' : ' · Locked' }}
+        </button>
+      }
+    </div>
+  }
+  <details>
+    <summary>Saved looks · {{ 1 + (look().saved?.length ?? 0) }} / 5</summary>
+    <div class="stack">
+      <label
+        >Active look<input
+          #name
+          required
+          maxlength="24"
+          [value]="look().name ?? 'My look'"
+          (input)="update({ name: name.value })"
+      /></label>
+      <button type="button" [disabled]="(look().saved?.length ?? 0) >= 4" (click)="duplicate()">
+        Duplicate look
+      </button>
+      @for (s of look().saved; track $index) {
+        <div class="actions">
+          <button type="button" (click)="swap($index)">Use {{ s.name }}</button
+          ><button type="button" (click)="remove($index)">Remove</button>
+        </div>
+      }
+      <p>Save profile to publish the active look and keep the others private.</p>
+    </div>
+  </details>
+</div>
