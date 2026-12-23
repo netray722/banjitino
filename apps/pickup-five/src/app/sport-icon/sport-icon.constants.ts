@@ -31,6 +31,8 @@ export const ICONS: Record<string, string> = {
   chart: 'M4 20V10m8 10V4m8 16v-7',
   profile: 'M12 3a4 4 0 1 0 .01 0M4 21v-1a8 6 0 0 1 16 0v1',
   preview: 'M2 12q10-16 20 0-10 16-20 0ZM12 9a3 3 0 1 0 .01 0',
+  hidden: 'M3 3l18 18M9 5q7-3 13 7l-3 4M6 6l-4 6q6 10 15 6M9 9a4 4 0 0 0 6 6',
+  mail: 'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM3 6l9 6 9-6',
   logout: 'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
   pin: 'M12 22q8-8 8-13a8 8 0 0 0-16 0q0 5 8 13ZM12 6a3 3 0 1 0 .01 0',
 };

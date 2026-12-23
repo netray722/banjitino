@@ -27,9 +27,10 @@
       Returning accounts need owner approval before access starts.
     </p>
   }
-  <div class="google" #googleButton [hidden]="options()?.invalid || mode() === 'reset'"></div>
-  @if (options()?.googleClient && !options()?.invalid && mode() !== 'reset') {
-    <div class="divider">or</div>
+  @let showGoogle = google() && mode() !== 'reset';
+  <div class="google" #googleButton [hidden]="!showGoogle"></div>
+  @if (showGoogle) {
+    <div class="divider">or use email</div>
   }
   @if (options()?.invalid) {
     <p>This invitation expired or was replaced. Ask for a fresh invitation.</p>
@@ -69,37 +70,48 @@
         }
       }
       @if ((!claim && !link() && mode() === 'password') || (sent() && mode() !== 'code')) {
-        <label
-          >{{
-            link() || claim
-              ? 'New password (optional)'
-              : mode() === 'reset'
-                ? 'New password'
-                : 'Password'
-          }}
-          <input
-            [type]="reveal() ? 'text' : 'password'"
-            [attr.autocomplete]="
-              mode() === 'reset' || claim || link() ? 'new-password' : 'current-password'
-            "
-            id="sign-in-password"
-            [attr.aria-invalid]="fieldError()?.field === 'password' || null"
-            [attr.aria-describedby]="fieldError()?.field === 'password' ? 'password-hint' : null"
-            [formField]="fields.password"
-        /></label>
+        <div class="password">
+          <div class="row">
+            <label for="sign-in-password">{{
+              link() || claim
+                ? 'New password (optional)'
+                : mode() === 'reset'
+                  ? 'New password'
+                  : 'Password'
+            }}</label>
+            @if (!link() && !claim && mode() === 'password') {
+              <button type="button" class="text forgot" (click)="choose('reset')">
+                Forgot password?
+              </button>
+            }
+          </div>
+          <div class="password-field">
+            <input
+              [type]="reveal() ? 'text' : 'password'"
+              [attr.autocomplete]="
+                mode() === 'reset' || claim || link() ? 'new-password' : 'current-password'
+              "
+              id="sign-in-password"
+              [attr.aria-invalid]="fieldError()?.field === 'password' || null"
+              [attr.aria-describedby]="fieldError()?.field === 'password' ? 'password-hint' : null"
+              [formField]="fields.password"
+            />
+            <button
+              type="button"
+              class="text reveal"
+              aria-controls="sign-in-password"
+              [attr.aria-label]="reveal() ? 'Hide password' : 'Show password'"
+              (click)="reveal.set(!reveal())"
+            >
+              <pf-icon [name]="reveal() ? 'hidden' : 'preview'" />
+            </button>
+          </div>
+        </div>
         @if (fieldError()?.field === 'password') {
           <span class="field-error" id="password-hint" role="alert">{{
             fieldError()?.message
           }}</span>
         }
-        <div class="row">
-          <button type="button" class="text" (click)="reveal.set(!reveal())">
-            {{ reveal() ? 'Hide' : 'Show' }} password
-          </button>
-          @if (!link() && !claim && mode() === 'password') {
-            <button type="button" class="text" (click)="choose('reset')">Forgot password?</button>
-          }
-        </div>
         @if (link() || claim || mode() === 'reset') {
           <small>Use 15 or more characters. You can also sign in with an email code.</small>
         }
@@ -131,9 +143,11 @@
       @if (mode() !== 'password') {
         <button class="text" (click)="choose('password')">Use a password</button>
       } @else {
-        <button class="text" (click)="choose('code')">Sign in with an email code</button>
+        <button class="text email-code" (click)="choose('code')">
+          <pf-icon name="mail" /> Sign in with an email code
+        </button>
       }
-      <small>New player? Ask an administrator for your invitation.</small>
+      <small>New player? Ask an admin for an invite.</small>
     }
   }
   @if (notice()) {

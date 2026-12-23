@@ -1,4 +1,8 @@
-<main>
+<main [class.member-login]="!recovery()">
+  <svg class="court-lines" viewBox="0 0 400 170" aria-hidden="true">
+    <path d="M13 -8V4a193 193 0 0 0 374 0V-8M130 -8V39h140V-8M130 39a70 70 0 0 0 140 0" />
+    <path d="M130 39a70 70 0 0 1 140 0" stroke-dasharray="7 6" />
+  </svg>
   <section class="card pad stack">
     <h1 class="brand">
       <img src="mark.svg" alt="" width="44" height="44" />
@@ -10,7 +14,13 @@
       <p role="status">Can’t verify access. Reconnecting…</p>
     } @else {
       @if (!recovery()) {
-        <app-sign-in />
+        @defer (on immediate) {
+          <app-sign-in />
+        } @placeholder {
+          <p role="status">Loading sign-in…</p>
+        } @error {
+          <p role="alert">Could not load sign-in. Reload to retry.</p>
+        }
       } @else {
         <form class="stack" (submit)="$event.preventDefault(); unlock()">
           <label>

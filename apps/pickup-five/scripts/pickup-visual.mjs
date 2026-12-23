@@ -122,7 +122,7 @@ async function review(browser, theme, role) {
     if (url.origin !== 'http://localhost') return route.abort();
     if (url.pathname === '/api/pickup') {
       const body = req.postDataJSON();
-      if (url.search.includes('options')) return route.fulfill({ json: { lockdown: false } });
+      if (url.searchParams.has('auth')) return route.fulfill({ json: { lockdown: false } });
       if (!body) return route.fulfill({ json: state });
       switch (body.type) {
         case 'logout':
@@ -263,6 +263,32 @@ async function review(browser, theme, role) {
   try {
     if (role === 'public') {
       await open('court', button('Sign in'));
+      const password = page.locator('#sign-in-password');
+      await measure(
+        'login',
+        async (width) => {
+          await targets('app-sign-in button.text');
+          await aligned(password, button('Sign in'));
+          const card = page.locator('app-owner-login section');
+          assert.equal(
+            await card.evaluate((el) => getComputedStyle(el).boxShadow === 'none'),
+            width <= 512,
+          );
+        },
+        [1280, 768, 513, 512, 390, 375, 320],
+      );
+      await password.fill('sample');
+      await button('Show password').tap();
+      await button('Hide password').waitFor();
+      assert.equal(await password.getAttribute('type'), 'text');
+      await button('Hide password').press('Enter');
+      await button('Show password').waitFor();
+      assert.equal(await password.getAttribute('type'), 'password');
+      assert.equal(await password.inputValue(), 'sample');
+      await button('Sign in with an email code').tap();
+      await button('Send email code').waitFor();
+      await button('Use a password').tap();
+      assert.equal(await password.inputValue(), '');
       await button('Sign in').tap();
       await page.getByText('Enter an email address.').waitFor();
       assert.equal(await page.locator('input[type=email]:focus').count(), 1);
