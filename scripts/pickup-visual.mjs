@@ -424,7 +424,11 @@ async function review(browser, theme, role) {
     if (role === 'player' || role === 'owner') {
       await open('players', page.locator('.view-options button'));
       const choice = page.locator('.view-options button').nth(1);
+      stage = 'select-player-view';
       await choice.tap();
+      // Let Angular render the selection before changing the control at the breakpoint.
+      await page.locator('.view-options button:nth-of-type(2)[aria-pressed="true"]').waitFor();
+      stage = 'retain-player-view-320';
       await page.setViewportSize({ width: 320, height: 844 });
       await page.locator('.view-options select:visible').waitFor();
       assert.equal(await page.locator('.view-options select').evaluate((s) => s.selectedIndex), 1);
