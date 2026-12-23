@@ -6,10 +6,6 @@
 .panel {
   overflow-wrap: anywhere;
 }
-.pair:has(input[type='date']) > label {
-  flex-basis: 15rem;
-  grid-template-columns: minmax(0, 1fr);
-}
 .danger {
   margin-inline-start: auto;
 }

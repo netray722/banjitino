@@ -25,7 +25,7 @@
       @for (item of sorted(); track item.id) {
         <button
           class="place"
-          [class.top]="item.rank <= 3"
+          [class.top-three]="item.rank <= 3"
           [class.first]="item.rank === 1"
           (click)="p.visit(item.id)"
         >
