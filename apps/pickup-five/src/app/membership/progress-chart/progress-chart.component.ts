@@ -96,7 +96,7 @@ export class ProgressChart {
       y: y(d.value),
       trend: y(night ? average.value : trend[i]),
       start: career && !night && data[i - 1]?.n.season !== d.n.season,
-      seasonName: this.seasons().find((s) => s.id === d.n.season)?.name,
+      seasonName: d.n.season ? this.seasons().find((s) => s.id === d.n.season)?.name : 'Open Night',
     }));
     const seasonMeans = [...means.values()];
     const recent = career ? seasonMeans.at(-1) : rolling(values, 3).at(-1),

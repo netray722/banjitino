@@ -61,7 +61,8 @@ export class Pickup {
   readonly reviewedGames = signal<PersonalGame[]>([]);
   readonly editing = signal(0);
   readonly focusPlayer = signal(0);
-  readonly selectedSeason = signal(0);
+  // History uses -1 for all nights, 0 for Open Nights and a positive season ID.
+  readonly selectedSeason = signal(-1);
   readonly selectedNight = signal(0);
   // Keep a failed edit in this tab only while reconnecting to the same account.
   private interrupted?: { subject: number; draft: ProfileDraft };
@@ -250,7 +251,7 @@ export class Pickup {
       this.stack.reset();
       this.routeScroll.clear();
       this.scrollRequest++;
-      this.selectedSeason.set(0);
+      this.selectedSeason.set(-1);
       this.selectedNight.set(0);
       this.origin.set('');
       this.closeVisit = undefined;

@@ -162,13 +162,15 @@
             (change)="period.set($any($event.target).value); reload()"
           >
             @for (item of ['Season', 'Night', 'Career']; track item) {
-              @if (item !== 'Career' || tab() === 'Statistics') {
+              @if (
+                (item !== 'Career' || tab() === 'Statistics') && (item !== 'Season' || season())
+              ) {
                 <option [selected]="item === period()">{{ item }}</option>
               }
             }</select
           ><pf-segments [field]="pfChoice4" />
         }
-        @if (period() !== 'Career') {
+        @if (period() === 'Season' && season()) {
           <select
             #pfChoice5
             aria-label="Season"
@@ -191,7 +193,7 @@
           >
             @for (n of nights(); track n.id) {
               <option [value]="n.id" [selected]="n.id === night()">
-                {{ n.date }} · {{ n.name }}
+                {{ n.date }} · {{ n.name }} · {{ n.season ? 'Season Night' : 'Open Night' }}
               </option>
             }</select
           ><pf-segments [field]="pfChoice6" />

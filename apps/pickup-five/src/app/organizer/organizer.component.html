@@ -115,74 +115,91 @@
             }
           }
           @case ('games') {
-            @if (active(); as season) {
-              @if (p.night(); as night) {
-                <section class="panel row">
+            @let season = active();
+            @if (p.night(); as night) {
+              <section class="panel row">
+                <div>
+                  <div class="eyebrow">
+                    {{ night.season ? 'Season Night · ' + season?.name : 'Open Night' }} ·
+                    {{ night.date }}
+                  </div>
+                  <h2>{{ night.name }}</h2>
+                </div>
+                <div class="actions">
+                  @if (p.can('checkIn', 'checkout')) {
+                    <a class="button" href="#check-in">Check in</a>
+                  }
+                  <a class="button primary" href="#court">Go to court →</a>
+                  @if (p.can('closeNight')) {
+                    <button
+                      [disabled]="!!night.active"
+                      (click)="confirm('closeNight', 'Close this night?')"
+                    >
+                      End night
+                    </button>
+                  }
+                </div>
+              </section>
+            } @else {
+              @if (p.can('openNight')) {
+                <form
+                  #open
+                  pfDraft
+                  #openGuard="pfDraft"
+                  class="panel stack"
+                  (submit)="$event.preventDefault(); create(open, false, openGuard)"
+                >
                   <div>
-                    <div class="eyebrow">{{ season.name }} · {{ night.date }}</div>
-                    <h2>{{ night.name }}</h2>
+                    <h2>Start a night</h2>
+                    <p>
+                      Open Nights welcome everyone. Games count toward nightly and career results
+                      only.
+                    </p>
                   </div>
-                  <div class="actions">
-                    @if (p.can('checkIn', 'checkout')) {
-                      <a class="button" href="#check-in">Check in</a>
-                    }
-                    <a class="button primary" href="#court">Go to court →</a>
-                    @if (p.can('closeNight')) {
-                      <button
-                        [disabled]="!!night.active"
-                        (click)="confirm('closeNight', 'Close this night?')"
-                      >
-                        End night
-                      </button>
-                    }
+                  @if (season) {
+                    <label
+                      >Night type
+                      <select name="season">
+                        <option [value]="season.id">Season Night · {{ season.name }}</option>
+                        <option value="0">Open Night</option>
+                      </select>
+                    </label>
+                  } @else {
+                    <strong>Open Night</strong><input type="hidden" name="season" value="0" />
+                  }
+                  <div class="pair">
+                    <label
+                      >Night name<input required name="name" placeholder="Friday pickup" /></label
+                    ><label>Date<input type="date" required name="date" [value]="today" /></label>
                   </div>
-                </section>
+                  <label><input type="checkbox" name="free" /> Enable free throws</label>
+                  <button class="primary" [disabled]="p.busy()">Start a night</button>
+                </form>
               } @else {
-                @if (p.can('openNight')) {
-                  <form
-                    #open
-                    pfDraft
-                    #openGuard="pfDraft"
-                    class="panel stack"
-                    (submit)="$event.preventDefault(); create(open, false, openGuard)"
-                  >
-                    <div>
-                      <div class="eyebrow">{{ season.name }}</div>
-                      <h2>Open a night</h2>
-                    </div>
-                    <div class="pair">
-                      <label
-                        >Night name<input required name="name" placeholder="Friday pickup" /></label
-                      ><label>Date<input type="date" required name="date" [value]="today" /></label>
-                    </div>
-                    <label><input type="checkbox" name="free" /> Enable free throws</label>
-                    <button class="primary">Open night</button>
-                  </form>
-                } @else {
-                  <p>No night is open.</p>
-                }
-                @if (p.can('seasons')) {
-                  <details>
-                    <summary>Close {{ season.name }}</summary>
-                    <div class="pair">
-                      <label>End date<input #end type="date" [value]="today" /></label
-                      ><button
-                        (click)="
-                          confirm(
-                            'closeSeason',
-                            'Archive this season and its standings?',
-                            season.id,
-                            end.value
-                          )
-                        "
-                      >
-                        Close season
-                      </button>
-                    </div>
-                  </details>
-                }
+                <p>No night is in progress.</p>
               }
-            } @else if (p.can('seasons')) {
+              @if (season && p.can('seasons')) {
+                <details>
+                  <summary>Close {{ season.name }}</summary>
+                  <div class="pair">
+                    <label>End date<input #end type="date" [value]="today" /></label
+                    ><button
+                      (click)="
+                        confirm(
+                          'closeSeason',
+                          'Archive this season and its standings?',
+                          season.id,
+                          end.value
+                        )
+                      "
+                    >
+                      Close season
+                    </button>
+                  </div>
+                </details>
+              }
+            }
+            @if (!season && p.can('seasons')) {
               <form
                 pfDraft
                 class="panel stack"
@@ -207,10 +224,7 @@
                 </div>
               </form>
             }
-            @if (!active() && !p.can('seasons')) {
-              <p>Ask a season manager to create a season before opening a night.</p>
-            }
-            @if (p.can('manageHistory') && p.league().seasons.length) {
+            @if (p.can('manageHistory')) {
               <details pfRemember="organizer-2">
                 <summary>Backfill a past night</summary>
                 <form
@@ -222,9 +236,12 @@
                 >
                   <div class="pair">
                     <label
-                      >Season<select #pfChoice1 name="season">
+                      >Night type<select #pfChoice1 name="season">
+                        <option value="0">Open Night</option>
                         @for (s of p.league().seasons; track s.id) {
-                          <option [value]="s.id">{{ s.name }}</option>
+                          <option [value]="s.id" [selected]="s.id === season?.id">
+                            Season Night · {{ s.name }}
+                          </option>
                         }</select
                       ><pf-segments [field]="pfChoice1"
                     /></label>

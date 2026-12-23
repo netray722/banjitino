@@ -116,8 +116,10 @@ export function restoreItem(l: League, item: TrashItem) {
     for (const n of deletedNights(item)) {
       closed(n);
       const s = l.seasons.find((s) => s.id === n.season);
-      requireRule(s, 'Missing parent season.');
-      checkDate(s, n.date);
+      if (n.season) {
+        requireRule(s, 'Missing parent season.');
+        checkDate(s, n.date);
+      }
       l.nights.push(n);
     }
   }
@@ -153,15 +155,15 @@ export function changeHistory(l: League, a: ReturnType<typeof action.parse>) {
     case 'editNight': {
       const n = l.nights.find((v) => v.id === a.id),
         s = l.seasons.find((v) => v.id === a.season);
-      requireRule(n && s, 'Choose a night and season.');
+      requireRule(n && (s || !a.season), 'Choose a night and season.');
       requireRule(
         n.closed || (n.season === a.season && n.date === a.date),
         'Close this night before moving or changing its date.',
       );
-      checkDate(s, a.date);
+      if (s) checkDate(s, a.date);
       affected.add(n.season);
-      affected.add(s.id);
-      Object.assign(n, { name: a.name, date: a.date, season: s.id });
+      affected.add(a.season);
+      Object.assign(n, { name: a.name, date: a.date, season: a.season });
       break;
     }
     case 'editGame': {

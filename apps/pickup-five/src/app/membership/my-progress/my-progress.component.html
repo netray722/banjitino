@@ -1,6 +1,16 @@
 @if (history()) {
   <div class="stack">
     <h1>History</h1>
+    <label
+      >Show
+      <select aria-label="Filter nights" #nightType (change)="nightFilter.set(+nightType.value)">
+        <option value="-1">All Nights</option>
+        <option value="0">Open Nights</option>
+        @for (s of p.league().seasons; track s.id) {
+          <option [value]="s.id">Season Nights · {{ s.name }}</option>
+        }
+      </select>
+    </label>
     <div class="actions">
       @for (filter of [false, true]; track filter) {
         <button
@@ -18,6 +28,10 @@
           <h2>{{ n.date }}</h2>
           <small>{{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}</small>
         </div>
+        <small
+          >{{ n.name }} ·
+          {{ n.season ? 'Season Night · ' + seasonNames().get(n.season) : 'Open Night' }}</small
+        >
         @for (g of n.games; track g.id) {
           @let me = byGame().get(g.id);
           <details pfRemember="my-progress-1" [attr.data-section]="'result-' + g.id">

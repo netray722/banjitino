@@ -50,8 +50,10 @@ function validate(l: League) {
   );
   for (const n of l.nights) {
     const season = l.seasons.find((s) => s.id === n.season);
-    requireRule(season && (!season.end || n.closed), 'Invalid season.');
-    checkDate(season, n.date);
+    if (n.season) {
+      requireRule(season && (!season.end || n.closed), 'Invalid season.');
+      checkDate(season, n.date);
+    }
     const members = [...n.spots, ...n.departed].map((p) => p.id);
     requireRule(
       members.every((id) => n.attendance.includes(id)) &&
@@ -212,7 +214,7 @@ export function apply(
     return s;
   };
   function remember(n: Night) {
-    l.previous[n.season] = seasonBoard(l, n.season).map((r) => r.id);
+    if (n.season) l.previous[n.season] = seasonBoard(l, n.season).map((r) => r.id);
   }
   switch (a.type) {
     case 'pastSeason':
@@ -229,7 +231,7 @@ export function apply(
       validate(a.data);
       return a.data;
     case 'register': {
-      if (a.checkIn) requireRule(night, 'Open a night first.');
+      if (a.checkIn) requireRule(night, 'Start a night first.');
       const jersey = jerseyNumber(l.players, a.player.jersey);
       const p: Player = { ...a.player, jersey, id: ++l.serial };
       if (!permissions.includes('profile')) {
@@ -295,9 +297,9 @@ export function apply(
       return l;
     }
     case 'night': {
-      const s = season(a.season);
-      requireRule(a.historical || (!s.end && !night), 'Only one night can be open.');
-      checkDate(s, a.date);
+      const s = a.season ? season(a.season) : undefined;
+      requireRule(a.historical || (!s?.end && !night), 'Only one night can be in progress.');
+      if (s) checkDate(s, a.date);
       l.nights.push({
         id: ++l.serial,
         name: a.name,
@@ -313,7 +315,7 @@ export function apply(
         stay: [],
         color: 0,
       });
-      refreshArchive(l, s.id);
+      if (s) refreshArchive(l, s.id);
       return l;
     }
     case 'minimums':
@@ -385,7 +387,7 @@ export function apply(
       return l;
     }
     default: {
-      requireRule(night, 'Open a night first.');
+      requireRule(night, 'Start a night first.');
       const n = night;
       switch (a.type) {
         case 'start':

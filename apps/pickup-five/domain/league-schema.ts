@@ -131,7 +131,7 @@ const rotation = z.object({
 const night = rotation.extend({
   id,
   name,
-  season: id,
+  season: number,
   closed: z.boolean(),
   date,
   free: z.boolean(),
@@ -217,7 +217,7 @@ export const action = z.discriminatedUnion('type', [
     name,
     date,
     free: z.boolean(),
-    season: id,
+    season: number,
     historical: z.boolean(),
   }),
   z.object({
@@ -231,7 +231,7 @@ export const action = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('pastSeason'), name, start: date, end: date }),
   z.object({ type: z.literal('editSeason'), id, name, start: date, end: date.optional() }),
-  z.object({ type: z.literal('editNight'), id, name, date, season: id }),
+  z.object({ type: z.literal('editNight'), id, name, date, season: number }),
   z.object({
     type: z.literal('editGame'),
     id,

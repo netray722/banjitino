@@ -18,15 +18,20 @@ export class History {
   protected readonly p = inject(Pickup);
   protected readonly display = display;
 
-  protected readonly current = computed(
-    () => this.p.league().seasons.find((s) => s.id === this.p.selectedSeason()) ?? this.p.season(),
-  );
+  protected readonly filter = computed(() => {
+    const id = this.p.selectedSeason();
+    return id > 0 && !this.p.league().seasons.some((s) => s.id === id) ? -1 : id;
+  });
+  protected readonly current = computed(() => {
+    const id = this.filter() === -1 ? (this.night()?.season ?? this.p.season()?.id) : this.filter();
+    return this.p.league().seasons.find((s) => s.id === id);
+  });
   protected readonly season = computed(() => this.current()?.id);
   protected readonly dragged = signal<Game | undefined>(undefined);
   protected readonly nights = computed(() =>
     this.p
       .league()
-      .nights.filter((n) => n.season === this.season())
+      .nights.filter((n) => this.filter() === -1 || n.season === this.filter())
       .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
   );
   protected readonly night = computed(

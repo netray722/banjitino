@@ -53,10 +53,11 @@ async function render(management: boolean, open: boolean, role = 'admin') {
   return { el, button, http, league, fixture };
 }
 describe('Check-in', () => {
-  it('keeps check-in visible and explains how to open a night', async () => {
+  it('keeps check-in visible and explains how to start a night', async () => {
     const { el, button } = await render(true, false);
     expect(button('Check in')?.disabled).toBe(true);
     expect(el.textContent).toContain('Check-in is closed');
+    expect(el.textContent).toContain('Start a night');
     expect(el.querySelector('a')?.getAttribute('href')).toBe('#settings/games');
     expect(button('Edit')).toBeDefined();
     expect(button('Delete')).toBeUndefined();

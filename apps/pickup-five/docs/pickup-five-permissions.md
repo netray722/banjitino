@@ -21,7 +21,7 @@ The table shows [approved defaults](pickup-five-membership.md#default-capabiliti
 | Archive players                    | Delete or archive (`deletePlayer`)                   |   No   |  No   |
 | Manage attendance                  | Check in (`checkIn`), Check out (`checkout`)         |   No   |  Yes  |
 | Generate and adjust teams          | Manage teams (`teams`)                               |   No   |  Yes  |
-| Manage games                       | Open night (`openNight`), Close night (`closeNight`) |   No   |  Yes  |
+| Manage games                       | Start a night (`openNight`), Close night (`closeNight`) |   No   |  Yes  |
 | Record results                     | Record scores (`finish`), Edit results (`result`)    |   No   |  Yes  |
 | Record statistics                  | Record (`recordStats`), Edit (`editStats`)           |   No   |  Yes  |
 | Publish statistics                 | Publish (`publishStats`)                             |   No   |  Yes  |
@@ -41,6 +41,17 @@ The table shows [approved defaults](pickup-five-membership.md#default-capabiliti
 - **Kiosk access is bounded.** Only Register, Check in and Check out can be enabled. The operator must also hold each permission. Public and Kiosk are session contexts the owner cannot assign as permanent member roles.
 - **Ownership is separate.** The owner holds every permission. Creating a role with every box checked cannot grant [owner-only powers](pickup-five-membership.md#owner-only-powers). Exporting data does not grant restoration rights.
 - **Review is independent.** Permission to review corrections never authorizes a reviewer to approve their own requested change. Reclaiming a deleted account also requires the owner.
+
+## Night and season permissions
+
+Use the existing permissions for [Season Nights and Open Nights](pickup-five-experience.md#season-nights-and-open-nights). Check each action on the server.
+
+| Action | Required permission |
+| --- | --- |
+| Start a Season Night or an Open Night | Start a night (`openNight`) |
+| Correct a past night’s type | Edit history (`manageHistory`) |
+
+Check-in helpers and kiosks can check in any active player on either type of night.
 
 ## Invitation permissions
 

@@ -10,7 +10,11 @@ export function historyTarget(league: League, id: number) {
   const n = league.nights.find((n) => n.id === id || n.games.some((g) => g.id === id));
   if (!n) return 'ID ' + id;
   const night =
-    n.name + ' ' + n.date + ' in ' + league.seasons.find((s) => s.id === n.season)?.name;
+    n.name +
+    ' ' +
+    n.date +
+    ' · ' +
+    (league.seasons.find((s) => s.id === n.season)?.name ?? 'Open Night');
   if (n.id === id) return night;
   const index = n.games.findIndex((g) => g.id === id);
   return 'Game ' + (index + 1) + ' ' + (n.games[index].name ?? '') + ' on ' + night;
@@ -112,7 +116,7 @@ export function describeChange(league: League, a: Command) {
     case 'backfill':
       return 'Added ' + historyTarget(league, league.serial) + ' · ' + result();
     case 'night':
-      return 'Added night ' + league.nights.at(-1)?.name;
+      return 'Added night ' + historyTarget(league, league.serial);
     case 'season':
       return 'Created season ' + league.seasons.at(-1)?.name;
     case 'restore':
