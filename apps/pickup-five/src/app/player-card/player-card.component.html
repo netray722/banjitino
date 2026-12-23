@@ -7,114 +7,172 @@
 >
   <section
     class="player-card"
+    [class.inspectable]="!roster() && !compact() && awards().length"
+    (click)="!roster() && !compact() && awards().length && details.set(!details())"
     [attr.data-style]="look.style"
     [attr.data-bg]="v.card"
     [attr.data-edge]="look.frame || look.border"
-    [attr.data-lighting]="look.lighting"
+    [attr.data-layout]="v.edition?.layout || 'Arena'"
+    [attr.data-lighting]="look.lighting || look.glow"
     [attr.data-motion]="look.motion"
     [class.still]="still()"
     [attr.data-finish]="look.finish"
     [attr.data-action]="action()"
     [style.--glint]="light() + '%'"
     [style.transform]="tilt()"
-    [class.back]="back()"
   >
     <div class="surface">
-      <header>
-        <span>PICKUP <i>FIVE</i></span
-        ><small>{{ self() ? 'You' : look.style }}</small>
-      </header>
-      @if (!back()) {
-        <div
-          class="art"
-          (pointerdown)="!roster() && down($event)"
-          (pointermove)="!roster() && drag($event)"
-          (pointerup)="release()"
-          (pointercancel)="release()"
-        >
-          <svg viewBox="0 0 320 265" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <g fill="none" stroke="currentColor" opacity=".36">
-              <path
-                d="M0 244H320M0 236H320M0 203H320M0 170H320M28 265L142 150M292 265L178 150M110 265L152 150M210 265L168 150"
-              />
-              <ellipse cx="160" cy="210" rx="122" ry="27" stroke-width="2" />
-              <ellipse cx="160" cy="210" rx="115" ry="24" />
-              <circle cx="160" cy="116" r="102" />
-              <circle cx="160" cy="116" r="98" stroke-dasharray="1 5" stroke-width="4" />
-            </g>
-          </svg>
-          <strong [class.three]="(v.jersey ?? v.id) > 99" aria-hidden="true">{{
-            v.jersey ?? v.id
-          }}</strong>
-          @if (roster()) {
-            <pf-card-figure [player]="v" />
-          } @else {
-            <button
-              type="button"
-              class="link artwork"
-              aria-label="Play basketball animation"
-              (click)="respond($event)"
-            >
-              <pf-card-figure [player]="v" [action]="action()" />
-            </button>
+      <div
+        class="art"
+        (pointerdown)="!roster() && down($event)"
+        (pointermove)="!roster() && drag($event)"
+        (pointerup)="release()"
+        (pointercancel)="release()"
+      >
+        <svg viewBox="0 0 320 265" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="none" stroke="currentColor" opacity=".36">
+            <path
+              d="M0 244H320M0 236H320M0 203H320M0 170H320M28 265L142 150M292 265L178 150M110 265L152 150M210 265L168 150"
+            />
+            <ellipse cx="160" cy="210" rx="122" ry="27" stroke-width="2" />
+            <ellipse cx="160" cy="210" rx="115" ry="24" />
+            <circle cx="160" cy="116" r="102" />
+            <circle cx="160" cy="116" r="98" stroke-dasharray="1 5" stroke-width="4" />
+          </g>
+        </svg>
+        <strong [class.three]="(v.jersey ?? v.id) > 99" aria-hidden="true">{{
+          v.jersey ?? v.id
+        }}</strong>
+        @if (roster()) {
+          <pf-card-figure [player]="v" />
+        } @else {
+          <button
+            type="button"
+            class="link artwork"
+            [attr.aria-label]="compact() ? 'Edit avatar' : 'Play basketball animation'"
+            (click)="$event.stopPropagation(); compact() ? editAvatar.emit() : respond($event)"
+          >
+            <pf-card-figure [player]="v" [action]="action()" />
+          </button>
+        }
+        @if (look.motion) {
+          <span class="motion" aria-hidden="true"></span>
+        }
+      </div>
+      <div class="name" [attr.data-letter]="look.lettering">
+        <header>
+          PICKUP FIVE
+          @if (self()) {
+            <span>YOU</span>
           }
-          @if (look.motion) {
-            <span class="motion" aria-hidden="true"></span>
-          }
-          <span class="tag">{{ look.playstyle }}</span>
-        </div>
-        <div class="name" [attr.data-letter]="look.lettering">
-          <div>
-            <h2>{{ v.nickname || v.name }}</h2>
-            <small>{{ v.positions.join(' · ') || 'Player' }}</small>
-          </div>
+        </header>
+        @let name = v.nickname || v.name;
+        <div class="identity" [class.tight]="name.length > 5 || (v.jersey ?? v.id) > 99">
+          <h2 [class.long]="name.length > 8" [class.longer]="name.length > 15" [title]="name">
+            {{ name }}
+          </h2>
           <b>#{{ v.jersey ?? v.id }}</b>
         </div>
-      } @else {
-        <div class="facts">
-          <h2>{{ v.nickname || v.name }}</h2>
-          <small>Playstyle</small><b>{{ look.playstyle }}</b> <small>Signature move</small
-          ><b>{{ look.move }}</b>
-          @if (look.favorite) {
-            <small>Favorite player</small><b>{{ look.favorite }}</b>
+        <small>{{ v.positions.join(' · ') || 'Player' }}</small>
+        <span class="tag">{{ look.playstyle }}</span>
+        <div class="pins">
+          @for (b of look.badges; track b) {
+            <span class="pin" [style.--hue]="mark(b)" [title]="b" role="img" [attr.aria-label]="b">
+              <svg viewBox="0 0 40 44" aria-hidden="true">
+                <path
+                  d="M20 2 38 8Q37 34 20 42Q3 34 2 8Z"
+                  fill="currentColor"
+                  stroke="#ffdc98"
+                  stroke-width="2"
+                />
+                <path d="M20 6 34 11Q31 29 20 37Z" fill="#0003" />
+                <path
+                  [attr.d]="
+                    icons[b] || 'M20 9 23 16 31 17 25 23 27 30 20 26 13 30 15 23 9 17 17 16Z'
+                  "
+                  fill="none"
+                  stroke="white"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
           }
-          @if (totals(); as t) {
-            <small>Career</small
-            ><b
-              >{{ t.nights }} {{ t.nights === 1 ? 'night' : 'nights' }} · {{ t.games }}
-              {{ t.games === 1 ? 'game' : 'games' }} · {{ t.seasons }}
-              {{ t.seasons === 1 ? 'season' : 'seasons' }}</b
-            >
-          }
-          <div>
-            @for (b of look.badges; track b) {
-              <span>{{ b }}</span>
-            }
-          </div>
+        </div>
+      </div>
+      @if (v.edition?.emblem; as level) {
+        <div
+          class="crest"
+          [attr.data-shape]="(v.edition?.season ?? 0) % 3"
+          [attr.data-edge]="level"
+          [attr.aria-label]="level + ' season emblem'"
+          role="img"
+          [title]="level + ' season emblem'"
+        >
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <g stroke="currentColor" fill="none" stroke-width="2.6">
+              <circle
+                cx="32"
+                cy="32"
+                r="25"
+                [attr.stroke-dasharray]="((v.edition?.season ?? 0) % 9) + 2 + ' 3'"
+              />
+              <circle cx="32" cy="32" r="19" />
+              <g [attr.transform]="'rotate(' + (((v.edition?.season ?? 0) * 37) % 160) + ' 32 32)'">
+                <path d="M13 32h38M32 13v38M19 19q17 13 0 26M45 19q-17 13 0 26" />
+              </g>
+            </g>
+          </svg>
         </div>
       }
     </div>
   </section>
-  @if (!roster()) {
+  @if (!roster() && !compact()) {
     <div class="controls">
-      <button type="button" class="link" (click)="back.set(!back())" [attr.aria-pressed]="back()">
-        <svg
-          width="19"
-          height="19"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path d="M2 12a10 6 0 1 1 3 4M2 20v-6h6" />
-          <path d="M12 2v20" stroke-dasharray="3 3" /></svg
-        >{{ back() ? 'Show front' : 'Flip card' }}
+      <button class="link" type="button" (click)="celebrate()">
+        {{ action() ? action() + '!' : 'Celebrate' }}
       </button>
-      @if (!back()) {
-        <button class="link" type="button" (click)="celebrate()">
-          {{ action() ? action() + '!' : 'Celebrate' }}
+      @if (awards().length) {
+        <button
+          class="link"
+          type="button"
+          [attr.aria-expanded]="details()"
+          (click)="details.set(!details())"
+        >
+          Card rewards {{ details() ? '−' : '+' }}
         </button>
+      }
+    </div>
+    @if (details() && awards().length) {
+      <div class="awards">
+        @for (r of awards(); track r[0]) {
+          <div>
+            <strong>{{ r[0] }}</strong> · <span [attr.data-rarity]="r[5]">{{ r[5] }}</span><br />{{
+              requirement(r)
+            }}
+          </div>
+        }
+      </div>
+    }
+    <div class="facts">
+      <span
+        >Signature move <b>{{ look.move }}</b></span
+      >
+      @if (look.favorite) {
+        <span
+          >Favorite player <b>{{ look.favorite }}</b></span
+        >
+      }
+      @if (totals(); as t) {
+        <span
+          >Career
+          <b
+            >{{ t.nights }} {{ t.nights === 1 ? 'night' : 'nights' }} · {{ t.games }}
+            {{ t.games === 1 ? 'game' : 'games' }} · {{ t.seasons }}
+            {{ t.seasons === 1 ? 'season' : 'seasons' }}</b
+          ></span
+        >
       }
     </div>
   }

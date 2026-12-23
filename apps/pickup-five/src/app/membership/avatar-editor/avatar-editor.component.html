@@ -74,7 +74,7 @@
                 [attr.aria-pressed]="draft().key === v.key"
                 (click)="choose(v.key)"
               >
-                <pf-face [id]="0" [avatar]="{ key: v.key }" />{{ v.name }}
+                <pf-face [id]="0" [avatar]="{ key: v.key, jersey: jersey() }" />{{ v.name }}
               </button>
               <button
                 type="button"
@@ -110,16 +110,8 @@
               ><pf-segments [field]="partField"
             /></label>
           }
-          <label
-            >Jersey number<input
-              type="number"
-              min="0"
-              max="999"
-              [value]="character().number"
-              (input)="part('number', +$any($event.target).value)"
-          /></label>
         </div>
-        <p>Only the illustration changes. Your league number stays the same.</p>
+        <p>Jersey #{{ jersey() }} follows your roster number.</p>
       }
     </section>
   </div>

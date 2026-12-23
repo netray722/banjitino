@@ -161,7 +161,10 @@ Up to three teammates with whom the member has the highest qualifying winning re
 Up to three opponents against whom the member has the lowest qualifying win rates. Both lists are private to that member.
 
 **Avatar**\
-The **member’s** active illustration, shown as a circular portrait in compact views. It can be branded initials, a fixed preset or a **custom character**.
+The **member’s** active illustration, shown as a circular portrait in compact views. It can be branded initials, a preset or a **custom character**.
+
+**Jersey number**\
+The number assigned to a **player** on the league roster. It identifies them on both their **player card** and the jersey worn by their **avatar**.
 
 **NBA portrait**\
 A ready-made **avatar** inspired by an NBA player. A member can pick it by name or use its character parts as a starting point for their own avatar.
@@ -173,13 +176,19 @@ A **member’s** own editable character assembled from approved parts. The **pla
 The personal space where a **member** customizes their **player card**, browses their **collection** and manages their **account**. **My Progress** is where they review their basketball performance.
 
 **Player card**\
-The two-sided presentation of a **player** that other **members** can see. The roster shows the front with a full-body **avatar** and roster identity. The back shows basketball interests, chosen badges and participation totals.
+The single-sided, landscape presentation of a **player** that other **members** see on the roster and in the player’s profile. It combines their roster identity, full-body **avatar** and chosen **cosmetics**.
+
+**Season layout**\
+The arrangement of the **avatar**, identity, badges and **season emblem** shared by every **player card** in one **season**. A **member’s** chosen **look** supplies the personal styling within that arrangement.
+
+**Archived card**\
+A **member’s** private, read-only keepsake of their **player card** from a past **season**, including its **season layout** and earned **seasonal effects**. It is separate from their five saved **looks**.
 
 **Roster animation**\
 A **seasonal effect** earned by attending nine **Season Nights** in one **season**. It plays automatically on the roster when equipped and stays available for private preview in the **collection** after it expires.
 
 **Card Studio**\
-The part of **My Profile** where a **member** creates and previews **looks** for their **player card**.
+The part of **My Profile** where a **member** customizes their **avatar** and **player card** together, browses their **collection** and saves **looks**.
 
 **Look**\
 One of up to five saved combinations of character, outfit and card styling. Only the active **look** appears on the shared **player card**.
@@ -188,16 +197,16 @@ One of up to five saved combinations of character, outfit and card styling. Only
 A **member’s** private album of all card rewards, their unlock requirements and the member’s progress. It includes previews of locked **cosmetics** and past **roster animations**.
 
 **Rarity**\
-The visual tier of a **cosmetic**. The four tiers are Common, Rare, Epic and Legendary.
+The visual tier of a **cosmetic**. Common, Rare, Epic and Legendary can each cover several different achievements.
 
 **Playstyle**\
 How a **member** describes their approach to basketball, such as Playmaker or Sharpshooter. It is a personal choice independent of their positions and **ability rating**.
 
 **Signature move**\
-A basketball move a **member** identifies with and features on the back of their **player card**.
+A basketball move a **member** identifies with and shares with other **members**.
 
 **Signature celebration**\
-A special action a **member** can trigger on the front of their **player card**.
+A special action a **member** can trigger on their **player card**.
 
 **Cosmetic**\
 A visual detail a **member** can apply to their **player card** or **avatar**, such as a foil finish. It has no effect on league results or **ability ratings**.
@@ -205,17 +214,20 @@ A visual detail a **member** can apply to their **player card** or **avatar**, s
 **Individual achievement**\
 A milestone based on recorded participation, such as an **attendance streak** or playing alongside different teammates. A **player’s** basketball performance has no bearing on eligibility.
 
-**Reward choice**\
-An opportunity earned through an **individual achievement** or **community achievement** to pick one permanent **cosmetic**. A **member** can save the choice for later without losing it.
+**Achievement reward**\
+A **cosmetic** tied to a specific **individual achievement** or **community achievement**. Eligible **members** earn it automatically and choose whether to display it.
 
 **Community achievement**\
-A shared goal the league reaches together. Each **member** who attended at least one **Season Night** that **season** earns a **reward choice**, including those who join after the goal is met.
+A shared goal the league reaches together. Each **member** who attended at least one completed **Season Night** that **season** earns the associated **achievement reward**, including those who join after the goal is met.
 
 **Seasonal effect**\
 An optional border, lighting effect or **roster animation** earned during one **season** that lasts until the next **season** begins. A **member’s** saved **look** remains intact underneath it.
 
 **Achievement badge**\
-A **cosmetic** that a **member** earns and can choose to display on the back of their **player card**.
+A **cosmetic** that a **member** earns and can choose to display on their **player card**.
+
+**Season emblem**\
+A **cosmetic** unique to the current **season** that upgrades automatically as a **member** attends **Season Nights**. It lasts through the break and becomes a permanent **season badge** when the next **season** begins.
 
 **Season badge**\
 An **achievement badge** that commemorates the highest attendance tier a **member** earned in a particular **season**. It stays in their **collection** after the **seasonal effect** expires.

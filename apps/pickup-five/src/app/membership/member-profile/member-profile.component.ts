@@ -2,12 +2,13 @@ import { SectionMemory } from '../../navigation/section-memory.directive';
 
 import { PlayerCard } from '../../player-card/player-card.component';
 import { CardStudio } from '../../player-card/card-studio/card-studio.component';
-import { CardCollection } from '../../player-card/card-collection/card-collection.component';
 import {
   BASE,
   REWARDS,
   SEASON_REWARDS,
-  PICKS,
+  GOAL_REWARDS,
+  tier,
+  ALL_REWARDS,
   seasonGrant,
   withEffect,
   seasonBadges,
@@ -38,7 +39,7 @@ import { Reviews } from '../reviews/reviews.component';
 @Component({
   host: { '(window:beforeunload)': 'beforeLeave($event)' },
   selector: 'app-member-profile',
-  imports: [SectionMemory, SignIn, Reviews, PlayerCard, AvatarEditor, CardStudio, CardCollection],
+  imports: [SectionMemory, SignIn, Reviews, PlayerCard, AvatarEditor, CardStudio],
   templateUrl: './member-profile.component.html',
   styleUrl: './member-profile.component.scss',
 })
@@ -62,10 +63,7 @@ export class MemberProfile implements OnInit {
   protected readonly pending = computed(() => {
     const p = this.progress(),
       grant = seasonGrant(p);
-    return (
-      Math.min(p.choices ?? 0, PICKS.length - (p.picked?.length ?? 0)) +
-      (grant && grant.nights >= 9 && !grant.animation ? 1 : 0)
-    );
+    return !!grant && grant.nights >= 9 && !grant.animation;
   });
   protected readonly next = computed(() => {
     const p = this.progress();
@@ -85,9 +83,38 @@ export class MemberProfile implements OnInit {
       ? { item: career, count: p.nights, label: career[0], period: 'Career' }
       : undefined;
   });
-  protected readonly view = linkedSignal({
-    source: this.stack.context,
-    computation: (): 'home' | 'collection' => 'home',
+  protected readonly tab = signal('avatar');
+  protected readonly archive = linkedSignal({ source: this.stack.context, computation: () => 0 });
+  protected readonly seasons = computed(() => {
+    const p = this.progress();
+    return [...new Set([...Object.keys(p.grants ?? {}), ...Object.keys(p.archives ?? {})])]
+      .map(Number)
+      .filter((id) => id !== p.season?.id)
+      .reverse()
+      .map((id) => ({
+        id,
+        name:
+          p.grants?.[id]?.name ??
+          this.p.league().seasons.find((s) => s.id === id)?.name ??
+          'Season ' + id,
+      }));
+  });
+  protected readonly past = computed(() => this.progress().grants?.[this.archive()]);
+  protected readonly archiveName = computed(
+    () => this.seasons().find((s) => s.id === this.archive())?.name,
+  );
+  protected readonly archivedItems = computed(() => {
+    const g = this.past();
+    return g
+      ? SEASON_REWARDS.filter(
+          (r) => r[4] <= g.nights && (r[1] !== 'motion' || r[2] === g.animation),
+        )
+      : [];
+  });
+  protected readonly completion = computed(() => {
+    const p = this.progress();
+    const count = ALL_REWARDS.filter((r) => unlocked(r, p)).length;
+    return Math.round((count * 100) / (ALL_REWARDS.filter((r) => r[1] !== 'motion').length + 1));
   });
   protected readonly trial = linkedSignal({
     source: this.stack.context,
@@ -98,60 +125,56 @@ export class MemberProfile implements OnInit {
   protected readonly intro = signal(0);
   protected readonly cardView = viewChild(PlayerCard);
   private readonly studioTitle = viewChild<ElementRef<HTMLElement>>('studioTitle');
-  protected previewItem(item: Reward) {
+  protected previewItem(item?: Reward) {
     this.compare.set(false);
-    this.trial.set(item);
-    this.cardView()?.showBack(item[1] === 'badges');
-    if (item[1] === 'celebration') requestAnimationFrame(() => this.cardView()?.celebrate());
+    this.trial.set(this.trial()?.[2] === item?.[2] ? undefined : item);
+    if (item?.[1] === 'celebration') requestAnimationFrame(() => this.cardView()?.celebrate());
   }
   protected readonly reveals = signal<string[]>([]);
-  private releaseView?: () => void;
-  protected showCollection() {
-    this.reveals.set([]);
-    this.trial.set(undefined);
-    this.compare.set(false);
-    this.view.set('collection');
-    this.releaseView ??= this.stack.push(() => this.home());
-  }
-  protected home() {
-    this.trial.set(undefined);
-    this.view.set('home');
-    this.cardView()?.showBack(false);
-    this.releaseView?.();
-    this.releaseView = undefined;
-    return true;
+  protected showReward(item?: Reward) {
+    this.begin();
+    this.tab.set(!item ? 'motion' : item[1] === 'frame' ? 'border' : item[1]);
+    if (item) this.previewItem(item);
   }
   private tryItem(item: Reward) {
-    const source = this.editing() ? this.look() : (this.p.member()?.appearance ?? DEFAULT_LOOK);
+    const source = this.look();
     const [, field, value] = item;
-    const d = source.design ?? BASE;
+    let d = { ...(source.design ?? BASE) };
+    const season = this.progress().season?.id;
     if (field === 'frame' || field === 'motion' || field === 'lighting') {
-      return { ...source, design: withEffect(d, field, value, this.progress().season?.id) };
+      if (field === 'lighting' && !value) delete d.glow;
+      return { ...source, design: withEffect(d, field, value, season) };
     }
-    const design = { ...d };
-    if (field === 'border') delete design.frame;
-    return {
-      ...source,
-      design: {
-        ...design,
-        [field]:
-          field === 'badges' ? [value, ...d.badges.filter((x) => x !== value)].slice(0, 3) : value,
-      },
-    };
+    if (field === 'border') d = withEffect(d, 'frame', '', season);
+    if (field === 'glow') d = withEffect(d, 'lighting', '', season);
+    if (field === 'badges') {
+      d.badges = d.badges.includes(value)
+        ? d.badges.filter((b) => b !== value)
+        : [...d.badges.slice(0, 2), value];
+    } else Object.assign(d, { [field]: value });
+    return { ...source, design: d };
   }
   protected equip(item: Reward) {
     if (!unlocked(item, this.progress())) return;
-    this.home();
-    this.begin();
+    const badges = this.look().design?.badges ?? [];
+    if (
+      item[1] === 'badges' &&
+      badges.length === 3 &&
+      !badges.includes(item[2]) &&
+      !confirm('Replace ' + badges[2] + ' with ' + item[2] + '?')
+    )
+      return;
     this.change(this.tryItem(item));
-    this.cardView()?.showBack(item[1] === 'badges');
+    if (item[1] === 'celebration') requestAnimationFrame(() => this.cardView()?.celebrate());
   }
   protected change(next: Appearance) {
+    this.trial.set(undefined);
     this.history.update((items) => [...items.slice(-29), this.look()]);
     this.compare.set(false);
     this.look.set(next);
   }
   protected undo() {
+    this.trial.set(undefined);
     const last = this.history().at(-1);
     if (last) {
       this.look.set(last);
@@ -191,11 +214,42 @@ export class MemberProfile implements OnInit {
     const v = this.player(),
       trial = this.trial(),
       look = trial ? this.tryItem(trial) : this.look();
-    if (!v || (!this.editing() && !trial) || this.compare()) return v;
+    const id = this.archive();
+    if (id && v && this.p.can('ownProfile') && !this.p.preview()) {
+      const saved = this.progress().archives?.[id];
+      const g = this.past();
+      const season = this.p.league().seasons.find((s) => s.id === id);
+      const clean = { ...(v.design ?? BASE) };
+      delete clean.motion;
+      delete clean.lighting;
+      delete clean.frame;
+      delete clean.season;
+      const past = saved ?? {
+        ...v,
+        design: clean,
+        edition: {
+          layout: season?.layout ?? 'Arena',
+          season: id,
+          emblem: g?.nights ? tier(g.nights) : undefined,
+        },
+      };
+      if (!trial) return past;
+      const field = trial[1];
+      if (field === 'lighting' || field === 'frame' || field === 'motion')
+        return { ...past, design: withEffect(past.design ?? BASE, field, trial[2], id) };
+      return past;
+    }
+    if (!v || !this.editing() || this.compare()) return v;
+    const grant = seasonGrant(this.progress());
     return {
       ...v,
       nickname: this.editing() ? this.nickname().trim() : v.nickname,
       positions: this.editing() ? this.chosen() : v.positions,
+      edition: {
+        layout: v.edition?.layout ?? 'Arena',
+        season: v.edition?.season,
+        emblem: grant?.nights && !look.design?.hideEmblem ? tier(grant.nights) : undefined,
+      },
       design: look.design,
       card: look.card,
       avatar: {
@@ -213,7 +267,6 @@ export class MemberProfile implements OnInit {
     inject(DestroyRef).onDestroy(() => {
       document.removeEventListener('click', guard, true);
       this.release?.();
-      this.releaseView?.();
     });
   }
   ngOnInit() {
@@ -223,8 +276,8 @@ export class MemberProfile implements OnInit {
       const key = 'pf-card-seen-' + this.player()!.id;
       try {
         const current = [
-          ...(this.pending() ? ['Reward choices · ' + this.pending() + ' ready'] : []),
-          ...REWARDS.filter((r) => unlocked(r, state)).map((r) => r[0]),
+          ...(this.pending() ? ['Season animation ready'] : []),
+          ...[...REWARDS, ...GOAL_REWARDS].filter((r) => unlocked(r, state)).map((r) => r[0]),
           ...SEASON_REWARDS.filter((r) => unlocked(r, state)).map((r) =>
             [state.season?.name, r[0]].join(' · '),
           ),
@@ -236,7 +289,7 @@ export class MemberProfile implements OnInit {
           this.reveals.set([
             fresh.length === 1
               ? 'Unlocked ' + fresh[0]
-              : fresh.length + ' new rewards in Collection',
+              : fresh.length + ' new rewards in Customize',
           ]);
         localStorage.setItem(key + '-rewards', JSON.stringify(current));
         const last = Number(localStorage.getItem(key));
@@ -284,6 +337,9 @@ export class MemberProfile implements OnInit {
     this.saveError.set('');
     this.history.set([]);
     this.compare.set(false);
+    this.trial.set(undefined);
+    this.tab.set('avatar');
+    this.archive.set(0);
     this.intro.set(0);
     this.nickname.set(v.nickname ?? '');
     this.chosen.set([...v.positions]);
@@ -292,7 +348,7 @@ export class MemberProfile implements OnInit {
     this.editing.set(true);
     this.release = this.stack.push(() => this.cancel());
     requestAnimationFrame(() => {
-      if (this.studio()) return;
+      if (this.studio() || document.activeElement !== document.body) return;
       const title = this.studioTitle()?.nativeElement;
       title?.focus({ preventScroll: true });
     });
@@ -313,7 +369,7 @@ export class MemberProfile implements OnInit {
     return true;
   }
   private finish() {
-    this.home();
+    this.trial.set(undefined);
     this.studio.set(false);
     this.editing.set(false);
     this.release?.();

@@ -24,31 +24,80 @@
           </button>
         }
       </div>
-      <div class="layout" [class.editor]="editing() || view() === 'collection'">
+      <div class="layout" [class.editor]="editing()" [class.archive]="!!archive()">
         <div class="showcase">
           <pf-player-card
             [player]="card()!"
-            [compact]="editing() || view() === 'collection'"
+            [compact]="editing()"
             [showcase]="true"
-            [totals]="m?.directory?.[v.id]"
+            [totals]="archive() ? undefined : m?.directory?.[v.id]"
+            (editAvatar)="open()"
           />
+          @if (editing()) {
+            <div class="trial" aria-live="polite">
+              @if (trial(); as r) {
+                <button type="button" class="link" (click)="previewItem()">
+                  Preview only · {{ r[0] }} ×
+                </button>
+              } @else {
+                <small>{{ compare() ? 'Saved card' : 'Draft · Save profile to publish' }}</small>
+              }
+            </div>
+          }
         </div>
         <div class="stack tools">
-          @if (reveals().length) {
+          @if (!archive() && reveals().length) {
             <button class="reveal" (click)="reveals.set([])">
               <span role="status">{{ reveals().join(' · ') }}</span> ×
             </button>
           }
-          @if (allowed && view() === 'collection') {
-            <button class="link" (click)="home()">
-              {{ editing() ? '← Card Studio' : '← My card' }}
+          @if (!editing() && allowed && seasons().length) {
+            <label
+              >Card season
+              <select #pastSeason (change)="archive.set(+pastSeason.value); trial.set(undefined)">
+                <option value="0" [selected]="!archive()">
+                  {{ progress().season?.name || 'My card' }} · Current
+                </option>
+                @for (s of seasons(); track s.id) {
+                  <option [value]="s.id" [selected]="archive() === s.id">
+                    {{ s.name }} · Archived
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          @if (archive() && allowed) {
+            <h2>Archived · {{ archiveName() }}</h2>
+            <p>Private · Read only</p>
+            @if (!progress().archives?.[archive()]) {
+              <small>Recreated from season history</small>
+            }
+            <h3>Season collectibles</h3>
+            @if (past()?.nights) {
+              <small
+                >{{ past()?.nights }} {{ past()?.nights === 1 ? 'Season Night' : 'Season Nights'
+                }}{{ past()?.perfect ? ' · Perfect Attendance' : '' }}</small
+              >
+            }
+            <div class="actions">
+              @for (r of archivedItems(); track r[2]) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="trial()?.[2] === r[2]"
+                  (click)="previewItem(r)"
+                >
+                  {{ r[0] }}
+                </button>
+              } @empty {
+                <span>No seasonal effects earned.</span>
+              }
+            </div>
+            @if (trial()) {
+              <button type="button" (click)="previewItem()">Restore archived view</button>
+            }
+            <button type="button" (click)="archive.set(0); trial.set(undefined)">
+              Back to current card
             </button>
-            <pf-card-collection
-              [progress]="progress()"
-              [selected]="trial()"
-              (preview)="previewItem($event)"
-              (equip)="equip($event)"
-            />
           } @else if (!editing()) {
             @if (allowed) {
               <div class="launch">
@@ -60,14 +109,11 @@
                 </button>
               </div>
               @if (pending()) {
-                <button class="unlock" (click)="showCollection()">
-                  <small>Collection</small><span>→</span
-                  ><b
-                    >{{ pending() }} {{ pending() === 1 ? 'reward' : 'rewards' }} ready to choose</b
-                  >
+                <button class="unlock" (click)="showReward()">
+                  Choose your seasonal animation
                 </button>
               } @else if (next(); as reward) {
-                <button class="unlock" (click)="showCollection(); previewItem(reward.item)">
+                <button class="unlock" (click)="showReward(reward.item)">
                   <small>{{ reward.period }} · Next unlock</small
                   ><span>{{ reward.count }} / {{ reward.item[4] }} nights</span>
                   <b>{{ reward.label }}</b>
@@ -83,16 +129,10 @@
               <a class="progress" href="#progress">My Progress →</a>
             }
           } @else if (allowed) {
-            <div class="actions">
-              <button type="button" (click)="showCollection()">Collection</button>
-              @if (pending()) {
-                <small>{{ pending() }} ready to choose</small>
-              }
-            </div>
             <form class="panel stack" (submit)="$event.preventDefault(); save()">
               <fieldset class="stack" [disabled]="p.busy()">
                 <div class="row">
-                  <h2 #studioTitle tabindex="-1">Card Studio</h2>
+                  <h2 #studioTitle tabindex="-1">Customize</h2>
                   <button
                     type="button"
                     [attr.aria-pressed]="compare()"
@@ -101,13 +141,17 @@
                     {{ compare() ? 'Show draft' : 'Compare saved' }}
                   </button>
                 </div>
+                <small>{{ completion() }}% of rewards unlocked</small>
                 <pf-card-studio
                   [look]="look()"
                   [jersey]="v.jersey ?? v.id"
                   [progress]="progress()"
                   (changeLook)="change($event)"
                   (choose)="open()"
-                  (showReverse)="cardView()?.showBack($event)"
+                  [trial]="trial()"
+                  [tab]="tab()"
+                  (wear)="equip($event)"
+                  (preview)="previewItem($event)"
                 />
                 <div class="actions">
                   <button type="button" [disabled]="!history().length" (click)="undo()">
@@ -181,8 +225,8 @@
                     intro() === 1
                       ? 'Drag your card to catch the light. Tap the character for an animation or double-tap to celebrate.'
                       : intro() === 2
-                        ? 'Flip your card. Add your signature move, favorite player and badges in Studio.'
-                        : 'Join league nights to unlock cosmetics. Preview them in Collection.'
+                        ? 'Open Playstyle to add your signature move and favorite player.'
+                        : 'Join league nights to unlock cosmetics. Preview them in Customize.'
                   }}
                 </p>
                 <div class="actions">
@@ -197,6 +241,7 @@
               <pf-avatar-editor
                 [value]="look()"
                 [initials]="initials()"
+                [jersey]="v.jersey ?? v.id"
                 (dismiss)="studio.set(false)"
                 (use)="change($event); studio.set(false)"
               />

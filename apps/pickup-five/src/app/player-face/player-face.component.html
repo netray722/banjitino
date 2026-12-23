@@ -51,7 +51,7 @@
         stroke="none"
         [attr.fill]="trim"
       >
-        {{ c.number }}
+        {{ avatar()?.jersey ?? c.number }}
       </text>
       @if (c.accessory === 3) {
         <path d="M31 75Q50 99 69 75" fill="none" stroke="#ffd451" />

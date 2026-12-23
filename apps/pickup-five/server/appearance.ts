@@ -1,5 +1,8 @@
+import type { Player, Season } from '../domain/pickup.types';
+import type { SeasonGrants, ArchivedCard } from '../domain/player-face/card.types';
+import { tier } from '../domain/player-face/card';
 import { z } from 'zod';
-import { FRAMES, LIGHTS, MOTIONS, OPTIONS } from '../domain/player-face/card';
+import { GLOWS, FRAMES, LIGHTS, MOTIONS, OPTIONS } from '../domain/player-face/card';
 import type { CardDesign } from '../domain/player-face/card.types';
 import { CATALOG, CARD_STYLES, PARTS, DEFAULT_LOOK } from '../domain/player-face/catalog.constants';
 import type { Appearance, Character, Avatar } from '../domain/player-face/appearance.types';
@@ -36,6 +39,8 @@ const design: z.ZodType<CardDesign> = z.strictObject({
   ...choices,
   season: z.int().positive().optional(),
   frame: z.enum(FRAMES).optional(),
+  glow: z.enum(GLOWS).optional(),
+  hideEmblem: z.boolean().optional(),
   lighting: z.enum(LIGHTS).optional(),
   motion: z.enum(MOTIONS).optional(),
   favorite: z.string().trim().max(48),
@@ -96,4 +101,32 @@ export function removeExpiredEffects(look: Appearance, season?: number) {
     }
   }
   return look;
+}
+
+export function publishedCard(
+  player: Player,
+  look: Appearance,
+  season?: Season,
+  grant?: SeasonGrants,
+): ArchivedCard {
+  const { id, name, nickname, positions, jersey } = player;
+  const avatar = visibleAvatar(look, nickname || name);
+  if (avatar.character) avatar.character = { ...avatar.character, number: jersey ?? id };
+  else if (CATALOG.some((p) => p.key === avatar.key && p.group === 'NBA'))
+    avatar.jersey = jersey ?? id;
+  return {
+    id,
+    name,
+    nickname,
+    positions,
+    jersey,
+    avatar,
+    design: look.design,
+    card: look.card,
+    edition: {
+      layout: season?.layout ?? 'Arena',
+      season: season?.id,
+      emblem: grant?.nights && !look.design?.hideEmblem ? tier(grant.nights) : undefined,
+    },
+  };
 }

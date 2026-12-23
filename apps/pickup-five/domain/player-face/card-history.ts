@@ -95,8 +95,6 @@ export function cardHistory(league: League) {
       if (grant.nights || earned.size) grants[info.id] = grant;
     }
     ledger.seasons = grants;
-    const picked = ledger.picked ?? [];
-    const choices = Object.values(grants).reduce((n, g) => n + g.earned.length, 0) - picked.length;
-    return { nights: 0, season, grants, picked, choices };
+    return { nights: 0, season, grants, archives: ledger.archives };
   };
 }

@@ -204,10 +204,23 @@
                   class="panel stack"
                   (submit)="
                     $event.preventDefault();
-                    p.send({ type: 'season', name: title.value, date: date.value })
+                    p.send({
+                      type: 'season',
+                      name: title.value,
+                      date: date.value,
+                      layout: p.owner() ? layout.value : undefined,
+                    })
                   "
                 >
                   <h2>Create a season</h2>
+                  <label [hidden]="!p.owner()"
+                    >Player card layout
+                    <select #layout name="layout">
+                      <option value="Arena">Arena</option>
+                      <option value="Ticket">Courtside Ticket</option>
+                      <option value="Blacktop">Blacktop</option>
+                    </select>
+                  </label>
                   <div class="pair">
                     <label
                       >Season name<input name="title" required #title placeholder="Spring league"

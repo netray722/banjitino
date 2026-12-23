@@ -18,12 +18,48 @@ p {
   color: var(--soft);
   line-height: 1.5;
 }
-button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--accent);
+.tabs,
+.levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
 }
 .tabs button {
-  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 5px 2px;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  border-radius: 9px;
+  white-space: normal;
 }
-button {
-  overflow-wrap: anywhere;
+.tabs button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+.levels {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.levels span {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.levels .met {
+  color: var(--green);
+}
+:host {
+  container-type: inline-size;
+}
+@container (max-width:390px) {
+  .tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width:272px) {
+  .tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

@@ -16,6 +16,7 @@ export interface Character {
   pattern: number;
 }
 export interface Avatar {
+  jersey?: number;
   key: string;
   initials?: string;
   character?: Character;

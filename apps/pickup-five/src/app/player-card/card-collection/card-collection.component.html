@@ -1,129 +1,75 @@
-<div class="row">
-  <h2>Collection</h2>
-  <strong>{{ percentage() }}% complete</strong>
-</div>
-@let state = progress();
-@if (pending()) {
-  <section class="panel stack">
-    <b>{{ pending() }} {{ pending() === 1 ? 'choice' : 'choices' }} available</b>
-    <small>Preview a reward to choose it now or come back later.</small>
-    <div class="actions">
-      @for (item of offers(); track item[2]) {
-        <button type="button" (click)="tryOn(item)">{{ item[0] }}</button>
-      }
-    </div>
-  </section>
-}
-@if ((grant()?.nights ?? 0) >= 9 && !grant()?.animation) {
-  <section class="panel stack">
-    <b>Choose one seasonal animation</b>
-    <div class="actions">
-      @for (r of rewards(); track r[0]) {
-        @if (r[1] === 'motion') {
-          <button type="button" (click)="tryOn(r)">{{ r[2] }}</button>
-        }
-      }
-    </div>
-  </section>
-}
-@if (state.season; as s) {
-  <details>
-    <summary>{{ s.name }} · {{ s.attended }} nights · Goals</summary>
-    <p>
-      Each completed goal earns a permanent choice. Check in for one completed Season Night to join
-      league goals.
-    </p>
-    <p>Current streak · {{ s.streak }} nights</p>
-    @for (g of goals; track g[0]) {
-      <div class="goal">
-        <b>{{ g[1] }}</b>
-        @if (grant()?.earned?.includes(g[0])) {
-          <span>Earned</span>
-        }
-        <small>{{ s[g[2]] }} / {{ g[3] }} {{ g[4] }}</small>
-      </div>
-    }
-  </details>
-} @else {
-  <details>
-    <summary>Season goals</summary>
-    @for (g of goals; track g[0]) {
-      <p>{{ g[1] }} · {{ g[3] }} {{ g[4] }}</p>
-    }
-  </details>
-}
-@if (archive().length) {
-  <details>
-    <summary>Past animations · Private previews</summary>
-    @for (item of archive(); track item.id) {
-      <button type="button" (click)="tryOn(item.reward)">
-        {{ item.name }} · {{ item.reward[2] }}
-      </button>
-    }
-  </details>
-}
-@if (selected(); as item) {
-  <section class="selection stack" tabindex="-1" #selection aria-live="polite">
-    <b>Preview · {{ item[0] }}</b>
-    <small>{{ hint(item) }}</small>
-    @if (unlocked(item, state)) {
-      <button type="button" class="primary" (click)="equip.emit(item)">Equip in Studio</button>
-    } @else if (canPick(item)) {
-      <button type="button" class="primary" [disabled]="p.busy()" (click)="pick(item)">
-        Choose {{ item[2] }}
-      </button>
-    } @else {
-      <small>Preview only</small>
-    }
-  </section>
-}
-<p>Permanent rewards stay with you. Season effects reset when the next season starts.</p>
-<div class="album">
-  @for (r of rewards(); track r[0]) {
+<div class="summary">
+  <span>{{ owned() }} of {{ collection().length }} owned</span>
+  @if (field() === 'badges') {
+    <span>{{ design().badges.length }} of 3 equipped</span>
+  }
+  @if (field() === 'lighting' || field() === 'motion') {
     <button
       type="button"
-      [attr.data-tier]="r[5]"
-      [attr.aria-pressed]="selected()?.[0] === r[0]"
-      (click)="tryOn(r)"
+      class="link"
+      (click)="
+        wear.emit(['None', field() === 'motion' ? 'motion' : 'lighting', '', 'free', 0, 'Common'])
+      "
     >
-      <span>{{ r[5] }}</span>
-      <svg
-        width="44"
-        height="44"
-        viewBox="0 0 48 48"
-        stroke="currentColor"
-        stroke-width="2"
-        fill="none"
-        aria-hidden="true"
-      >
-        @switch (r[1]) {
-          @case ('badges') {
-            <path d="M8 5h32v22L24 43 8 27Z" fill="#f58333" stroke="#59281d" />
-            <path d="M24 10l3 8 9 1-7 6 2 8-7-5-7 5 2-8-7-6 9-1Z" fill="#ffeeb2" stroke="none" />
-          }
-          @case ('border') {
-            <rect x="9" y="4" width="30" height="40" rx="4" fill="#1d193f" stroke="#8c65ff" />
-            <path d="M33 10H15v28h18Z" stroke="#2cfdea" />
-          }
-          @case ('finish') {
-            <path d="M10 6h26L10 32Z" fill="#80b6ff" stroke="none" />
-            <path d="M38 8v34H10v-6Z" fill="#c687ff" stroke="none" />
-            <path d="M30 14l2 8 7 2-7 2-2 8-2-8-7-2 7-2Z" fill="#fff" stroke="none" />
-          }
-          @case ('celebration') {
-            <path
-              d="M5 36Q18 33 21 16L42 5L38 16L28 20L36 19L33 25L23 28L30 29L25 34Z"
-              fill="#c9adff"
-              stroke="#7136bc"
-            />
-          }
-          @default {
-            <rect x="9" y="4" width="30" height="40" rx="4" />
-            <path d="M24 10L27 20L35 24L27 28L24 38L21 28L13 24L21 20Z" />
-          }
-        }
-      </svg>
-      <b>{{ r[0] }}</b><small>{{ unlocked(r, state) ? 'Unlocked · Try on' : hint(r) }}</small>
+      Turn off
     </button>
   }
 </div>
+@if (field() === 'motion') {
+  <p>Choose one animation after 9 Season Nights. It lasts through the break.</p>
+}
+<div class="album">
+  @for (item of collection(); track item[1] + item[2]) {
+    @let active = equipped(item);
+    @let ownedItem = unlocked(item, progress());
+    @let previewing = selected()?.[2] === item[2];
+    <button
+      type="button"
+      class="reward"
+      [class.active]="active"
+      [class.trial]="previewing"
+      [attr.aria-pressed]="active"
+      (click)="ownedItem ? wear.emit(item) : tryOn.emit(item)"
+      [attr.data-tier]="item[5]"
+    >
+      <small [attr.data-rarity]="item[5]">{{ item[5] }}</small>
+      <span
+        class="sample"
+        [attr.data-part]="field()"
+        [attr.data-value]="item[2]"
+        aria-hidden="true"
+        >{{ symbol() }}</span
+      >
+      <strong>{{ item[0] }}</strong>
+      <span class="state">
+        @if (!active && !ownedItem && !canClaim(item)) {
+          <svg
+            width="12"
+            height="14"
+            viewBox="0 0 16 18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            aria-hidden="true"
+          >
+            <path d="M4 7V5a4 4 0 018 0v2" />
+            <rect x="1.5" y="7" width="13" height="10" rx="2" />
+          </svg>
+        }
+        {{
+          active ? '✓ Equipped' : ownedItem ? 'Owned' : canClaim(item) ? 'Try on' : 'Locked'
+        }}</span
+      >
+      @if (hint(item); as label) {
+        <span class="hint">{{ label }}</span>
+      }
+    </button>
+  }
+</div>
+@if (selected(); as trial) {
+  @if (canClaim(trial)) {
+    <button type="button" class="primary" (click)="claim(trial)">
+      Choose {{ trial[2] }} for this season
+    </button>
+  }
+}

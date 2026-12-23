@@ -24,8 +24,8 @@ export const OPTIONS = {
   shorts: ['Matching', 'Ink', 'Ivory', 'Orange'],
   shoes: ['Ivory', 'Ink', 'Orange', 'Electric'],
   ball: ['Orange', 'Night', 'Gold'],
-  border: ['Steel', 'Copper', 'Neon', 'Lagoon', 'Orchid', 'Sunset'],
-  finish: ['Satin', 'Matte', 'Holographic', 'Stardust', 'Halftone', 'Sunburst'],
+  border: ['Steel', 'Copper', 'Neon'],
+  finish: ['Satin', 'Matte', 'Holographic', 'Ripple', 'Facets', 'Supernova'],
   lettering: ['Sport', 'Block', 'Serif', 'Varsity'],
   playstyle: ['All-around', 'Playmaker', 'Sharpshooter', 'Defender', 'Slasher', 'Rebounder'],
   move: ['Crossover', 'Fadeaway', 'Euro step', 'Step back', 'Hook shot', 'Spin move'],
@@ -60,9 +60,10 @@ export type Reward = readonly [
   string,
   keyof CardDesign,
   string,
-  'nights' | 'season' | 'choice' | 'badge',
+  'nights' | 'season' | 'goal' | 'badge' | 'free',
   number,
   string,
+  string?,
 ];
 export const SEASON_REWARDS: Reward[] = [
   ['Bronze border', 'frame', 'Bronze', 'season', 2, 'Common'],
@@ -74,14 +75,7 @@ export const SEASON_REWARDS: Reward[] = [
   ...MOTIONS.map((v): Reward => [v + ' motion', 'motion', v, 'season', 9, 'Legendary']),
   ['Prismatic border', 'frame', 'Prismatic', 'season', 10, 'Legendary'],
 ];
-export const PICKS: Reward[] = [
-  ['Lagoon border', 'border', 'Lagoon', 'choice', 1, 'Rare'],
-  ['Stardust foil', 'finish', 'Stardust', 'choice', 1, 'Epic'],
-  ['Orchid border', 'border', 'Orchid', 'choice', 1, 'Rare'],
-  ['Halftone print', 'finish', 'Halftone', 'choice', 1, 'Rare'],
-  ['Sunset border', 'border', 'Sunset', 'choice', 1, 'Epic'],
-  ['Sunburst foil', 'finish', 'Sunburst', 'choice', 1, 'Epic'],
-];
+export const GLOWS = ['Skyline', 'Ember', 'Nebula'] as const;
 export const GOALS = [
   ['streak-3', 'Regular', 'best', 3, 'consecutive nights'],
   ['streak-5', 'On a roll', 'best', 5, 'consecutive nights'],
@@ -93,8 +87,55 @@ export const GOALS = [
   ['games', 'Game on', 'games', 50, 'league games'],
   ['pairs', 'Mix it up', 'pairs', 50, 'distinct teammate pairs'],
 ] as const;
-export function offers(p: Progress) {
-  return PICKS.filter((r) => !p.picked?.includes(r[2])).slice(0, 3);
+// Key designs by permanent goal IDs so reordering goals cannot change ownership.
+const goalDesigns: Record<(typeof GOALS)[number][0], readonly [keyof CardDesign, string, string]> =
+  {
+    'streak-3': ['finish', 'Ripple', 'Rare'],
+    'streak-5': ['finish', 'Facets', 'Epic'],
+    'streak-8': ['finish', 'Supernova', 'Legendary'],
+    'team-5': ['glow', 'Skyline', 'Rare'],
+    'team-10': ['glow', 'Ember', 'Epic'],
+    'team-15': ['glow', 'Nebula', 'Legendary'],
+    attendance: ['badges', 'Full house', 'Rare'],
+    games: ['badges', 'Game on', 'Epic'],
+    pairs: ['badges', 'Mix it up', 'Legendary'],
+  };
+export const GOAL_REWARDS: Reward[] = GOALS.map(([id, , , target]) => {
+  const [field, value, rarity] = goalDesigns[id];
+  const label =
+    field === 'finish' ? value + ' foil' : field === 'glow' ? value + ' lighting' : value;
+  return [label, field, value, 'goal', target, rarity, id];
+});
+export function badgeReward(badge: string): Reward {
+  const frame = SEASON_REWARDS.find((r) => r[1] === 'frame' && badge.startsWith(r[2] + ' · '));
+  return [
+    badge,
+    'badges',
+    badge,
+    'badge',
+    frame?.[4] ?? 1,
+    badge.startsWith('Perfect Attendance · ') ? 'Legendary' : (frame?.[5] ?? 'Common'),
+  ];
+}
+export const ALL_REWARDS: readonly Reward[] = [...REWARDS, ...GOAL_REWARDS, ...SEASON_REWARDS];
+export function requirement(r: Reward): string {
+  const [, , value, kind, target, , goal] = r;
+  if (kind === 'free') return 'Free';
+  if (kind === 'nights') return target + ' career ' + (target === 1 ? 'night' : 'nights');
+  if (kind === 'season')
+    return target + ' Season Night' + (target === 1 ? '' : 's') + ' in one season';
+  if (kind === 'badge') {
+    if (value.startsWith('Perfect Attendance · ')) return 'Every completed Season Night';
+    return target + ' Season Night' + (target === 1 ? '' : 's') + ' in that season';
+  }
+  const g = GOALS.find((a) => a[0] === goal)!;
+  return (
+    target +
+    ' ' +
+    g[4] +
+    ' in one season' +
+    (g[2] === 'best' || g[2] === 'teammates' ? '' : ' · Attend at least 1 night')
+  );
 }
 export function seasonGrant(p: Progress) {
   return p.season && p.grants?.[p.season.id];
@@ -112,18 +153,18 @@ export function seasonBadges(p: Progress) {
 }
 export function unlocked(r: Reward, p: Progress): boolean {
   if (r[3] === 'nights') return p.nights >= r[4];
-  if (r[3] === 'choice') return !!p.picked?.includes(r[2]);
+  if (r[3] === 'free') return true;
+  if (r[3] === 'goal') return Object.values(p.grants ?? {}).some((g) => g.earned.includes(r[6]!));
   if (r[3] === 'badge') return seasonBadges(p).includes(r[2]);
   const grant = seasonGrant(p);
   return !!grant && grant.nights >= r[4] && (r[1] !== 'motion' || grant.animation === r[2]);
 }
 export function available(field: string, value: string, p: Progress) {
-  const r = [...REWARDS, ...SEASON_REWARDS, ...PICKS].find(
-    (item) => item[1] === field && item[2] === value,
-  );
+  const r = ALL_REWARDS.find((item) => item[1] === field && item[2] === value);
   if (r) return unlocked(r, p);
   if (field === 'badges')
     return FREE_BADGES.some((b) => b === value) || seasonBadges(p).includes(value);
+  if (field === 'border' || field === 'finish') return OPTIONS[field].some((x) => x === value);
   return true;
 }
 export function hasAccess(look: { card: string; design?: CardDesign }, p: Progress) {

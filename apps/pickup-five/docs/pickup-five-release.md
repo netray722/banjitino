@@ -57,6 +57,8 @@ Keep test and production values separate. Store secrets in the Pages environment
 
 ## Interactive player cards
 
+For the seasonal card redesign, apply [0012](../migrations/0012_retire_card_picks.sql) to PICKUP after 0011 with the updated Worker. Back up the database first. This migration removes pick history and replaces the six retired designs in active and saved looks. Preserve season grants and verify an account with saved looks. Restoring old pick selections requires the backup. See [fixed rewards](adr/0026-fixed-achievement-rewards.md).
+
 Apply [0010](../migrations/0010_player_cards.sql) and then [0011](../migrations/0011_card_rewards.sql) to PICKUP after 0009 before deploying the updated Worker. The second migration adds an empty reward history to each account. The Worker computes eligibility from existing check-ins and lineups on read, and retains earned milestones on league changes. Existing appearance JSON and league records stay in place.
 
 Rehearse on a local copy. Check that eight of eight nights earns Perfect Attendance when the season closes. Check nine of ten for animation, then start a new season. The equipped effect should disappear from both views and remain in private previews. Verify a permanent cosmetic still works. If reverting, retain the added column and roll back the frontend and Worker together. Older versions cannot display new designs.

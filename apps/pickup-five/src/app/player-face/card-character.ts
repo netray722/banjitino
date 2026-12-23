@@ -5,8 +5,8 @@ import { PORTRAITS } from './portraits.constants';
 
 // Role and special presets use their catalog color and a stable kit on the card.
 export function cardCharacter(key: string, custom?: Character, number = 5, id = 0): Character {
-  if (key === 'custom' && custom) return custom;
-  if (PORTRAITS[key]) return PORTRAITS[key];
+  if (key === 'custom' && custom) return { ...custom, number };
+  if (PORTRAITS[key]) return { ...PORTRAITS[key], number };
   const badge = BADGES[key];
   if (!badge)
     return {

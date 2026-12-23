@@ -13,6 +13,7 @@ async function render() {
   const dialog = root.querySelector('dialog')!;
   dialog.showModal = vi.fn();
   dialog.close = vi.fn();
+  fixture.componentRef.setInput('jersey', 0);
   fixture.componentRef.setInput('initials', 'JP');
   fixture.componentRef.setInput('value', { ...DEFAULT_LOOK, character: STARTER });
   const use = vi.fn();
@@ -58,16 +59,13 @@ it('offers stars first and lets a member personalize a copy', async () => {
   expect(root.querySelector('.pick')?.textContent).toContain('LeBron James');
   await click('Stephen Curry');
   await click('Customize');
-  const number = root.querySelector<HTMLInputElement>('[type=number]')!;
-  expect(number.value).toBe('30');
-  number.value = '11';
-  number.dispatchEvent(new Event('input'));
-  await fixture.whenStable();
+  expect(root.querySelector('[type=number]')).toBeNull();
+  expect(root.textContent).toContain('Jersey #0');
   await click('Use avatar');
   expect(use).toHaveBeenCalledWith({
     ...DEFAULT_LOOK,
     key: 'custom',
-    character: { ...PORTRAITS['stephen-curry'], number: 11 },
+    character: { ...PORTRAITS['stephen-curry'], number: 0 },
   });
   expect(PORTRAITS['stephen-curry'].number).toBe(30);
 });
@@ -89,19 +87,22 @@ it('keeps the saved character when a member goes back to a preset', async () => 
 it('keeps character edits private until applied and undoes a reset', async () => {
   const { root, click, use, fixture } = await render();
   await click('Create');
-  const number = root.querySelector<HTMLInputElement>('[type=number]')!;
-  number.value = '91';
-  number.dispatchEvent(new Event('input'));
+  const skin = Array.from(root.querySelectorAll('label'))
+    .find((l) => l.textContent.includes('Skin tone'))!
+    .querySelector('select')!;
+  const selected = (STARTER.skin + 1) % skin.options.length;
+  skin.value = String(selected);
+  skin.dispatchEvent(new Event('change'));
   await fixture.whenStable();
   await click('Reset');
-  expect(number.value).toBe(String(STARTER.number));
+  expect(skin.value).toBe(String(STARTER.skin));
   await click('Undo');
-  expect(number.value).toBe('91');
+  expect(skin.value).toBe(String(selected));
   expect(use).not.toHaveBeenCalled();
   await click('Use avatar');
   expect(use).toHaveBeenCalledWith({
     ...DEFAULT_LOOK,
     key: 'custom',
-    character: { ...STARTER, number: 91 },
+    character: { ...STARTER, skin: selected, number: 0 },
   });
 });
