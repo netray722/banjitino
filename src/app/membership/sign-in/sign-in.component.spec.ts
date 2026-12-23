@@ -18,3 +18,45 @@ it('offers no claim form for an invalid invitation', async () => {
   expect(fixture.nativeElement.textContent).toContain('expired or was replaced');
   expect(fixture.nativeElement.querySelector('form')).toBeNull();
 });
+
+it('focuses the invalid field, retains the email and clears the error on a mode change', async () => {
+  const authenticate = vi.fn();
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: Pickup,
+        useValue: {
+          member: () => undefined,
+          loginOptions: async () => ({ lockdown: false }),
+          authenticate,
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(SignIn);
+  fixture.detectChanges();
+  await Promise.resolve();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  const root: HTMLElement = fixture.nativeElement;
+  const email = root.querySelector<HTMLInputElement>('input[type=email]')!;
+  const submit = () =>
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  submit();
+  await fixture.whenStable();
+  expect(document.activeElement).toBe(email);
+  expect(email.getAttribute('aria-describedby')).toBe(root.querySelector('[role=alert]')!.id);
+  email.value = 'casey@example.invalid';
+  email.dispatchEvent(new Event('input', { bubbles: true }));
+  submit();
+  await fixture.whenStable();
+  expect(document.activeElement).toBe(root.querySelector('input[type=password]'));
+  expect(root.textContent).toContain('Enter a password.');
+  Array.from(root.querySelectorAll('button'))
+    .find((b) => b.textContent.includes('Forgot password'))!
+    .click();
+  await fixture.whenStable();
+  expect(root.querySelector('[role=alert]')).toBeNull();
+  expect(email.value).toBe('casey@example.invalid');
+  expect(authenticate).not.toHaveBeenCalled();
+});

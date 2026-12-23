@@ -55,11 +55,14 @@
 }
 .account {
   --face: 37px;
-  display: flex;
+  margin-left: 8px;
+  display: grid;
+  place-items: center;
+  width: calc(var(--face) + 8px);
+  height: calc(var(--face) + 8px);
   border: 2px solid var(--orange);
   padding: 2px;
   border-radius: 50%;
-  margin-left: 8px;
 }
 .title,
 .meta,
@@ -86,8 +89,7 @@ main > footer {
   --icon: 17px;
 }
 .meta b,
-.conditions b,
-main > footer b {
+.conditions b {
   display: block;
   width: 3px;
   height: 3px;
@@ -407,7 +409,6 @@ pf-jersey {
 }
 main > footer {
   justify-content: center;
-  gap: 10px;
   padding: 34px 0;
   color: var(--soft);
   font-size: 0.8em;
@@ -827,4 +828,8 @@ main > footer {
   .brand {
     font-size: 24px;
   }
+}
+.roster .player:disabled,
+.upnext .player:disabled {
+  opacity: 1;
 }

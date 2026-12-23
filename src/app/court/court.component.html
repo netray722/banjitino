@@ -183,8 +183,11 @@
                     ><span class="short">{{ short(id) }}</span>
                     @if (id === p.subject()) {
                       <em>You</em>
-                    }</strong
-                  ><span class="played">{{ p.can('allStats') ? gp(id) : '' }}</span>
+                    }
+                  </strong>
+                  @if (p.can('allStats')) {
+                    <span class="played">{{ gp(id) }}</span>
+                  }
                 } @else {
                   <strong>+ Open spot</strong>
                 }
@@ -632,15 +635,47 @@
                     <button class="btn" (click)="correct('undo')">Undo last play</button>
                   }
                 } @else {
-                  <p>Enter an optional final score and choose the winner.</p>
-                  <div class="sides">
-                    <label>White score<input type="number" #w min="0" /></label
-                    ><label>Black score<input type="number" #b min="0" /></label>
+                  <p>Enter both scores or leave them blank to choose the winner.</p>
+                  <div class="sides" (input)="updateQuickScore(w, b)">
+                    <label
+                      >White score<input
+                        type="number"
+                        #w
+                        min="0"
+                        inputmode="numeric"
+                        aria-describedby="score-feedback"
+                    /></label>
+                    <label
+                      >Black score<input
+                        type="number"
+                        #b
+                        min="0"
+                        inputmode="numeric"
+                        aria-describedby="score-feedback"
+                    /></label>
                   </div>
-                  <div class="sides">
-                    <button class="btn" (click)="result(0, w.value, b.value)">White wins</button
-                    ><button class="btn" (click)="result(1, w.value, b.value)">Black wins</button>
+                  @let winner = quickWinner();
+                  <div id="score-feedback" aria-live="polite">
+                    @if (quickScore(); as final) {
+                      @if (winner !== null) {
+                        <h2 class="center">
+                          {{ sides[winner] }} wins · {{ final[0] }}–{{ final[1] }}
+                        </h2>
+                      } @else if (final[0] === final[1]) {
+                        <p>A tie cannot be recorded. Check both scores.</p>
+                      } @else {
+                        <p>Enter a whole number of zero or more for each team.</p>
+                      }
+                    }
                   </div>
+                  @if (winner !== null) {
+                    <button class="btn primary" (click)="result(winner)">Confirm result</button>
+                  } @else if (!quickScore()) {
+                    <div class="sides">
+                      <button class="btn" (click)="result(0)">White wins</button>
+                      <button class="btn" (click)="result(1)">Black wins</button>
+                    </div>
+                  }
                 }
                 <button class="btn" (click)="close()">Cancel</button>
               } @else {

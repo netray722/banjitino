@@ -15,23 +15,19 @@
       /></label>
       <button class="primary" [disabled]="!p.online() || p.busy()">Sign in</button>
       @if (p.role() === 'public') {
-        <a class="text" href="#court">← Return to sign-in</a>
+        <a class="pf-back" href="#court"><pf-icon name="left" />Return to sign-in</a>
       }
     </form>
   } @else {
-    <div class="row">
-      <div>
-        <div class="eyebrow">{{ p.roleName() }}</div>
+    <header class="settings-header">
+      <div class="eyebrow">{{ p.roleName() }}</div>
+      <div class="row">
         <h1>Settings</h1>
-      </div>
-      <div class="actions">
         @if (p.canLock()) {
           <button (click)="p.send({ type: 'kiosk' })">Lock to check-in</button>
         }
-        <a href="#profile">My Profile</a>
-        <button [disabled]="p.preview()" (click)="p.send({ type: 'logout' })">Sign out</button>
       </div>
-    </div>
+    </header>
 
     <div class="settings-layout" [class.detail]="!!p.section()">
       <nav aria-label="Settings sections">
@@ -41,13 +37,15 @@
             <a
               [href]="'#settings/' + item.key"
               [attr.aria-current]="tab() === item.key ? 'page' : null"
-              >{{ item.title }}</a
-            >
+              >{{ item.title }}<pf-icon name="right"
+            /></a>
           }
         }
       </nav>
       <div class="stack section">
-        <button class="back pf-back" (click)="p.backTo('settings')">← Back to Settings</button>
+        <button class="pf-back" (click)="p.backTo('settings')">
+          <pf-icon name="left" />Back to Settings
+        </button>
         @switch (tab()) {
           @case ('league') {
             @if (p.owner()) {

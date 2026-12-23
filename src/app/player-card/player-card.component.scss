@@ -115,6 +115,11 @@ footer {
   align-items: center;
   flex-wrap: wrap;
 }
+.player-card:not([data-style='4']) footer:not(:empty) {
+  padding: 12px;
+  border-radius: 12px;
+  background: #101016b8;
+}
 footer:empty {
   display: none;
 }

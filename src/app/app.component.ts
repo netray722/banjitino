@@ -1,3 +1,4 @@
+import { FieldFeedback } from './field-feedback.directive';
 import { BackStack } from './navigation/back-stack';
 import { ChoiceMenu } from './navigation/choice-menu.component';
 import { DevicePreferences } from './device-preferences';
@@ -15,6 +16,7 @@ import { MyProgress } from './membership/my-progress/my-progress.component';
 import { CheckIn } from './check-in/check-in.component';
 @Component({
   selector: 'app-root',
+  hostDirectives: [FieldFeedback],
   imports: [
     ChoiceMenu,
     PlayerFace,

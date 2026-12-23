@@ -2,7 +2,9 @@
   <div class="row">
     <h1>Players</h1>
     @if (p.focusPlayer() && !managing()) {
-      <button class="pf-back" (click)="back()">← Back to {{ p.origin() || tab() }}</button>
+      <button class="pf-back" (click)="back()">
+        <pf-icon name="left" />Back to {{ p.origin() || tab() }}
+      </button>
     } @else if (canManage() && !managing()) {
       <button class="primary" (click)="manage(true)">
         {{ p.can('register') ? 'Add / manage players' : 'Manage roster' }}
@@ -50,7 +52,7 @@
   @if (managing() && canManage()) {
     <div class="row">
       <button class="pf-back" (click)="back()">
-        ← Back to {{ p.focusPlayer() ? 'Player' : tab() }}
+        <pf-icon name="left" />Back to {{ p.focusPlayer() ? 'Player' : tab() }}
       </button>
       @if (p.can('invite')) {
         <a class="btn" href="#settings/membership">Membership & reviews</a>

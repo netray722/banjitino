@@ -372,15 +372,24 @@ main > app-court {
   outline-offset: 3px;
 }
 .shell .interior .pf-back {
+  --icon: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
   color: var(--accent);
   font-weight: 650;
   font-size: 0.9rem;
-  padding: 11px 12px;
+  padding: 8px 10px 8px 0;
   min-height: 44px;
-  border: 1px solid var(--line);
-  background: var(--panel);
+  border: 0;
+  background: transparent;
   border-radius: 10px;
   cursor: pointer;
+  &:hover,
+  &:focus-visible {
+    background: var(--tint);
+  }
 }
 .shell select:not([multiple]) {
   appearance: none;
@@ -420,4 +429,67 @@ main > app-court {
 }
 .shell select.segmented {
   display: none !important;
+}
+
+// Match the visible controls below their labels, including forms inside Settings.
+.shell {
+  button,
+  a,
+  summary {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  a:not(.btn, .player) {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  :is(.pair, .actions):has(input:not([type='checkbox']), select) {
+    align-items: end;
+  }
+
+  :is(.pair, .actions):has(input:not([type='checkbox']), select) > button,
+  .field-actions > button,
+  .number-choice > button {
+    min-height: 48px;
+  }
+
+  .view-options {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 680px;
+
+    > select {
+      display: none;
+    }
+    @container (max-width: 36rem) {
+      > button {
+        grid-column: span 2;
+      }
+    }
+    @container (max-width: 19rem) {
+      > button {
+        display: none;
+      }
+      > select {
+        display: block;
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  .field-error {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+
+  :is(form, .stack) > p[role='alert'] {
+    color: var(--danger, var(--accent));
+    font-weight: 600;
+  }
 }

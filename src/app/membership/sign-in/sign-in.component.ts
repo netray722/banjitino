@@ -20,6 +20,8 @@ export class SignIn implements OnInit {
   protected readonly sent = signal(false);
   protected readonly busy = signal(false);
   protected readonly notice = signal('');
+  protected readonly fieldError = signal<{ field: string; message: string } | null>(null);
+  private readonly formElement = viewChild<ElementRef<HTMLFormElement>>('signInForm');
   protected readonly error = signal('');
   protected readonly reveal = signal(false);
   private invite = '';
@@ -65,6 +67,7 @@ export class SignIn implements OnInit {
   }
   protected choose(mode: 'password' | 'code' | 'reset') {
     this.reveal.set(false);
+    this.fieldError.set(null);
     this.mode.set(mode);
     this.sent.set(false);
     this.error.set('');
@@ -79,6 +82,13 @@ export class SignIn implements OnInit {
     const client = this.options()?.googleClient;
     if (client) this.loadGoogle(client);
   }
+  private invalid(field: string, message: string) {
+    this.fieldError.set({ field, message });
+    this.formElement()
+      ?.nativeElement.querySelector<HTMLInputElement>('#sign-in-' + field)
+      ?.focus();
+  }
+
   protected async submit(google?: string) {
     if (this.busy()) return;
     const purpose = this.link()
@@ -89,18 +99,27 @@ export class SignIn implements OnInit {
           ? 'reset'
           : 'login';
     const send = !google && !this.sent() && (purpose !== 'login' || this.mode() === 'code');
+    this.fieldError.set(null);
+    this.error.set('');
     const { email, password, code } = this.values();
     if (!google) {
       if (!email.trim()) {
-        this.error.set('Enter an email address.');
+        this.invalid('email', 'Enter an email address.');
+        return;
+      }
+      if (
+        this.formElement()?.nativeElement.querySelector<HTMLInputElement>('#sign-in-email')
+          ?.validity.typeMismatch
+      ) {
+        this.invalid('email', 'Enter a valid email address.');
         return;
       }
       if (this.sent() && !/^\d{6}$/.test(code)) {
-        this.error.set('Enter the six-digit code.');
+        this.invalid('code', 'Enter the six-digit code.');
         return;
       }
       if (!send && purpose === 'login' && this.mode() === 'password' && !password) {
-        this.error.set('Enter a password.');
+        this.invalid('password', 'Enter a password.');
         return;
       }
       if (
@@ -109,12 +128,11 @@ export class SignIn implements OnInit {
         (password || purpose === 'reset') &&
         password.length < 15
       ) {
-        this.error.set('Use at least 15 characters.');
+        this.invalid('password', 'Use at least 15 characters.');
         return;
       }
     }
     this.busy.set(true);
-    this.error.set('');
     this.notice.set('');
     try {
       const result = await this.p.authenticate({

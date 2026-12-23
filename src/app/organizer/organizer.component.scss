@@ -12,8 +12,12 @@
   max-width: 490px;
   margin: 7vh auto;
 }
+.settings-header .eyebrow {
+  margin-bottom: 2px;
+}
 .settings-layout {
   display: grid;
+  margin-bottom: 24px;
   grid-template-columns: 215px minmax(0, 1fr);
   gap: 28px;
   align-items: start;
@@ -29,8 +33,7 @@ nav .eyebrow {
 nav .eyebrow:first-child {
   margin-top: 6px;
 }
-nav a,
-.back {
+nav a {
   padding: 11px 12px;
   border-radius: 10px;
   font-weight: 600;
@@ -44,7 +47,8 @@ nav a[aria-current] {
   background: var(--tint);
   color: var(--accent);
 }
-.settings-layout .section button.back {
+nav pf-icon,
+.settings-layout .section button.pf-back {
   display: none;
 }
 .section,
@@ -59,17 +63,26 @@ nav a[aria-current] {
   .settings-layout:not(.detail) .section {
     display: none;
   }
-  .settings-layout .section button.back {
-    display: block;
-    background: var(--raised);
+  .settings-layout .section button.pf-back {
+    display: inline-flex;
   }
   nav a {
     background: var(--panel);
     padding-block: 15px;
   }
-  nav a::after {
-    content: '›';
-    float: right;
+  nav pf-icon {
+    display: inline-flex;
+    margin-left: auto;
     color: var(--accent);
+  }
+}
+@media (max-width: 560px) {
+  .pair:has(> button) {
+    flex-direction: column;
+    > label,
+    > button {
+      flex: auto;
+      width: 100%;
+    }
   }
 }

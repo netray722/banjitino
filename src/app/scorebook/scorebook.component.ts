@@ -1,5 +1,6 @@
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { ChoiceSegments } from '../navigation/choice-segments.component';
+import { SportIcon } from '../sport-icon/sport-icon.component';
 import { BackStack } from '../navigation/back-stack';
 import {
   Component,
@@ -24,7 +25,7 @@ import { initialRoster, preview } from './roster';
 import { lineup, shooting, validateLine, completeCounts } from './box-score';
 @Component({
   selector: 'app-scorebook',
-  imports: [SectionMemory, ChoiceSegments, RosterEditor, TeamTotal],
+  imports: [SectionMemory, ChoiceSegments, SportIcon, RosterEditor, TeamTotal],
   templateUrl: './scorebook.component.html',
   styleUrl: './scorebook.component.scss',
   host: { '(window:keydown)': 'key($event)' },

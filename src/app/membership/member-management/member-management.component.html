@@ -5,26 +5,19 @@
       <h2>Membership</h2>
       <div class="filters">
         <input
+          #search
           type="search"
           placeholder="Search name or jersey"
           aria-label="Search members"
-          (input)="query.set($any($event.target).value)"
+          (input)="filter(query, search)"
         />
-        <select
-          #pfChoice1
-          aria-label="Filter by role"
-          (change)="role.set($any($event.target).value)"
-        >
+        <select #pfChoice1 aria-label="Filter by role" (change)="filter(role, pfChoice1)">
           <option value="">All roles</option>
           @for (r of roles(); track r) {
             <option>{{ r }}</option>
           }</select
         ><pf-segments [field]="pfChoice1" />
-        <select
-          #pfChoice2
-          aria-label="Filter by status"
-          (change)="status.set($any($event.target).value)"
-        >
+        <select #pfChoice2 aria-label="Filter by status" (change)="filter(status, pfChoice2)">
           <option value="">All statuses</option>
           @for (v of ['claimed', 'unclaimed', 'invited', 'pending', 'suspended']; track v) {
             <option [value]="v">{{ v }}</option>
@@ -77,7 +70,7 @@
               <fieldset [disabled]="p.preview()">
                 @if (p.owner() && m.status === 'claimed' && m.player !== p.subject()) {
                   <form
-                    class="actions"
+                    class="actions field-actions"
                     pfDraft
                     #assignment="pfDraft"
                     (submit)="
@@ -114,32 +107,101 @@
                 }
                 <div class="actions">
                   @if (p.can('invite') && (m.status === 'unclaimed' || m.status === 'invited')) {
-                    <p>
-                      Share this single-use invitation privately. It expires in 48 hours and
-                      replaces any previous link. Add a verified email to restrict who can claim it.
-                    </p>
-                    <form
-                      pfDraft
-                      #inviteDraft="pfDraft"
-                      class="actions"
-                      (submit)="
-                        $event.preventDefault(); act('invite', m.player, address.value, inviteDraft)
-                      "
-                    >
-                      <label
-                        >Verified email (optional)<input
-                          #address
-                          name="email"
-                          type="email"
-                          autocomplete="off"
-                          maxlength="254"
-                          placeholder="Email address" /></label
-                      ><button class="primary" type="submit">
-                        {{ m.status === 'invited' ? 'Replace invitation' : 'Invite' }}
-                      </button>
-                    </form>
+                    @if (link() && m.status === 'invited') {
+                      <section class="invitation-result" aria-label="Invitation created">
+                        <div class="stack">
+                          <strong role="status"
+                            >Invitation ready for {{ p.label(m.player) }}</strong
+                          >
+                          <p>
+                            Share privately. Copy or scan before hiding. You can’t display this link
+                            again.
+                          </p>
+                          <div class="actions">
+                            <button
+                              #copyButton
+                              type="button"
+                              class="primary"
+                              (click)="copy()"
+                              aria-live="polite"
+                            >
+                              {{ copied() ? 'Copied' : 'Copy invitation' }}
+                            </button>
+                            <button type="button" (click)="hide()">Hide</button>
+                          </div>
+                          <input
+                            #privateLink
+                            aria-label="Private invitation"
+                            readonly
+                            [value]="link()"
+                            (focus)="privateLink.select()"
+                          />
+                          @if (copyHint()) {
+                            <p role="status">{{ copyHint() }}</p>
+                          }
+                        </div>
+                        @if (qr()) {
+                          <img
+                            [src]="qr()"
+                            width="240"
+                            height="240"
+                            alt="Scan to claim this profile"
+                          />
+                        }
+                      </section>
+                    } @else {
+                      <p>
+                        Share the single-use link privately. It expires in 48 hours. An optional
+                        email restricts who can claim it. No email is sent.
+                      </p>
+                      <form
+                        pfDraft
+                        #inviteDraft="pfDraft"
+                        class="actions field-actions"
+                        (submit)="
+                          $event.preventDefault();
+                          create(m.player, address.value, inviteDraft, m.status === 'invited')
+                        "
+                      >
+                        <label
+                          >Verified email (optional)
+                          <input
+                            #address
+                            name="email"
+                            type="email"
+                            autocomplete="off"
+                            [readOnly]="creating()"
+                            maxlength="254"
+                            placeholder="Email address"
+                          />
+                        </label>
+                        <button
+                          class="primary"
+                          type="submit"
+                          [disabled]="p.busy()"
+                          aria-live="polite"
+                        >
+                          {{
+                            creating()
+                              ? 'Creating invitation…'
+                              : m.status === 'invited'
+                                ? 'Replace invitation'
+                                : 'Create invitation link'
+                          }}
+                        </button>
+                      </form>
+                    }
+                    @if (issueError()) {
+                      <p role="alert">{{ issueError() }}</p>
+                    }
                     @if (m.status === 'invited') {
-                      <button (click)="act('cancelInvite', m.player)">Revoke invitation</button>
+                      <button
+                        class="danger"
+                        [disabled]="p.busy()"
+                        (click)="act('cancelInvite', m.player)"
+                      >
+                        Revoke invitation
+                      </button>
                     }
                   }
                   @if (p.owner() && m.status === 'pending') {
@@ -157,27 +219,6 @@
                     }
                   }
                 </div>
-                @if (m.status === 'invited' && invited() === m.player && link()) {
-                  <div class="stack">
-                    @if (qr()) {
-                      <img [src]="qr()" alt="Scan to claim this profile" />
-                    }
-                    <input
-                      aria-label="Private invitation"
-                      readonly
-                      [value]="link()"
-                      (focus)="$any($event.target).select()"
-                    />
-                    <div class="actions">
-                      <button (click)="copy()">
-                        {{ copied() ? 'Copied' : 'Copy invitation' }}</button><button
-                        (click)="link.set(''); qr.set('')"
-                      >
-                        Hide
-                      </button>
-                    </div>
-                  </div>
-                }
               </fieldset>
             }
           </article>

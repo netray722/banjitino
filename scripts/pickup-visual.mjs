@@ -1,0 +1,489 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import { buildSync } from 'esbuild';
+import { chromium } from 'playwright';
+
+const root = resolve('dist/cloudflare/pickup-five');
+const output = 'test-results/pickup-five/';
+assert.ok(existsSync(resolve(root, 'index.html')), 'Run npm run build first.');
+
+// Reuse the league rules and permission sets without starting a database or mail service.
+const bundle = buildSync({
+  stdin: {
+    contents: `
+    export { apply } from './src/app/league';
+    export { EMPTY } from './src/app/pickup.constants';
+    export { DEFAULT_ROLES } from './src/app/organizer/access.constants';
+  `,
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  write: false,
+  platform: 'node',
+  format: 'esm',
+});
+const { apply, EMPTY, DEFAULT_ROLES } = await import(
+  'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
+);
+
+function fixture(role) {
+  const league = structuredClone(EMPTY);
+  const owner = role === 'owner';
+  const admin = owner || role === 'admin';
+  const state = {
+    league,
+    revision: 1,
+    owner,
+    canLock: role === 'admin',
+    lockdown: false,
+    role: admin ? 'admin' : role,
+    access: DEFAULT_ROLES.find((r) => r.id === role),
+  };
+  if (role === 'public') return state;
+  const run = (action) => apply(league, action, 'admin');
+  run({ type: 'season', name: 'Winter', date: '2026-12-19' });
+  run({
+    type: 'night',
+    season: 1,
+    name: 'Saturday',
+    date: '2026-12-20',
+    historical: false,
+    free: true,
+  });
+  for (const name of [
+    'Casey',
+    'Taylor',
+    'Alex',
+    'Sam',
+    'Jordan',
+    'Chris',
+    'Robin',
+    'Morgan',
+    'Riley',
+    'Lee',
+    'Drew',
+  ]) {
+    run({ type: 'register', player: { name, positions: ['Wing'] }, checkIn: true });
+  }
+  run({ type: 'start', mode: 'Quick', basket: 2 });
+  state.subject = league.players[0].id;
+  if (owner) state.settings = { roles: DEFAULT_ROLES, assignments: [] };
+  state.membership = {
+    email: 'casey@example.invalid',
+    games: [],
+    requests: [],
+    attendance: [],
+    directory: { [state.subject]: { nights: 1, games: 0, seasons: 1 } },
+    members: admin
+      ? league.players.map(({ id }, i) => ({
+          player: id,
+          status: i === 1 ? 'unclaimed' : 'claimed',
+          roleName: i === 1 ? undefined : i ? 'Player' : state.access.name,
+        }))
+      : [],
+  };
+  return state;
+}
+
+async function review(browser, theme, role) {
+  const page = await browser.newPage({
+    serviceWorkers: 'block',
+    hasTouch: true,
+    viewport: { width: 1280, height: 844 },
+  });
+  let state = fixture(role);
+  const failures = [];
+  let invitations = 0;
+  let stage = 'initial';
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  page.setDefaultTimeout(7000);
+  page.on('pageerror', (e) => failures.push(e.message));
+  await page.addInitScript(
+    ({ t, role }) => {
+      localStorage.setItem('pf-device-theme', t);
+      // Exercise both outcomes without reading or modifying the machine clipboard.
+      const clipboard =
+        role === 'admin'
+          ? undefined
+          : {
+              writeText: async (value) => {
+                window.copiedLink = value;
+              },
+            };
+      Object.defineProperty(navigator, 'clipboard', { value: clipboard });
+    },
+    { t: theme, role },
+  );
+  await page.route('**/*', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin !== 'http://localhost') return route.abort();
+    if (url.pathname === '/api/pickup') {
+      const body = req.postDataJSON();
+      if (url.search.includes('options')) return route.fulfill({ json: { lockdown: false } });
+      if (!body) return route.fulfill({ json: state });
+      switch (body.type) {
+        case 'logout':
+          state = fixture('public');
+          return route.fulfill({ json: { role: 'public' } });
+        case 'invite':
+          state.membership.members.find((m) => m.player === body.id).status = 'invited';
+          state.revision++;
+          return route.fulfill({ json: { ...state, key: 'synthetic-' + ++invitations } });
+        case 'viewBoard':
+          return route.fulfill({ json: { role: state.role, rows: [] } });
+        case 'closeNight':
+        case 'finish':
+          apply(state.league, body, 'admin');
+          state.revision++;
+          return route.fulfill({ json: state });
+        case 'editSelf':
+          return route.fulfill({ status: 500, json: { error: 'Please retry your profile save.' } });
+        default:
+          failures.push('Unexpected action ' + body.type);
+          return route.fulfill({ status: 400, json: {} });
+      }
+    }
+    const file = resolve(root, url.pathname.slice('/pickup-five/'.length) || 'index.html');
+    if (
+      !url.pathname.startsWith('/pickup-five/') ||
+      !file.startsWith(root + sep) ||
+      !existsSync(file)
+    )
+      return route.abort();
+    return route.fulfill({ path: file });
+  });
+
+  async function open(hash, ready) {
+    stage = hash;
+    await page.goto('http://localhost/pickup-five/#' + hash);
+    await ready.first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.locator('.shell.light').count(), theme === 'Light' ? 1 : 0);
+  }
+
+  async function measure(label, verify = async () => {}) {
+    for (const width of [1280, 862, 768, 390, 375]) {
+      stage = label + '-' + width;
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      const overflow = await page.evaluate(() =>
+        [document.documentElement, ...document.querySelectorAll('.mast nav,dialog[open],.panel')]
+          .filter((e) => e.scrollWidth > e.clientWidth + 1)
+          .map((e) => e.tagName + '.' + e.className),
+      );
+      assert.deepEqual(overflow, [], stage + ' horizontal overflow');
+      await verify(width);
+      if (width === 375 || width === 1280) await capture(stage);
+    }
+  }
+  async function capture(name) {
+    await page.screenshot({
+      path: output + role + '-' + theme + '-' + name + '.png',
+      animations: 'disabled',
+    });
+  }
+  async function targets(selector) {
+    const boxes = await page
+      .locator(selector)
+      .evaluateAll((elements) =>
+        elements.map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height]),
+      );
+    assert.ok(
+      boxes.length && boxes.every(([w, h]) => w >= 43.99 && h >= 43.99),
+      selector + ' touch areas ' + JSON.stringify(boxes),
+    );
+  }
+  async function checkSettingsHeader() {
+    const header = page.locator('.settings-header');
+    const title = await header.getByRole('heading', { name: 'Settings' }).boundingBox();
+    assert.equal(await header.locator('a, button').count(), state.canLock ? 1 : 0);
+    if (state.canLock) {
+      const lock = await button('Lock to check-in').boundingBox();
+      assert.ok(title.x + title.width < lock.x);
+      assert.ok(Math.abs(title.y + title.height / 2 - lock.y - lock.height / 2) <= 1);
+    }
+    await targets('.account');
+  }
+  const account = button('Account menu');
+  const menu = page.locator('#accountMenu');
+  async function openAccount() {
+    await account.tap();
+    await menu.waitFor();
+    await targets('#accountMenu button');
+    const options = menu.getByRole('button');
+    assert.equal(await options.first().innerText(), 'My Profile');
+    assert.equal(await options.last().innerText(), 'Sign out');
+    assert.equal(await button('Preview as Player').count(), role === 'owner' ? 1 : 0);
+  }
+  async function aligned(input, submit) {
+    const a = await input.boundingBox(),
+      b = await submit.boundingBox();
+    assert.ok(a.height >= 48 && b.height >= 48);
+    if (Math.abs(a.y - b.y) < 1) assert.ok(Math.abs(a.height - b.height) <= 1);
+    else
+      assert.ok(
+        b.y >= a.y + a.height && Math.abs(a.x - b.x) < 1 && Math.abs(a.width - b.width) < 1,
+        'Stacked controls should match',
+      );
+  }
+  async function cancelPrompt(action, pattern) {
+    const prompt = page.waitForEvent('dialog');
+    const pending = action();
+    const dialog = await prompt;
+    await dialog.dismiss();
+    await pending;
+    assert.match(dialog.message(), pattern);
+  }
+  try {
+    if (role === 'public') {
+      await open('court', button('Sign in'));
+      await button('Sign in').tap();
+      await page.getByText('Enter an email address.').waitFor();
+      assert.equal(await page.locator('input[type=email]:focus').count(), 1);
+      await measure('validation', () => targets('app-sign-in button.text'));
+      await button('Forgot password?').tap();
+      await page.getByRole('heading', { name: 'Reset password' }).waitFor();
+      await page.locator('.field-error').waitFor({ state: 'hidden' });
+    }
+    if (role === 'owner' || role === 'admin') {
+      await open('settings/membership', page.getByLabel('Search members'));
+      const search = page.getByLabel('Search members');
+      await search.fill('Alex');
+      if (role === 'admin') {
+        assert.equal(await button('Manage').count(), 0);
+      } else {
+        await button('Manage').tap();
+        await measure('assignment', () =>
+          aligned(page.locator('[name=duration]'), button('Apply role')),
+        );
+      }
+      await search.fill('Taylor');
+      await button('Invite').waitFor();
+      assert.equal(await button('Apply role').count(), 0);
+      await page
+        .locator('select[aria-label="Filter by status"]')
+        .selectOption('unclaimed', { force: true });
+      await button('Invite').tap();
+      const email = page.locator('input[name=email]');
+      const back = button('Back to Settings');
+      await measure('invitation', async (width) => {
+        await checkSettingsHeader();
+        await aligned(email, button('Create invitation link'));
+        if (width <= 820) {
+          await targets('.settings-layout .pf-back');
+          assert.equal(await back.locator('pf-icon[aria-hidden=true] svg path[d]').count(), 1);
+        } else {
+          assert.equal(await back.count(), 0);
+        }
+      });
+      await email.fill('invalid');
+      await button('Create invitation link').tap();
+      await page.locator('input[name=email]:focus[aria-invalid=true]').waitFor();
+      assert.equal(invitations, 0);
+      await email.fill('test@example.invalid');
+      await email.press('Tab');
+      await page.keyboard.press('Enter');
+      const qr = page.locator('.invitation-result img');
+      await qr.waitFor();
+      await page.waitForSelector('.invitation-result button.primary:focus');
+      await measure('sharing', async () => {
+        const box = await qr.boundingBox();
+        assert.ok(box.width > 0 && box.width <= 240 && Math.abs(box.width - box.height) < 1);
+      });
+      await page.keyboard.press('Enter');
+      if (role === 'admin') await page.getByText(/copy the invitation manually/i).waitFor();
+      else {
+        await button('Copied').waitFor();
+        assert.equal(
+          await page.evaluate(() => window.copiedLink),
+          await page.getByLabel('Private invitation', { exact: true }).inputValue(),
+        );
+      }
+      assert.equal(invitations, 1);
+      await cancelPrompt(() => search.fill('Sam'), /cannot display/);
+      assert.equal(await search.inputValue(), 'Taylor');
+      await cancelPrompt(() => button('Close').tap(), /cannot display/);
+      await button('Hide').tap();
+      await qr.waitFor({ state: 'hidden' });
+      await page
+        .locator('select[aria-label="Filter by status"]')
+        .selectOption('invited', { force: true });
+      await page.locator('app-member-management article').waitFor();
+      if (await button('Manage').count()) await button('Manage').tap();
+      await cancelPrompt(() => button('Replace invitation').tap(), /stop working/);
+      assert.equal(invitations, 1);
+      page.once('dialog', (d) => d.accept());
+      await button('Replace invitation').tap();
+      await qr.waitFor();
+      assert.equal(invitations, 2);
+      await button('Hide').tap();
+      await qr.waitFor({ state: 'hidden' });
+      await back.tap();
+      await page.getByRole('navigation', { name: 'Settings sections' }).waitFor();
+      await capture('settings-list-375');
+      await openAccount();
+      await capture('account-375');
+      await page.keyboard.press('Tab');
+      assert.ok(await button('My Profile').evaluate((el) => el.matches(':focus-visible')));
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'hidden' });
+      assert.ok(await account.evaluate((el) => el.matches(':focus-visible')));
+      stage = 'settings-list-320';
+      await page.setViewportSize({ width: 320, height: 844 });
+      await checkSettingsHeader();
+      await capture(stage);
+      await openAccount();
+      await button('My Profile').tap();
+      await page.getByRole('heading', { name: 'My Profile', exact: true }).waitFor();
+      await menu.waitFor({ state: 'hidden' });
+      assert.equal(await button('Sign out').count(), 0);
+      await page.setViewportSize({ width: 375, height: 844 });
+    }
+    if (role === 'owner') {
+      await open('check-in/register', page.locator('.number-choice button'));
+      await measure('registration', async () => {
+        const submit = await button('Register & check in').boundingBox();
+        assert.ok(submit.y + submit.height <= 779);
+      });
+      await page.locator('.number-choice button').tap();
+      const picker = page.getByRole('dialog', { name: 'Preferred number' });
+      await picker.getByRole('button', { name: '23', exact: true }).tap();
+      await page.locator('.number-choice button').tap();
+      await page.keyboard.press('Escape');
+      assert.match(await page.locator('.number-choice').innerText(), /#23/);
+      page.once('dialog', (d) => d.accept());
+      await button('Court').tap();
+      await button('End game').waitFor();
+      await button('End game').tap();
+      const dialog = page.locator('dialog[open]');
+      const white = dialog.getByLabel('White score'),
+        black = dialog.getByLabel('Black score');
+      await button('White wins').waitFor();
+      await white.fill('17');
+      assert.equal(await button('Confirm result').count(), 0);
+      await black.fill('17');
+      await dialog.getByText(/tie cannot/).waitFor();
+      await black.fill('15');
+      await button('Confirm result').waitFor();
+      await dialog.getByText(/White wins/).waitFor();
+      assert.equal(await button('Black wins').count(), 0);
+      await measure('winner');
+      await button('Confirm result').tap();
+      await dialog.waitFor({ state: 'hidden' });
+      assert.deepEqual(state.league.nights[0].games[0].score, [17, 15]);
+      await open('history', page.locator('app-history'));
+      await measure('history');
+      await open('settings/games', button('End night'));
+      page.once('dialog', (d) => d.accept());
+      await button('End night').tap();
+      await page.getByText('Close Winter', { exact: true }).tap();
+      await measure('season', () =>
+        aligned(
+          page.locator('details[open]').getByLabel('End date', { exact: true }),
+          button('Close season'),
+        ),
+      );
+    }
+    if (role === 'player') {
+      await open('court', page.locator('.roster .player'));
+      assert.equal(await page.locator('.roster .played').count(), 0);
+      assert.equal(
+        await page
+          .locator('.roster .player')
+          .first()
+          .evaluate((e) => getComputedStyle(e).opacity),
+        '1',
+      );
+      await measure('lineup');
+      await openAccount();
+      await button('My Profile').tap();
+      await button('Edit profile').waitFor();
+      await button('Edit profile').tap();
+      await page.locator('input[name=nickname]').fill('Captain');
+      await openAccount();
+      await cancelPrompt(() => button('Sign out').tap(), /discard unsaved profile/i);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('input[name=nickname]').inputValue(), 'Captain');
+      await button('Choose avatar').tap();
+      await measure('avatars', () => targets('dialog[open] .star,dialog[open] .groups button'));
+      await page.locator('dialog[open]').getByText('Cancel', { exact: true }).tap();
+      await button('Save profile').tap();
+      await page.getByText('Please retry your profile save.').waitFor();
+      assert.equal(await page.locator('input[name=nickname]').inputValue(), 'Captain');
+      await capture('retry');
+      page.once('dialog', (d) => d.accept());
+      await button('Cancel').tap();
+    }
+    if (role === 'player' || role === 'owner') {
+      await open('players', page.locator('.view-options button'));
+      const choice = page.locator('.view-options button').nth(1);
+      await choice.tap();
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.locator('.view-options select:visible').waitFor();
+      assert.equal(await page.locator('.view-options select').evaluate((s) => s.selectedIndex), 1);
+      await measure('views', async (width) => {
+        assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+        const rows = await page
+          .locator('.view-options button:visible')
+          .evaluateAll((els) => els.map((e) => e.offsetTop));
+        assert.equal(rows.length, 4);
+        assert.equal(new Set(rows).size, width <= 390 ? 2 : 1);
+        assert.equal(rows[0], rows[1]);
+        assert.equal(rows[2], rows[3]);
+        if (role === 'player') {
+          const contrast = await page.locator('pf-player-card a.btn').evaluate((link) => {
+            const css = getComputedStyle(link);
+            const luminance = (rgb) =>
+              rgb
+                .match(/\d+/g)
+                .slice(0, 3)
+                .reduce((total, c, i) => {
+                  const x = Number(c) / 255;
+                  return (
+                    total +
+                    [0.2126, 0.7152, 0.0722][i] *
+                      (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
+                  );
+                }, 0);
+            const a = luminance(css.color),
+              b = luminance(css.backgroundColor);
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          });
+          assert.ok(contrast >= 4.5, 'My Profile contrast');
+        }
+      });
+    }
+    if (role !== 'public') {
+      stage = 'sign-out';
+      await page.setViewportSize({ width: 1280, height: 844 });
+      await openAccount();
+      await button('Sign out').tap();
+      await button('Sign in').waitFor();
+      assert.equal(await account.count(), 0);
+    }
+    assert.deepEqual(failures, []);
+    console.log(theme, role, 'passed');
+  } catch (error) {
+    await capture('failure');
+    console.error(role, theme, stage, failures);
+    throw error;
+  } finally {
+    await page.close();
+  }
+}
+
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
+try {
+  for (const role of ['owner', 'player', 'admin', 'public']) {
+    await Promise.all(['Dark', 'Light'].map((theme) => review(browser, theme, role)));
+  }
+} finally {
+  await browser.close();
+}

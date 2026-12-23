@@ -7,7 +7,7 @@ export class BackStack {
   private readonly layers: { token: number; url: string; dismiss: () => boolean }[] = [];
   readonly context = signal(0);
   readonly sections = new Map<string, boolean>();
-  private readonly drafts = new Set<() => void>();
+  private readonly drafts = new Map<() => void, string>();
   private releaseDrafts?: () => void;
   private serial = 0;
   private traversal?: Promise<void>;
@@ -81,8 +81,8 @@ export class BackStack {
   }
 
   // Several inline forms may be edited on the same screen. They share one Back entry.
-  watchDraft(discard: () => void) {
-    this.drafts.add(discard);
+  watchDraft(discard: () => void, warning = 'Discard unsaved changes?') {
+    this.drafts.set(discard, warning);
     this.releaseDrafts ??= this.push(() => this.discardDrafts());
     return () => {
       this.drafts.delete(discard);
@@ -94,8 +94,8 @@ export class BackStack {
   }
   discardDrafts() {
     if (!this.drafts.size) return true;
-    if (!confirm('Discard unsaved changes?')) return false;
-    for (const discard of [...this.drafts]) discard();
+    if (!confirm([...new Set(this.drafts.values())].join('\n'))) return false;
+    for (const discard of [...this.drafts.keys()]) discard();
     return true;
   }
 

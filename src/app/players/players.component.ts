@@ -1,4 +1,5 @@
 import { ChoiceSegments } from '../navigation/choice-segments.component';
+import { SportIcon } from '../sport-icon/sport-icon.component';
 import { BackStack } from '../navigation/back-stack';
 import { PlayerListState } from './player-list-state';
 import { PlayerCard } from '../player-card/player-card.component';
@@ -12,7 +13,16 @@ import { Leaders } from '../leaders/leaders.component';
 
 @Component({
   selector: 'app-players',
-  imports: [ChoiceSegments, PlayerCard, PlayerFace, CheckIn, MyProgress, Statistics, Leaders],
+  imports: [
+    ChoiceSegments,
+    SportIcon,
+    PlayerCard,
+    PlayerFace,
+    CheckIn,
+    MyProgress,
+    Statistics,
+    Leaders,
+  ],
   templateUrl: './players.component.html',
   styleUrl: './players.component.scss',
 })

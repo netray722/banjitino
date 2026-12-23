@@ -1,4 +1,5 @@
 import { ChoiceSegments } from '../../navigation/choice-segments.component';
+import { SportIcon } from '../../sport-icon/sport-icon.component';
 import { BackStack } from '../../navigation/back-stack';
 import { metric, rolling } from './progress-metrics';
 import { Pickup, display } from '../../pickup.service';
@@ -7,7 +8,7 @@ import type { PersonalGame } from '../membership.types';
 import { Component, DestroyRef, computed, inject, signal, input } from '@angular/core';
 
 @Component({
-  imports: [ChoiceSegments],
+  imports: [ChoiceSegments, SportIcon],
   selector: 'app-progress-chart',
   styleUrl: './progress-chart.component.scss',
   templateUrl: './progress-chart.component.html',

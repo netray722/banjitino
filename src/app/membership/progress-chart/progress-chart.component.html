@@ -18,7 +18,7 @@
   </div>
   @if (night()) {
     <button class="pf-back" (click)="drill(0)">
-      ← Back to {{ season() === -1 ? 'Career' : 'Season' }}
+      <pf-icon name="left" />Back to {{ season() === -1 ? 'Career' : 'Season' }}
     </button>
   }
   <div class="row">

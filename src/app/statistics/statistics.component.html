@@ -1,5 +1,14 @@
 <div class="stack">
-  <div class="actions">
+  <div class="view-options">
+    <select
+      #modeSelect
+      aria-label="Statistics mode"
+      (change)="changeMode(modes[modeSelect.selectedIndex])"
+    >
+      @for (m of modes; track m) {
+        <option [selected]="mode() === m">{{ m }}</option>
+      }
+    </select>
     @for (m of modes; track m) {
       <button
         [class.selected]="mode() === m"

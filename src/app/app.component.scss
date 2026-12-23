@@ -1,15 +1,5 @@
-.account img {
-  width: var(--face);
-  height: var(--face);
-  border-radius: 50%;
-  object-fit: cover;
-}
 .interior {
   padding-top: 24px;
-}
-footer a {
-  padding: 12px 0;
-  color: var(--accent);
 }
 .warning {
   background: #ffe4d9;
@@ -42,7 +32,10 @@ fieldset {
 }
 #accountMenu {
   position: fixed;
-  inset: 74px max(4vw, calc(50vw - 580px)) auto auto;
+  inset: 78px max(4vw, calc(50vw - 580px)) auto auto;
+  @media (max-width: 850px) {
+    inset: 66px 14px auto auto;
+  }
   margin: 0;
   padding: 6px;
   background: var(--panel);
@@ -50,15 +43,27 @@ fieldset {
   border-radius: 14px;
   border: 1px solid var(--line);
   box-shadow: 0 14px 42px #0004;
-  min-width: 190px;
+  min-width: 206px;
+}
+#accountMenu hr {
+  margin: 4px 8px;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 #accountMenu button {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95em;
   text-align: left;
   padding: 12px;
   width: 100%;
   border-radius: 9px;
 }
-#accountMenu button:hover {
+#accountMenu pf-icon {
+  color: var(--soft);
+}
+#accountMenu button:hover,
+#accountMenu button:focus-visible {
   background: var(--hover);
 }

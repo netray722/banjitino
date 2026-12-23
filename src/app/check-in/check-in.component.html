@@ -7,60 +7,80 @@
         #newPlayer
         pfDraft
         #registration="pfDraft"
-        (discarded)="chosen.set('')"
+        (discarded)="chosen.set(''); registrationError.set('')"
         (submit)="$event.preventDefault(); register(newPlayer, $event, registration)"
       >
         <div class="pair">
           <label>Display name<input name="name" required maxlength="60" /></label>
           <label>Nickname (optional)<input name="nickname" maxlength="40" /></label>
-          <label
-            >Preferred number<select
-              #numberField
-              name="jersey"
-              [value]="chosen()"
-              (change)="chosen.set($any($event.target).value)"
-            >
-              <option value="">Auto-assign</option>
-              @for (number of numbers(); track number) {
-                <option [value]="number">#{{ number }}</option>
-              }
-            </select></label
-          >
-        </div>
-        <div class="row">
-          <small>Dimmed numbers are taken</small
-          ><button type="button" class="link" (click)="chooseNumber(numberField, '')">
-            Auto-assign
-          </button>
-        </div>
-        <div class="numbers">
-          @for (n of allNumbers(); track n) {
+          <div class="number-choice">
+            <input #numberField type="hidden" name="jersey" [value]="chosen()" />
+            <span id="number-label">Preferred number</span>
             <button
               type="button"
-              [disabled]="!numbers().includes(n)"
-              [attr.aria-pressed]="chosen() === n.toString()"
-              (click)="chooseNumber(numberField, n.toString())"
+              aria-haspopup="dialog"
+              aria-labelledby="number-label number-value"
+              (click)="picker.showModal()"
             >
-              {{ n }}
+              <span id="number-value">{{ chosen() ? '#' + chosen() : 'Auto-assign' }}</span>
             </button>
-          }
+          </div>
         </div>
-        <div class="actions">
-          Optional positions
-          @for (role of roles; track role) {
-            <label><input type="checkbox" name="position" [value]="role" />{{ role }}</label>
-          }
-        </div>
-        <div class="actions">
+        <dialog pfBack #picker aria-label="Preferred number">
+          <div class="stack pad">
+            <div class="row">
+              <h2>Preferred number</h2>
+              <button type="button" (click)="picker.close()">Cancel</button>
+            </div>
+            <button
+              type="button"
+              [attr.aria-pressed]="!chosen()"
+              (click)="picker.close(); chooseNumber(numberField, '')"
+            >
+              Auto-assign
+            </button>
+            <small>Crossed-out numbers are taken.</small>
+            <div class="numbers">
+              @for (n of allNumbers(); track n) {
+                <button
+                  type="button"
+                  [disabled]="!numbers().includes(n)"
+                  [attr.aria-pressed]="chosen() === n.toString()"
+                  (click)="picker.close(); chooseNumber(numberField, n.toString())"
+                >
+                  {{ n }}
+                </button>
+              }
+            </div>
+          </div>
+        </dialog>
+        <fieldset class="positions">
+          <legend>Optional positions</legend>
+          <div class="actions">
+            @for (role of roles; track role) {
+              <label><input type="checkbox" name="position" [value]="role" />{{ role }}</label>
+            }
+          </div>
+        </fieldset>
+        @if (registrationError()) {
+          <p role="alert">{{ registrationError() }}</p>
+        }
+        <div class="actions" aria-live="polite">
           <button
             [class.primary]="!p.night() || !p.can('checkIn')"
             [disabled]="p.busy() || !numbers().length"
           >
-            {{ p.night() && p.can('checkIn') ? 'Register only' : 'Register player' }}
+            {{
+              registering() === 'only'
+                ? 'Registering…'
+                : p.night() && p.can('checkIn')
+                  ? 'Register only'
+                  : 'Register player'
+            }}
           </button>
           @if (p.night() && p.can('checkIn')) {
             <button value="checkIn" class="primary" [disabled]="p.busy() || !numbers().length">
-              Register & check in
+              {{ registering() === 'checkIn' ? 'Registering…' : 'Register & check in' }}
             </button>
           }
           @if (!numbers().length) {

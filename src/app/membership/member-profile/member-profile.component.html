@@ -1,9 +1,6 @@
 <fieldset [disabled]="p.preview()" class="preview-guard">
   <div class="stack">
-    <div class="row">
-      <h1>My Profile</h1>
-      <button data-signout (click)="p.send({ type: 'logout' })">Sign out</button>
-    </div>
+    <h1>My Profile</h1>
     @let m = p.member();
     @if (player(); as v) {
       @let allowed = p.can('ownProfile') && !p.preview();
@@ -72,9 +69,18 @@
                 </select>
               </div></label
             >
-            <div class="actions">
-              <button class="primary" [disabled]="p.busy()">Save profile</button
-              ><button type="button" [disabled]="p.busy()" (click)="cancel()">Cancel</button>
+            @if (saveError()) {
+              <p role="alert">{{ saveError() }}</p>
+            }
+            <div class="actions" aria-live="polite">
+              <button class="primary" [disabled]="p.busy()">
+                {{ saving() ? 'Saving…' : 'Save profile' }}</button><button
+                type="button"
+                [disabled]="p.busy()"
+                (click)="cancel()"
+              >
+                Cancel
+              </button>
             </div>
           </fieldset>
         </form>

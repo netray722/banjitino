@@ -178,3 +178,11 @@ fieldset {
     max-width: 100%;
   }
 }
+pf-player-card small {
+  color: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+pf-player-card a.btn {
+  color: var(--fg);
+}
