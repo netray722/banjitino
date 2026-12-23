@@ -1,0 +1,13 @@
+{
+  "name": "home",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "npm run build && wrangler d1 migrations apply DB --local --cwd ../.. --config wrangler.local.jsonc && wrangler pages dev apps/home/dist --cwd ../.. --d1 DB",
+    "test": "node --test server/cover.spec.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.87.0"
+  }
+}

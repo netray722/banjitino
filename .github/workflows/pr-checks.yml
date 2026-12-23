@@ -14,7 +14,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - run: npm ci
@@ -30,4 +30,3 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - run: npm run db:local
-      - run: npx wrangler pages functions build --outfile=dist/functions.js
