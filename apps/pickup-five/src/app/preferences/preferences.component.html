@@ -1,0 +1,73 @@
+<dialog #panel pfBack aria-labelledby="preferences-title">
+  <div class="stack">
+    <header class="row">
+      <div>
+        <h2 id="preferences-title">Device preferences</h2>
+        <p>Applies to this browser on this device.</p>
+      </div>
+      <button class="icon" aria-label="Close preferences" (click)="panel.close()">
+        <pf-icon name="close" />
+      </button>
+    </header>
+    <section>
+      <h3 id="appearance-label">Appearance</h3>
+      <div class="segments" role="group" aria-labelledby="appearance-label">
+        @for (theme of device.themes; track theme) {
+          <button [attr.aria-pressed]="device.theme() === theme" (click)="device.setTheme(theme)">
+            <pf-icon [name]="theme === 'Dark' ? 'moon' : theme === 'Light' ? 'sun' : 'screen'" />
+            {{ theme }}
+          </button>
+        }
+      </div>
+    </section>
+    <section>
+      <h3>Display</h3>
+      <button
+        class="preference"
+        role="switch"
+        [attr.aria-checked]="device.large()"
+        (click)="device.toggle('large')"
+      >
+        <pf-icon name="type" />Large text<i></i>
+      </button>
+      <button
+        class="preference"
+        role="switch"
+        [attr.aria-checked]="device.compact()"
+        (click)="device.toggle('compact')"
+      >
+        <pf-icon name="spacing" />Compact spacing<i></i>
+      </button>
+    </section>
+    <section>
+      <h3>Interaction</h3>
+      <button
+        class="preference"
+        role="switch"
+        [attr.aria-checked]="device.still()"
+        (click)="device.toggle('still')"
+      >
+        <pf-icon name="motion" />Reduce motion<i></i>
+      </button>
+      @if (device.supportsHaptics) {
+        <button
+          class="preference"
+          role="switch"
+          aria-label="Haptic feedback"
+          aria-describedby="haptics-help"
+          [attr.aria-checked]="device.haptic()"
+          (click)="device.toggle('haptic')"
+        >
+          <pf-icon name="vibrate" />
+          <span
+            >Haptic feedback<small id="haptics-help">Vibrate when a score is recorded.</small></span
+          >
+          <i></i>
+        </button>
+      }
+    </section>
+    <button class="reset" (click)="device.resetPreferences()">
+      <pf-icon name="undo" />Reset to defaults
+    </button>
+  </div>
+</dialog>

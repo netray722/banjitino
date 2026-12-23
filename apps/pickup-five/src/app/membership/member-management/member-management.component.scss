@@ -1,7 +1,7 @@
 article {
   display: grid;
   gap: 12px;
-  padding-block: 14px;
+  padding-block: var(--row-padding);
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
@@ -23,9 +23,6 @@ input {
 }
 .members {
   margin-top: 4px;
-}
-article {
-  padding-block: 10px;
 }
 .filters {
   display: flex;

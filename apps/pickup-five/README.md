@@ -10,7 +10,7 @@ Run commands from the repository root. Start the app with `npm run dev -w pickup
 
 ## Running a league
 
-1. Open `/pickup-five/`. Sign in with your linked owner account. For initial setup or emergency recovery open `/pickup-five/#owner-recovery`. Verify the setup and turn off **Settings → League preferences → Lockdown** for members-only access.
+1. Open `/pickup-five/`. Sign in with your linked owner account. For initial setup or emergency recovery open `/pickup-five/#owner-recovery`. Verify the setup and turn off **Settings → Access → Lockdown** for members-only access.
 2. Under **Settings → Seasons & games**, choose **Start a night**. During an active season, **Season Night** is selected by default. Choose **Open Night** for public games outside the season, including between seasons. Both use the same league roster without season signup. Under **Players → Add / manage players**, register guests and optionally check them in. Guests can play before claiming an account. **Lock to check-in** restricts that device to registration and attendance through the end of the night or 12 hours.
 3. Under **Settings → Membership & reviews**, choose **Invite**. The owner can select Player, Admin or a custom role. Other invitation managers issue Player invitations. Share the 48-hour link or QR code privately. Email is optional. Without it, anyone eligible who gets the link and verifies their identity can claim the selected role. First claims open immediately. The owner approves returning accounts.
    - To change a role before the player joins, choose **Manage → Edit preset role**. The link, QR code, email restriction and expiry stay the same.

@@ -123,6 +123,17 @@ async function review(browser, theme, role) {
     if (url.pathname === '/api/pickup') {
       const body = req.postDataJSON();
       if (url.searchParams.has('auth')) return route.fulfill({ json: { lockdown: false } });
+      if (url.searchParams.has('activity'))
+        return route.fulfill({
+          json: [
+            {
+              id: 1,
+              actor: 'Casey',
+              summary: 'Created Winter season',
+              time: Date.UTC(2026, 11, 19),
+            },
+          ],
+        });
       if (!body) return route.fulfill({ json: state });
       switch (body.type) {
         case 'logout':
@@ -300,6 +311,113 @@ async function review(browser, theme, role) {
       await button('Forgot password?').tap();
       await page.getByRole('heading', { name: 'Reset password' }).waitFor();
       await page.locator('.field-error').waitFor({ state: 'hidden' });
+    }
+    if (role === 'owner' || role === 'player') {
+      await open('court', page.locator('.roster .player'));
+      const panel = page.getByRole('dialog', { name: 'Device preferences' });
+      const compact = panel.getByRole('switch', { name: 'Compact spacing' });
+      const large = panel.getByRole('switch', { name: 'Large text' });
+      const lineup = page.locator('.roster .player').first();
+      async function preferences() {
+        await openAccount();
+        await button('Device preferences').tap();
+        await panel.waitFor();
+      }
+      async function spacing(dense) {
+        await page.locator(dense ? '.shell.dense' : '.shell:not(.dense)').waitFor();
+        assert.equal(await compact.getAttribute('aria-checked'), String(dense));
+        await compact.evaluate((el) =>
+          Promise.allSettled(el.getAnimations().map((a) => a.finished)),
+        );
+        const measurements = await panel
+          .locator('.stack')
+          .evaluate((el) => [
+            getComputedStyle(el).paddingTop,
+            getComputedStyle(el).rowGap,
+            el.querySelector('.preference').offsetHeight,
+          ]);
+        assert.deepEqual(measurements, dense ? ['16px', '12px', 48] : ['24px', '20px', 60]);
+        await targets('app-preferences button');
+      }
+      for (const width of [1280, 375]) {
+        stage = 'preferences-' + width;
+        await page.setViewportSize({ width, height: 844 });
+        const before = await lineup.boundingBox();
+        await preferences();
+        await spacing(false);
+        await capture(stage);
+        await compact.tap();
+        await spacing(true);
+        await capture('compact-' + width);
+        await page.keyboard.press('Escape');
+        await panel.waitFor({ state: 'hidden' });
+        assert.ok(await account.evaluate((el) => el.matches(':focus')));
+        assert.ok((await lineup.boundingBox()).height < before.height);
+        await page.reload();
+        await page.locator('.shell.dense').waitFor();
+        await preferences();
+        await large.tap();
+        await page.locator('.shell.large').waitFor();
+        await measure('large-compact', () => targets('app-preferences button'), [width, 320]);
+        await large.tap();
+        await compact.tap();
+        await page.locator('.shell:not(.dense)').waitFor();
+        await page.goBack();
+        await panel.waitFor({ state: 'hidden' });
+        assert.ok(page.url().endsWith('#court'));
+      }
+      await page.setViewportSize({ width: 1280, height: 844 });
+      if (role === 'owner') {
+        for (const [hash, selector] of [
+          ['players', 'app-players > .stack'],
+          ['history', 'app-history > .stack'],
+          ['settings/games', '.settings-layout > .section'],
+        ]) {
+          const list = page.locator(selector);
+          await open(hash, list);
+          const gap = () => list.evaluate((el) => getComputedStyle(el).rowGap);
+          assert.equal(await gap(), '20px', hash);
+          await preferences();
+          await compact.tap();
+          await page.locator('.shell.dense').waitFor();
+          assert.equal(await gap(), '12px', hash);
+          await compact.tap();
+          await page.locator('.shell:not(.dense)').waitFor();
+          await button('Close preferences').tap();
+          await panel.waitFor({ state: 'hidden' });
+        }
+      }
+    }
+    if (role === 'owner') {
+      await open('settings/league', button('End night'));
+      const links = page.locator('.settings-layout nav a');
+      assert.equal(await links.count(), 7);
+      assert.equal(
+        await page.locator('.settings-layout [aria-current]').getAttribute('href'),
+        '#settings/games',
+      );
+      await capture('settings-home-1280');
+      for (const [key, selector] of [
+        ['games', 'app-organizer .panel'],
+        ['awards', '.limits'],
+        ['roles', 'app-role-settings .panel'],
+        ['backup', 'app-organizer .panel'],
+        ['activity', 'app-activity-log .item'],
+        ['lockdown', '.lockdown'],
+      ]) {
+        await open('settings/' + key, page.locator(selector));
+        await measure('settings-' + key, undefined, [1280, 862, 375, 320]);
+      }
+      await button('Enable lockdown').tap();
+      const confirm = page.getByRole('dialog', { name: 'Enable lockdown?' });
+      await confirm.waitFor();
+      await button('Cancel').tap();
+      await confirm.waitFor({ state: 'hidden' });
+      await button('Court').tap();
+      await button('End game').waitFor();
+      await button('Settings').tap();
+      await button('Enable lockdown').waitFor();
+      await page.setViewportSize({ width: 1280, height: 844 });
     }
     if (role === 'owner' || role === 'admin') {
       await open('settings/membership', page.getByLabel('Search members'));
@@ -527,6 +645,14 @@ async function review(browser, theme, role) {
       await button('Edit profile').waitFor();
       await button('Edit profile').tap();
       await page.locator('input[name=nickname]').fill('Captain');
+      await openAccount();
+      await button('Device preferences').tap();
+      const alternate = theme === 'Dark' ? 'Light' : 'Dark';
+      await button(alternate).tap();
+      await button('Close preferences').tap();
+      assert.equal(await page.locator('input[name=nickname]').inputValue(), 'Captain');
+      await button('Use ' + theme.toLowerCase() + ' theme').tap();
+      await button('Use ' + alternate.toLowerCase() + ' theme').waitFor();
       await openAccount();
       await cancelPrompt(() => button('Sign out').tap(), /discard unsaved profile/i);
       await page.keyboard.press('Escape');
