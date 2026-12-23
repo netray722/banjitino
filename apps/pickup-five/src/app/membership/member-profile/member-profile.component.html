@@ -25,7 +25,7 @@
         }
       </div>
       <div class="layout" [class.editor]="editing() || view() === 'collection'">
-        <div class="showcase" [class.game]="view() === 'play'">
+        <div class="showcase">
           <pf-player-card
             [player]="card()!"
             [compact]="editing() || view() === 'collection'"
@@ -60,21 +60,15 @@
                     <path d="M4 4v16m8-16v16m8-16v16M1 9h6m2 6h6m2-7h6" /></svg
                   >Studio
                 </button>
-                <button (click)="show('collection')">
+                <button (click)="showCollection()">
                   <svg aria-hidden="true" viewBox="0 0 24 24">
                     <rect x="9" y="3" width="12" height="16" rx="2" />
                     <path d="M6 6H3v15h13M12 9h6m-6 4h4" /></svg
                   >Collection
                 </button>
-                <button (click)="show('play')">
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M3 8l18 8M8 21L16 3M3 16Q12 14 8 3M16 21Q12 10 21 8" /></svg
-                  >Play
-                </button>
               </div>
               @if (next(); as reward) {
-                <button class="unlock" (click)="show('collection'); previewItem(reward)">
+                <button class="unlock" (click)="showCollection(); previewItem(reward)">
                   <small>Next unlock</small
                   ><span>{{ progress().nights }} / {{ reward[4] }} nights</span>
                   <b>{{ reward[0] }}</b><progress
@@ -112,16 +106,16 @@
                 }
               </div>
               @if (!intro()) {
-                <button class="link" (click)="intro.set(1)">How to play</button>
+                <button class="link" (click)="intro.set(1)">Card tips</button>
               } @else {
                 <div class="panel stack">
                   <p>
                     {{
                       intro() === 1
-                        ? 'Drag your card to catch the light. Tap the character to play or double-tap to celebrate.'
+                        ? 'Drag your card to catch the light. Tap the character for an animation or double-tap to celebrate.'
                         : intro() === 2
                           ? 'Flip your card. Add your signature move, favorite player and badges in Studio.'
-                          : 'Play five shots in Free Throw or join a league night to earn cosmetics. Try them in Collection.'
+                          : 'Join league nights to unlock cosmetics. Preview them in Collection.'
                     }}
                   </p>
                   <div class="actions">
@@ -134,20 +128,12 @@
               }
             } @else {
               <button class="link" (click)="home()">← My card</button>
-              @if (view() === 'collection') {
-                <pf-card-collection
-                  [progress]="progress()"
-                  [selected]="trial()"
-                  (preview)="previewItem($event)"
-                  (equip)="equip($event)"
-                />
-              } @else {
-                <pf-free-throw
-                  [player]="v"
-                  [progress]="progress()"
-                  (earned)="reveals.set($event)"
-                />
-              }
+              <pf-card-collection
+                [progress]="progress()"
+                [selected]="trial()"
+                (preview)="previewItem($event)"
+                (equip)="equip($event)"
+              />
             }
           } @else if (!editing() && p.can('ownStats')) {
             <a class="progress" href="#progress">My Progress →</a>

@@ -472,7 +472,7 @@ const character = {
   backdrop: 5,
   pattern: 2,
 };
-test('protect card drafts, earned items, private shots and one reaction per pair per 24 hours', async (t) => {
+test('protect card drafts, attendance rewards and one reaction per pair per 24 hours', async (t) => {
   const { owner, client, db } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
   const p = client(),
@@ -490,13 +490,10 @@ test('protect card drafts, earned items, private shots and one reaction per pair
     );
   await edit([saved]);
   await edit(Array(5).fill(saved), 400);
-  await edit([{ ...saved, card: 'Arcade' }], 400);
+  await edit([{ ...saved, card: 'Arcade' }]);
   assert.equal((await p.get()).membership.appearance.saved[0].name, saved.name);
-  const shots = Array(5).fill({ aim: 0, power: 0.72 });
-  await p.post('freeThrow', { round: 0, shots: shots.slice(1) }, 400);
-  await p.post('freeThrow', { round: 0, shots });
-  await p.post('freeThrow', { round: 0, shots }, 400);
-  assert.equal((await p.get()).membership.cardProgress.best, 5);
+  await p.post('freeThrow', { round: 0, shots: Array(5).fill({ aim: 0, power: 0.72 }) }, 400);
+  assert.equal('rounds' in (await p.get()).membership.cardProgress, false);
   const design = {
     style: 'Arcade',
     body: 'Lean',
@@ -519,7 +516,7 @@ test('protect card drafts, earned items, private shots and one reaction per pair
       { nickname: '', positions: [], appearance: { ...appearance, design, saved: [saved] } },
       status,
     );
-  await customize({ ...design, shoes: 'Electric' }, 400);
+  await customize({ ...design, border: 'Neon' }, 400);
   await customize({ ...design, style: 'Invalid' }, 400);
   await customize(design);
   assert.deepEqual((await q.get()).league.players.find((v) => v.id === 3).design, design);
@@ -528,7 +525,6 @@ test('protect card drafts, earned items, private shots and one reaction per pair
   await p.post('cardReaction', reaction);
   await p.post('cardReaction', { ...reaction, kind: 'On fire' }, 400);
   const other = await q.get();
-  assert.equal(other.membership.cardProgress.best, 0);
   assert.equal(other.membership.cardProgress.feed[0].sender, 3);
   assert.ok(!JSON.stringify(other).includes(saved.name));
   assert.equal((await owner.get()).membership.cardProgress, undefined);

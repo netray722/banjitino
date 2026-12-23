@@ -14,7 +14,6 @@ import { PALETTE, COMPLEXION } from '../../player-face/portraits.constants';
 export class CardFigure {
   readonly player = input.required<Player>();
   readonly action = input('');
-  readonly game = input(false);
   protected readonly d = computed(() => this.player().design ?? BASE);
   protected readonly c = computed(
     () => this.player().avatar?.character ?? { ...STARTER, number: this.player().jersey ?? 5 },

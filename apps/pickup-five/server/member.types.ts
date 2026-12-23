@@ -6,7 +6,6 @@ export interface MemberRow extends Assignment {
   email: string;
   appearance: string | null;
   card_nights: number;
-  free_throw: string | null;
   reactions_enabled: number;
   google: string | null;
   password: string | null;

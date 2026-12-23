@@ -167,7 +167,7 @@ A ready-made **avatar** inspired by an NBA player. A member can pick it by name 
 A **member’s** own editable character assembled from approved parts. The **player card** shows the full figure, and other views can use its portrait.
 
 **My Profile**\
-The personal space where a **member** customizes their **player card**, plays mini-games and manages their **account**. **My Progress** is where they review their basketball performance.
+The personal space where a **member** customizes their **player card**, browses their **collection** and manages their **account**. **My Progress** is where they review their basketball performance.
 
 **Player card**\
 The two-sided presentation of a **player** that other **members** can see. The front shows their **avatar** and roster identity, and the back shows their basketball interests, chosen badges and participation totals.
@@ -198,9 +198,6 @@ A visual detail a **member** can apply to their **player card** or **avatar**, s
 
 **Achievement badge**\
 A **cosmetic** that a **member** earns and can choose to display on the back of their **player card**.
-
-**Free Throw**\
-The five-shot basketball mini-game in **My Profile**. Its scores, shooting streaks and personal bests are private and independent of league **box scores**.
 
 **Card reaction**\
 A gesture of appreciation one **member** sends another through their **player card**, such as a fist bump.

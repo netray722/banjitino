@@ -1,5 +1,5 @@
 import { visibleAvatar, readAppearance } from './appearance';
-import { EMPTY_RECORD } from '../domain/player-face/card';
+import type { CardProgress } from '../domain/player-face/card.types';
 import { assignLegacyNumbers } from '../domain/jersey-numbers';
 import type { League } from '../domain/pickup.types';
 import { EMPTY } from '../domain/pickup.constants';
@@ -188,7 +188,7 @@ export async function snapshot(c: Context, league: League) {
       (
         await db
           .prepare(
-            "SELECT player,appearance,status,reactions_enabled,card_nights,free_throw FROM members WHERE status!='pending'",
+            "SELECT player,appearance,status,reactions_enabled,card_nights FROM members WHERE status!='pending'",
           )
           .all<MemberRow>()
       ).results.map((m) => [m.player, m]),
@@ -215,7 +215,6 @@ export async function snapshot(c: Context, league: League) {
           membership.appearance = look;
           const directory = membership.directory ?? participation(league, -1).directory;
           membership.cardProgress = {
-            ...(row.free_throw ? JSON.parse(row.free_throw) : EMPTY_RECORD),
             nights: Math.max(row.card_nights, directory[subject]?.nights ?? 0),
             accepting: !!row.reactions_enabled,
             feed: (
@@ -224,7 +223,7 @@ export async function snapshot(c: Context, league: League) {
                   'SELECT sender,kind,sent,total FROM card_reactions WHERE recipient=? ORDER BY sent DESC',
                 )
                 .bind(subject)
-                .all()
+                .all<CardProgress['feed'][number]>()
             ).results,
           };
         }

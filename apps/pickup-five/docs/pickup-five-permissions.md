@@ -100,7 +100,6 @@ Default signed-in access. Enforce these boundaries before returning data, includ
 | Active avatar, card background, display name, jersey, positions                                     | Yes  | Yes           | Yes                                    |
 | Active look, chosen badges and shared details on the card back              | Yes  | Yes           | Yes                                    |
 | Other saved looks, drafts and collection details                            | Yes  | No            | No                                     |
-| Free Throw progress, personal bests and shooting streaks                    | Yes  | No            | No                                     |
 | Received card reactions, sender history and totals                          | Yes  | No            | No                                     |
 | Seasons, nights and games played (totals)                                   | Yes  | Yes           | Yes                                    |
 | Historical lineups and results                                              | Yes  | Yes           | Yes                                    |

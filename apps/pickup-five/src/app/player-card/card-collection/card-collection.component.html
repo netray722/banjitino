@@ -45,36 +45,12 @@
             <path d="M38 8v34H10v-6Z" fill="#c687ff" stroke="none" />
             <path d="M30 14l2 8 7 2-7 2-2 8-2-8-7-2 7-2Z" fill="#fff" stroke="none" />
           }
-          @case ('card') {
-            <rect x="4" y="8" width="40" height="32" rx="4" fill="#27174e" />
-            <path d="M6 26h36M8 32h32M23 26L11 40M25 26l12 14" stroke="#82ecf9" />
-            <path d="M15 24a9 9 0 0 1 18 0" fill="#fc7599" stroke="none" />
-          }
-          @case ('ball') {
-            <circle cx="24" cy="24" r="20" [attr.fill]="r[2] === 'Gold' ? '#ffcc41' : '#59628a'" />
-            <path d="M5 28L43 20M20 5L28 43M7 13Q24 17 14 41M34 7Q25 32 41 35" stroke="#1a172b" />
-          }
-          @case ('shoes') {
-            <path
-              d="M5 30L8 12L18 17L25 13Q27 26 43 28V36H5ZM6 31H43M22 22L29 20M27 26L33 24"
-              fill="#baff41"
-              stroke="#172237"
-            />
-          }
           @case ('celebration') {
-            @if (r[2] === 'Flame') {
-              <path
-                d="M23 44Q3 39 13 17L19 24Q24 20 24 4Q51 36 23 44Z"
-                fill="#ff792a"
-                stroke="#fcad36"
-              />
-            } @else {
-              <path
-                d="M5 36Q18 33 21 16L42 5L38 16L28 20L36 19L33 25L23 28L30 29L25 34Z"
-                fill="#c9adff"
-                stroke="#7136bc"
-              />
-            }
+            <path
+              d="M5 36Q18 33 21 16L42 5L38 16L28 20L36 19L33 25L23 28L30 29L25 34Z"
+              fill="#c9adff"
+              stroke="#7136bc"
+            />
           }
           @default {
             <rect x="9" y="4" width="30" height="40" rx="4" />
@@ -83,7 +59,7 @@
         }
       </svg>
       <b>{{ r[0] }}</b><small>{{
-        owned().includes(r) ? 'Owned · Try on' : progress()[r[3]] + ' / ' + r[4] + ' ' + units[r[3]]
+        owned().includes(r) ? 'Owned · Try on' : progress().nights + ' / ' + r[4] + ' nights'
       }}</small>
     </button>
   }

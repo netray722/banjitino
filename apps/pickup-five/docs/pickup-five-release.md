@@ -59,7 +59,7 @@ Keep test and production values separate. Store secrets in the Pages environment
 
 Apply [0010](../migrations/0010_player_cards.sql) to PICKUP after 0009 before deploying the updated Worker. The migration adds account progress and reactions. Existing appearance JSON and league records stay in place.
 
-Verify with two test members. Check that historical nights unlock cosmetics, switching looks preserves the original character, and Free Throw progress follows the account. Confirm only the active look is shared, a second reaction within 24 hours fails and deleting a test account clears its reactions without changing league history.
+Verify with two test members. Check that historical nights unlock cosmetics, switching looks preserves the original character, and saved looks follow the account. Confirm only the active look is shared, a second reaction within 24 hours fails and deleting a test account clears its reactions without changing league history.
 
 ## Appearance migration 0008
 

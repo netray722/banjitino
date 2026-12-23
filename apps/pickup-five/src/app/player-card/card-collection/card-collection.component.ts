@@ -15,10 +15,4 @@ export class CardCollection {
   protected readonly percentage = computed(() =>
     Math.round((this.owned().length / REWARDS.length) * 100),
   );
-  protected readonly units = {
-    nights: 'nights',
-    makes: 'makes',
-    rounds: 'rounds',
-    best: 'in one round',
-  };
 }

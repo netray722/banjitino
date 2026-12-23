@@ -51,7 +51,7 @@ Explain what stays under the registered name before confirming deletion. The pro
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Email, login credentials, Google association and recovery codes               | Permanent player ID and registered name                              |
 | Avatar, retained character, [saved looks](adr/0021-saved-card-looks.md), favorites, recents, card background, nickname and account preferences | Jersey assignment, basketball positions and internal rating          |
-| Collection, unlocked cosmetics and Free Throw history, including personal bests | Official basketball history and shared artwork |
+| Collection, unlocked cosmetics and card reactions | Official basketball history and shared artwork |
 | All sessions, pending invitations and role assignments including overrides    | Attendance, seasons, team participation, game results and statistics |
 
 Shared artwork remains available to everyone who can use the catalog. Handle any legacy photo bytes under the existing private photo removal process. The history remains identifiable. A new invitation and approval are required to reclaim it. Restoring a backup must not restore deleted account information, photos or permissions. Keep independent owner recovery available and protect the league from losing its sole owner.

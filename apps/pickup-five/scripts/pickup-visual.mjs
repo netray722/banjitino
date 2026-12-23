@@ -16,7 +16,6 @@ const bundle = buildSync({
     export { apply } from './domain/league';
     export { EMPTY } from './domain/pickup.constants';
     export { DEFAULT_ROLES } from './domain/organizer/access.constants';
-    export { finishRound, EMPTY_RECORD } from './domain/player-face/card';
   `,
     resolveDir: app,
   },
@@ -25,7 +24,7 @@ const bundle = buildSync({
   platform: 'node',
   format: 'esm',
 });
-const { apply, EMPTY, DEFAULT_ROLES, finishRound, EMPTY_RECORD } = await import(
+const { apply, EMPTY, DEFAULT_ROLES } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
 );
 
@@ -198,19 +197,6 @@ async function review(browser, theme, role) {
           apply(state.league, body, 'admin');
           state.revision++;
           return route.fulfill({ json: state });
-        case 'freeThrow': {
-          const progress = state.membership.cardProgress ?? {
-            ...EMPTY_RECORD,
-            nights: 1,
-            feed: [],
-            accepting: true,
-          };
-          assert.equal(body.shots.length, 5);
-          assert.equal(body.round, progress.rounds);
-          state.membership.cardProgress = { ...progress, ...finishRound(progress, body.shots) };
-          state.revision++;
-          return route.fulfill({ json: state });
-        }
         case 'editSelf':
           return route.fulfill({ status: 500, json: { error: 'Please retry your profile save.' } });
         default:
@@ -718,27 +704,8 @@ async function review(browser, theme, role) {
       await page.locator('.player-card[data-edge="Neon"]').waitFor();
       assert.equal(await button('Equip in Studio').count(), 0);
       await button('← My card').tap();
-      await button('Play').tap();
-      await measure('free-throw', undefined, cardWidths);
-      for (let shot = 1; shot <= 5; shot++) {
-        await page.getByRole('slider').fill('72');
-        await button('Shoot · ' + shot + ' of 5').tap();
-        if (shot < 5) await button('Shoot · ' + (shot + 1) + ' of 5').waitFor();
-      }
-      await button('Play again').waitFor();
-      await page.getByText('Round complete · 5 / 5').waitFor();
-      await page.getByText(/Unlocked Flame celebration/).waitFor();
-      await capture('earned');
-      await button('Play again').tap();
-      await button('Shoot · 1 of 5').waitFor();
-      const court = await page.locator('pf-free-throw .court').boundingBox();
-      const x = court.x + court.width / 2;
-      await page.mouse.move(x, court.y + court.height * 0.75);
-      await page.mouse.down();
-      await page.mouse.move(x, court.y + court.height * 0.43, { steps: 6 });
-      await page.mouse.up();
-      await page.getByText('1 / 1 made').waitFor();
-      await button('← My card').tap();
+      assert.equal(await button('Play').count(), 0);
+      assert.equal(await page.locator('.launch button').count(), 2);
       await button('Account settings').tap();
       await page
         .getByRole('dialog', { name: 'Account settings' })
