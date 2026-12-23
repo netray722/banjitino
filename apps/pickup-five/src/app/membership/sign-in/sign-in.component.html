@@ -19,7 +19,13 @@
     </p>
   }
   @if (claim) {
-    <p>Check the name and jersey before verifying. Returning accounts need owner review.</p>
+    <p>
+      Check the name and jersey before verifying.
+      @if (options()?.roleName) {
+        Your role will be <strong>{{ options()?.roleName }}</strong>.
+      }
+      Returning accounts need owner approval before access starts.
+    </p>
   }
   <div class="google" #googleButton [hidden]="options()?.invalid || mode() === 'reset'"></div>
   @if (options()?.googleClient && !options()?.invalid && mode() !== 'reset') {

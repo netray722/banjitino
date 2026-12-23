@@ -10,6 +10,8 @@ export interface LeagueViewer {
 }
 export interface MemberSummary {
   roleName?: string;
+  presetRole?: string;
+  emailBound?: boolean;
   expires?: string;
   temporary?: boolean;
   player: number;
@@ -65,6 +67,7 @@ export interface ProfileDraft {
 }
 
 export interface Membership {
+  playerRoleName?: string;
   appearance?: Appearance;
   email?: string;
   google?: boolean;
@@ -79,6 +82,7 @@ export interface Membership {
   attendance: string[];
 }
 export interface LoginOptions {
+  roleName?: string;
   googleClient?: string;
   lockdown: boolean;
   player?: string;

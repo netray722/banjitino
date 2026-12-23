@@ -109,15 +109,17 @@ export async function snapshot(c: Context, league: League) {
       const list = (
         await db
           .prepare(
-            "SELECT player,status,CASE WHEN status='pending' THEN email END AS email FROM members",
+            "SELECT player,status,role,CASE WHEN status='pending' THEN email END AS email FROM members",
           )
-          .all<MemberSummary>()
+          .all<MemberRow>()
       ).results;
       const invites = (
         await db
-          .prepare('SELECT player FROM invitations WHERE expires>?')
+          .prepare(
+            'SELECT player,role,recipient IS NOT NULL AS bound FROM invitations WHERE expires>?',
+          )
           .bind(c.now)
-          .all<{ player: number }>()
+          .all<{ player: number; role: string; bound: number }>()
       ).results;
       const deleted = (
         await db.prepare('SELECT player FROM unclaimed_history').all<{ player: number }>()
@@ -126,8 +128,15 @@ export async function snapshot(c: Context, league: League) {
       for (const p of league.players.filter((p) => !p.archived)) {
         const m = list.find((m) => m.player === p.id);
         const assignment = grants.find((a) => a.player === p.id);
+        const invite = invites.find((i) => i.player === p.id);
+        const presetRole =
+          owner || can('invite') ? (m?.status === 'pending' ? m.role : invite?.role) : undefined;
         members.push({
-          roleName: c.roles.find((r) => r.id === (assignment?.temporary ?? assignment?.role))?.name,
+          roleName: c.roles.find(
+            (r) => r.id === (presetRole ?? assignment?.temporary ?? assignment?.role),
+          )?.name,
+          presetRole,
+          emailBound: owner && invite ? !!invite.bound : undefined,
           temporary: !!assignment?.temporary,
           expires: assignment?.temporary
             ? assignment.night
@@ -139,7 +148,7 @@ export async function snapshot(c: Context, league: League) {
                   : undefined
             : undefined,
           player: p.id,
-          status: m?.status ?? (invites.some((i) => i.player === p.id) ? 'invited' : 'unclaimed'),
+          status: m?.status ?? (invite ? 'invited' : 'unclaimed'),
           email: owner ? m?.email : undefined,
           reclaim: deleted.some((d) => d.player === p.id),
         });
@@ -155,6 +164,7 @@ export async function snapshot(c: Context, league: League) {
     ).results.map((r) => ({ ...r, details: JSON.parse(r.details) }));
     const personal = subject > 0 && can('ownStats');
     membership = {
+      playerRoleName: can('invite') ? c.roles.find((r) => r.id === 'player')?.name : undefined,
       ...(can('history') && can('lineups') ? participation(league, personal ? subject : -1) : {}),
       email: self?.email,
       google: !!self?.google,

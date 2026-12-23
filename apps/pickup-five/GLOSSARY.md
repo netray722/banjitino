@@ -72,7 +72,10 @@ A particular action or kind of information the league can authorize, such as gen
 A named set of permissions. A **custom role** is one the **owner** creates for a particular job.
 
 **Player role**\
-The starting **role** for every newly approved **member**, including a returning member.
+The default **role** on an **invitation** and the required starting role during initial owner setup.
+
+**Preset role**\
+The permanent **role** selected on an **invitation**. Only the **owner** can change it. It grants no access until a verified first **claim** succeeds or the owner approves a **reclaim**.
 
 **Admin**\
 The built-in, configurable **role** for running the league. Its default permissions include viewing individual statistics across the roster.

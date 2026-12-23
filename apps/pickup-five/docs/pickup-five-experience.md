@@ -103,9 +103,9 @@ Use a grouped sidebar on desktop and a drill-down menu with a clear return actio
 | Access | Membership & reviews, Roles & permissions                 |
 | System | Backup & export, Activity log                             |
 
-In Membership & reviews, keep review queues available to their authorized reviewers. For the owner and invitation managers, show a searchable member table with avatar, jersey, name, effective role, claim or invitation status and permitted actions. Offer role and status filters. Keep names and actions readable on narrow screens.
+In Membership & reviews, keep review queues available to their authorized reviewers. For the owner and invitation managers, show a searchable member table with avatar, jersey, name, preset or effective role, claim or invitation status and permitted actions. Offer role and status filters. Keep names and actions readable on narrow screens.
 
-- Show Unassigned for a player without a role. Label an outstanding invitation as Invited while the roster record remains unclaimed. Distinguish pending, claimed and suspended accounts.
+- Show **Unassigned** without a role or preset. An outstanding invitation shows **Invited** and the selected role with **(preset)**, such as **Admin (preset)**. The record remains unclaimed. Keep the preset label on a pending reclaim until approval. A claimed member shows the effective role without the label. Distinguish suspended accounts.
 - Show the temporary role and expiry while an override applies. Restore the permanent role when it ends. Let only the owner change assignments directly from the row. Keep role definitions, permission editing and ownership controls in Roles & permissions.
 - Open the email field and private invitation options only after choosing Invite or Replace invitation. Label the creation action **Create invitation link**. Explain that the optional email restricts the claim to that verified address. The organizer shares the link privately. No email is sent. Keep the single-use and 48-hour expiry guidance and the [reclaim rules](pickup-five-membership.md#membership-and-registration).
 - After creation, make **Copy invitation** the primary action and move focus to it. Keep the private link available for manual copying. Show the same invitation as a QR code up to 240 CSS px wide. Keep Hide and Revoke separate. Before replacement, require explicit confirmation that the previous link will stop working.
@@ -113,6 +113,15 @@ In Membership & reviews, keep review queues available to their authorized review
 - While the private result is displayed, warn before closing the row, switching players, navigating away or applying a filter that would hide it. Explain that the link cannot be shown again. Canceling keeps the original player, filters and invitation in view. **Hide** immediately clears the displayed link and QR code without revoking the invitation. Copying keeps the result available. Never retain the link in persistent browser storage.
 
 **Acceptance check.** Find a player by name, filter by role, open a single invitation and return to the same results. Verify an invitation manager can see role names without changing them. A reviewer without invitation access sees only the reviews they can handle.
+
+### Invitation roles
+
+1. On **Invite**, show the owner a **Role** selector beside the optional email field. Default to Player and offer Admin and all custom roles. On **Replace invitation**, preselect the previous role. Other invitation managers see Player as a fixed choice and cannot replace or revoke Admin, custom role or reclaim invitations.
+2. Whenever the owner selects Admin or a custom role without an email, show a warning beside the selector using the selected name. For example, “Anyone with this invitation can claim the Admin role. Share it privately.” Keep the action available without an extra confirmation. Preserve the existing replacement confirmation.
+3. On an outstanding invitation, offer the owner **Edit preset role**. Explain that the same link and QR code will grant the new role and expire at the original time. Apply the same warning for an unbound invitation. Saving updates the row without redisplaying a hidden link.
+4. During profile confirmation, show the invitee the role name before account creation. Omit the permission list. Explain when a returning player must wait for owner approval. On the owner’s review screen, show which role approval will grant.
+
+**Acceptance check.** Create an unbound Admin invitation. Change it to a custom role and use the original QR code. Confirm that the new name appears at confirmation and the first session opens with that role’s tools. Verify that replacing the invitation instead invalidates the original QR code and link.
 
 ## Shared controls
 

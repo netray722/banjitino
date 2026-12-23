@@ -153,6 +153,8 @@ async function emulator(t, useR2 = true, seedPending = false) {
     if (seedPending && file.startsWith('0008')) {
       await db.prepare('UPDATE members SET avatar=CASE WHEN player=3 THEN 1 ELSE 40 END').run();
     }
+    if (seedPending && file.startsWith('0009'))
+      await db.prepare("INSERT INTO invitations VALUES(99,'old-link',2000000000000,'bound')").run();
     const sql = await readFile(resolve(migrationsDir, file), 'utf8');
     for (const stmt of sql
       .replace(/^--.*$/gm, '')
@@ -232,6 +234,111 @@ async function claim(owner, player, id, email) {
   }
   assert.equal((await player.get()).subject, id);
 }
+test('preset roles follow the invitation through editing, claiming and owner-reviewed reclaims', async (t) => {
+  const { owner, db, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const id = 4;
+  const member = client();
+  await owner.post('invite', { id, role: 'admin' }, 400);
+  await claim(owner, client(), 3, 'owner@example.test');
+  await owner.post('transfer', { id: 3 });
+  await owner.post('login', { password: 'owner-local' });
+  for (const role of ['owner', 'public', 'kiosk', 'missing'])
+    await owner.post('invite', { id, role }, 400);
+  await owner.post('saveRole', { name: 'Helper', permissions: ['court'] });
+  const role = (await owner.get()).settings.roles.find((r) => r.name === 'Helper').id;
+  const { key: first } = await owner.post('invite', { id, role: 'admin' });
+  const { key: invite } = await owner.post('invite', { id });
+  assert.equal((await member.get('?auth&invite=' + first)).invalid, true);
+  assert.equal((await member.get('?auth&invite=' + invite)).roleName, 'Admin');
+  const email = 'helper@example.test';
+  const a = { purpose: 'claim', email, invite };
+  await member.post('sendCode', a);
+  const link = db.prepare('SELECT digest,expires,recipient FROM invitations WHERE player=4');
+  const before = await link.first();
+  await owner.post('editInviteRole', { id, role });
+  assert.deepEqual(await link.first(), before);
+  await owner.post('deleteRole', { role }, 400);
+  await owner.post('saveRole', { role, name: 'Coach', permissions: ['court', 'teams'] });
+  const preview = await member.get('?auth&invite=' + invite);
+  assert.equal(preview.roleName, 'Coach');
+  assert.equal(preview.permissions, undefined);
+  const row = (await owner.get()).membership.members.find((m) => m.player === id);
+  assert.equal(row.roleName, 'Coach');
+  assert.equal(row.emailBound, false);
+  await member.post('signIn', { ...a, password, code: mail.get(email), role: 'owner' });
+  const view = await member.get();
+  assert.equal(view.access.id, role);
+  assert.deepEqual(view.access.permissions, ['court', 'teams']);
+  assert.equal(view.owner, false);
+  const session = await db
+    .prepare('SELECT expires,elevated FROM member_sessions WHERE player=4')
+    .first();
+  assert.equal(session.expires, session.elevated);
+  assert.ok(session.expires <= Date.now() + 43200000);
+  assert.equal((await member.get('?auth&invite=' + invite)).invalid, true);
+  await owner.post('assign', { id, role: 'player' });
+  await member.post('signIn', { email, password });
+  assert.equal((await member.get()).role, 'player');
+  await member.post('deleteAccount');
+  const reclaim = await owner.post('invite', { id, role, email });
+  const returning = { ...a, invite: reclaim.key };
+  await member.post('sendCode', { ...returning, email: 'different@example.test' }, 400);
+  await member.post('sendCode', returning);
+  assert.equal(
+    (await member.post('signIn', { ...returning, password, code: mail.get(email) })).pending,
+    true,
+  );
+  await member.get('', 403);
+  await owner.post('deleteRole', { role }, 400);
+  const pending = (await owner.get()).membership.members.find((m) => m.player === id);
+  assert.equal(pending.presetRole, role);
+  assert.equal(pending.status, 'pending');
+  await owner.post('approve', { id });
+  await member.post('signIn', { email, password });
+  assert.equal((await member.get()).access.id, role);
+  const activity = await owner.get('?activity');
+  assert.ok(activity.some((e) => e.summary.includes('Admin → Helper')));
+  assert.ok(activity.some((e) => e.summary.includes('Approved claim for player 4 · Coach')));
+  for (const secret of [first, invite, reclaim.key])
+    assert.ok(!JSON.stringify(activity).includes(secret));
+});
+
+test('delegated inviters cannot grant roles or manage protected invitations', async (t) => {
+  const { owner, db, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  await claim(owner, client(), 3, 'owner@example.test');
+  await owner.post('transfer', { id: 3 });
+  await owner.post('login', { password: 'owner-local' });
+  const delegate = client();
+  const { key: invite } = await owner.post('invite', { id: 4, role: 'admin' });
+  const a = { purpose: 'claim', email: 'admin@example.test', invite };
+  await delegate.post('sendCode', a);
+  await delegate.post('signIn', { ...a, code: mail.get(a.email) });
+  assert.equal((await delegate.get()).access.id, 'admin');
+  await owner.post('register', { player: { name: 'Taylor', positions: ['Wing'] }, checkIn: false });
+  const id = (await owner.get()).league.players.find((p) => p.name === 'Taylor').id;
+  await delegate.post('invite', { id, role: 'admin' }, 403);
+  await delegate.post('invite', { id });
+  await delegate.post('editInviteRole', { id, role: 'admin' }, 403);
+  await delegate.post('cancelInvite', { id });
+  const elevated = await owner.post('invite', { id, role: 'admin' });
+  const row = (await delegate.get()).membership.members.find((m) => m.player === id);
+  assert.equal(row.roleName, 'Admin');
+  assert.equal(row.emailBound, undefined);
+  await delegate.post('invite', { id }, 403);
+  await delegate.post('invite', { id, role: 'player' }, 403);
+  await delegate.post('editInviteRole', { id, role: 'player' }, 403);
+  await delegate.post('cancelInvite', { id }, 403);
+  assert.equal((await delegate.get('?auth&invite=' + elevated.key)).roleName, 'Admin');
+  await owner.post('cancelInvite', { id });
+  assert.equal((await delegate.get('?auth&invite=' + elevated.key)).invalid, true);
+  await owner.post('invite', { id, role: 'admin' });
+  await db.prepare('UPDATE invitations SET expires=0').run();
+  await owner.post('editInviteRole', { id, role: 'player' }, 400);
+  await delegate.post('invite', { id });
+});
+
 test('migrate, invite, auto-approve, sign in, isolate records and protect owner controls', async (t) => {
   const { owner, client, db } = await emulator(t);
   const member = client(),
@@ -773,6 +880,13 @@ test('reject a stale correction and never apply an approved value twice', async 
 
 test('upgrade verified first claims only and preserve returning and archived claims', async (t) => {
   const { db } = await emulator(t, false, true);
+  assert.deepEqual(await db.prepare('SELECT * FROM invitations WHERE player=99').first(), {
+    player: 99,
+    digest: 'old-link',
+    expires: 2000000000000,
+    recipient: 'bound',
+    role: 'player',
+  });
   const rows = (await db.prepare('SELECT status,avatar FROM members ORDER BY player').all())
     .results;
   assert.deepEqual(

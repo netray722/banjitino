@@ -13,10 +13,24 @@ This document describes the target behavior. The [current operating instructions
 Keep the **league profile** and **login account** separate. A permanent player ID ties together the registered name, jersey, positions, internal ability rating, attendance, games and statistics. Names and jersey numbers can change without splitting history. Each account belongs to exactly one player. Each player has at most one account, even when multiple sign-in methods are linked.
 
 1. An authorized administrator or check-in kiosk registers a guest. The player can check in and play immediately without signing up.
-2. An authorized administrator issues a single-use invitation for that player. A link and QR code are two ways to share it. It expires after 48 hours. Revoking or replacing the invitation invalidates the old one.
-3. For an email invitation require that exact verified address. For an unbound link or QR, the first eligible verified recipient can claim the record. A forwarded link therefore carries risk. Show only enough information to confirm the intended profile and allow decline.
-4. On confirmation with verified email or Google, validate the active unclaimed record and invitation, consume it and link the account atomically. Grant Player access immediately, log the claim and reject replay or competing submissions. Never inherit previous privileges.
-5. Disputes and reclaims after deletion require the owner. Only the owner issues and approves a reclaim. Preserve suspension and lockdown restrictions.
+2. An authorized invitation manager issues a single-use invitation for that player. The owner can [preset a role](#invitation-roles). The private link and QR code share one invitation that expires after 48 hours for every role.
+3. Email is optional for every role. If supplied, require that exact verified address. Otherwise, the first eligible verified recipient can use the invitation, even if someone forwarded it. Show the profile and preset role name at confirmation, keep permission details private and allow decline.
+4. For a first claim with verified email or Google, validate the active unclaimed record and invitation at confirmation. Consume the invitation, link the account and assign the current preset as its permanent role in one transaction. Start the session immediately with that role’s permissions and normal session limit. Log the claim and reject replay or competing submissions.
+5. Only the owner resolves disputes and issues and approves reclaims after deletion. Carry the new invitation’s preset into the pending reclaim. Grant no access until approval, then apply that preset as the permanent role. Never inherit previous privileges. Preserve suspension and lockdown restrictions.
+
+### Invitation roles
+
+Under [decision 0019](adr/0019-invitation-roles.md), a new invitation defaults to Player. Only the owner can choose Admin or a custom role. Initial owner setup still starts with Player and requires an explicit ownership transfer. An invitation cannot grant ownership or a temporary override.
+
+| Event | Result |
+| --- | --- |
+| Roll out invitation roles | Keep existing outstanding invitations valid as Player with their original expiry and email binding. The owner can edit them. |
+| Edit a preset | Keep the link, QR code, email binding and expiry. Use the latest saved role at claim time, even if the recipient opened the link earlier. |
+| Replace an invitation | Preselect the previous role for the owner. Allow a different selection before creation. On success invalidate the old link and QR code and start a new 48-hour lifetime. |
+| Revoke or expire an invitation | Reject the link and QR code. The preset grants nothing and the roster record remains unclaimed. |
+| Sign in again | Use the account’s current effective role. Never reapply the invitation or undo a later assignment or override. |
+
+Use the role’s current name and permissions, including changes made after invitation creation. Block deletion of a custom role while a live invitation references it. The owner must first change the preset or revoke the invitation. Resolve any pending reclaim using that role before deleting it. See [invitation permissions](pickup-five-permissions.md#invitation-permissions).
 
 ### Account states
 
@@ -49,11 +63,11 @@ Keep Cloudflare Pages and Workers Free. Use D1 for league data and account appea
 - Keep registration invitation-only. Sign-in alone never grants membership. The owner uses a regular player account with a separate emergency recovery path.
 - Activate the effective role immediately, including Owner on ordinary account sign-in. Apply no manual role switches. The [read-only owner preview](pickup-five-experience.md#preview-as-player) leaves the session and grants unchanged. Keep authenticated emergency recovery at a separate unlisted route, off the sign-in screen. During lockdown allow ordinary owner sign-in as well as recovery.
 
-| Context        | Maximum session                                |
-| -------------- | ---------------------------------------------- |
-| Player         | 90 days                                        |
-| Admin or Owner | 12 hours, then sign in again                   |
-| Shared kiosk   | 12 hours or night close, whichever comes first |
+| Context                     | Maximum session                                |
+| --------------------------- | ---------------------------------------------- |
+| Player                      | 90 days                                        |
+| Admin, custom role or Owner | 12 hours, then sign in again                   |
+| Shared kiosk                | 12 hours or night close, whichever comes first |
 
 Kiosk is a constrained session for registration and attendance. Its authority cannot exceed the operator’s permissions. Expiry, suspension, revocation and lockdown take precedence over session duration.
 
@@ -132,7 +146,7 @@ Use Court, Players and History as the main destinations. Show Settings only when
 
 Players brings together Roster, My Progress and authorized league analysis. My Progress opens the member’s own player profile. My Profile supports nickname, preferred positions, a shared card background, avatar selection, verified email and password changes. Only the member with `ownProfile` can save their appearance. Validate the key, character parts, card style, favorites and recent choices together. Send private preferences only to that editor. [Player preview](adr/0017-player-preview.md) is read-only. The decorative character number is independent of the roster. Registered name and jersey changes require approval. The Player role cannot directly change statistics, roles or ability ratings.
 
-Under [Membership & reviews](pickup-five-experience.md#settings-and-membership), the owner and authorized invitation managers can see effective role names and temporary expiry alongside claim status. Only the owner can change assignments. Keep sign-in details private and limit email disclosure to authorized account tasks.
+Under [Membership & reviews](pickup-five-experience.md#settings-and-membership), the owner and authorized invitation managers can see preset or effective role names and temporary expiry alongside claim status. Only the owner can change assignments. Keep sign-in details private and limit email disclosure to authorized account tasks.
 
 ### Statistical corrections
 
@@ -144,6 +158,8 @@ Under [Membership & reviews](pickup-five-experience.md#settings-and-membership),
 ### Accountability
 
 Record the actor, action, time, affected record and relevant changes for private statistics access, game and statistical edits, registrations, claims, corrections, role changes, exports and account management. Keep credentials, one-time codes and invitation secrets out of logs. Only the owner can inspect and manage the activity log. Logging helps investigate misuse. It cannot prevent someone from copying information they are authorized to see.
+
+Log invitation creation, preset edits, replacement, revocation, claims and reclaim decisions. Include the previous and selected roles where applicable and the role actually granted. Exclude invitation links, QR payloads and tokens.
 
 ## Migration and delivery
 

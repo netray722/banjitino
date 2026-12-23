@@ -1,6 +1,26 @@
 import { TestBed } from '@angular/core/testing';
 import { Pickup } from '../../pickup.service';
 import { SignIn } from './sign-in.component';
+
+it('shows the preset role beside the profile before claiming', async () => {
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: Pickup,
+        useValue: {
+          member: () => undefined,
+          loginOptions: async () => ({ player: 'Taylor #12', roleName: 'Coach', lockdown: false }),
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(SignIn);
+  await fixture.whenStable();
+  const root: HTMLElement = fixture.nativeElement;
+  expect(root.querySelector('h2')?.textContent).toContain('Taylor #12');
+  expect(root.querySelector('strong')?.textContent).toBe('Coach');
+});
+
 it('offers no claim form for an invalid invitation', async () => {
   TestBed.configureTestingModule({
     providers: [

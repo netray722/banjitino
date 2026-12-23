@@ -6,6 +6,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { Pickup } from '../../pickup.service';
 import { PERMISSION_GROUPS, DEFAULT_ROLES, KIOSK_ACTIONS } from '../../../../domain/organizer/access.constants';
 import type { AccessRole } from '../../../../domain/organizer/access.types';
+import { isAssignableRole } from '../../../../domain/organizer/authorize';
 
 @Component({
   selector: 'app-role-settings',
@@ -21,9 +22,7 @@ export class RoleSettings {
   protected readonly groups = PERMISSION_GROUPS;
   protected readonly kiosk = KIOSK_ACTIONS;
   protected readonly roles = computed(() => this.p.settings()?.roles ?? []);
-  protected readonly assignable = computed(() =>
-    this.roles().filter((r) => !['owner', 'public', 'kiosk'].includes(r.id)),
-  );
+  protected readonly assignable = computed(() => this.roles().filter(isAssignableRole));
   protected readonly assignments = computed(() => this.p.settings()?.assignments ?? []);
 
   protected readonly current = computed<AccessRole>(

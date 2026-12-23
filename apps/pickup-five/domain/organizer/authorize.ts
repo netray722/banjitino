@@ -1,7 +1,11 @@
 import type { League } from '../pickup.types';
 import type { action } from '../league-schema';
-import type { Permission } from './access.types';
+import type { AccessRole, Permission } from './access.types';
 import { requireRule } from '../scorebook/box-score';
+
+export function isAssignableRole(role: AccessRole) {
+  return !['owner', 'public', 'kiosk'].includes(role.id);
+}
 
 export function authorize(
   league: League,

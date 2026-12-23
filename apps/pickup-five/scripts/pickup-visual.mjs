@@ -128,10 +128,17 @@ async function review(browser, theme, role) {
         case 'logout':
           state = fixture('public');
           return route.fulfill({ json: { role: 'public' } });
-        case 'invite':
-          state.membership.members.find((m) => m.player === body.id).status = 'invited';
+        case 'editInviteRole':
+        case 'invite': {
+          const row = state.membership.members.find((m) => m.player === body.id);
+          row.status = 'invited';
+          row.presetRole = body.role;
+          row.roleName = DEFAULT_ROLES.find((r) => r.id === body.role).name;
           state.revision++;
+          if (body.type === 'editInviteRole') return route.fulfill({ json: state });
+          row.emailBound = !!body.email;
           return route.fulfill({ json: { ...state, key: 'synthetic-' + ++invitations } });
+        }
         case 'viewBoard': {
           const rows = body.ranked
             ? state.league.players.slice(0, 5).map(({ id }, i) => ({
@@ -284,6 +291,15 @@ async function review(browser, theme, role) {
         .selectOption('unclaimed', { force: true });
       await button('Invite').tap();
       const email = page.locator('input[name=email]');
+      const preset = page.locator('select[name=presetRole]');
+      const warning = page.locator('.invite-warning');
+      if (role === 'owner') {
+        assert.equal(await preset.inputValue(), 'player');
+        await preset.selectOption('admin', { force: true });
+        await warning.waitFor();
+      } else {
+        assert.equal(await preset.count(), 0);
+      }
       const back = button('Back to Settings');
       await measure('invitation', async (width) => {
         await checkSettingsHeader();
@@ -300,6 +316,7 @@ async function review(browser, theme, role) {
       await page.locator('input[name=email]:focus[aria-invalid=true]').waitFor();
       assert.equal(invitations, 0);
       await email.fill('test@example.invalid');
+      await warning.waitFor({ state: 'hidden' });
       await email.press('Tab');
       await page.keyboard.press('Enter');
       const qr = page.locator('.invitation-result img');
@@ -329,6 +346,18 @@ async function review(browser, theme, role) {
         .selectOption('invited', { force: true });
       await page.locator('app-member-management article').waitFor();
       if (await button('Manage').count()) await button('Manage').tap();
+      if (role === 'owner') {
+        assert.equal(await preset.inputValue(), 'admin');
+        await warning.waitFor();
+        await button('Edit preset role').tap();
+        await warning.waitFor({ state: 'hidden' });
+        assert.equal(await email.count(), 0);
+        await preset.selectOption('player', { force: true });
+        await button('Save preset role').tap();
+        await button('Manage').tap();
+        assert.equal(await preset.inputValue(), 'player');
+        assert.equal(await qr.count(), 0);
+      }
       await cancelPrompt(() => button('Replace invitation').tap(), /stop working/);
       assert.equal(invitations, 1);
       page.once('dialog', (d) => d.accept());

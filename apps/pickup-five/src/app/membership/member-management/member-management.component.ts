@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Pickup } from '../../pickup.service';
 import type { MemberSummary } from '../../../../domain/membership/membership.types';
+import { isAssignableRole } from '../../../../domain/organizer/authorize';
 import { PlayerFace } from '../../player-face/player-face.component';
 import { Reviews } from '../reviews/reviews.component';
 @Component({
@@ -37,6 +38,18 @@ export class MemberManagement {
   private releaseLink?: () => void;
   protected readonly creating = signal(false);
   protected readonly issueError = signal('');
+  protected readonly editingPreset = signal(false);
+  protected readonly preset = signal('player');
+  protected readonly hasEmail = signal(false);
+  protected readonly canPreset = computed(
+    () =>
+      this.p.owner() &&
+      (!this.p.member()?.recovery ||
+        this.p.settings()?.assignments.some((a) => a.role === 'owner')),
+  );
+  protected readonly presetName = computed(
+    () => this.assignable().find((r) => r.id === this.preset())?.name,
+  );
   protected readonly link = signal('');
   protected readonly qr = signal('');
   protected readonly copied = signal(false);
@@ -47,8 +60,7 @@ export class MemberManagement {
     ),
   );
   protected readonly assignable = computed(
-    () =>
-      this.p.settings()?.roles.filter((r) => !['owner', 'public', 'kiosk'].includes(r.id)) ?? [],
+    () => this.p.settings()?.roles.filter(isAssignableRole) ?? [],
   );
   constructor() {
     this.destroyRef.onDestroy(() => this.hide());
@@ -86,10 +98,21 @@ export class MemberManagement {
     if (await this.p.send({ type: 'assign', id, role, duration }, 'Assignment saved'))
       guard.saved();
   }
-  protected toggle(id: number) {
+  protected toggle(m: MemberSummary) {
     if (this.creating() || !this.stack.discardDrafts()) return;
-    this.open.update((current) => (current === id ? 0 : id));
+    this.open.update((current) => (current === m.player ? 0 : m.player));
+    this.resetInvite(m);
+  }
+
+  protected resetInvite(m: MemberSummary, edit = false) {
+    this.editingPreset.set(edit);
+    this.preset.set(m.presetRole ?? 'player');
+    this.hasEmail.set(edit && !!m.emailBound);
     this.issueError.set('');
+  }
+
+  protected switchEditor(m: MemberSummary) {
+    if (!this.creating() && this.stack.discardDrafts()) this.resetInvite(m, !this.editingPreset());
   }
 
   protected hide() {
@@ -114,10 +137,31 @@ export class MemberManagement {
     }
   }
 
-  protected async create(id: number, email: string, guard: DraftGuard, replace: boolean) {
+  protected async saveInvite(m: MemberSummary, guard: DraftGuard, form: HTMLFormElement) {
     if (this.creating() || this.p.busy()) return;
+    const id = m.player;
+    const role = this.canPreset() ? this.preset() : 'player';
+    if (this.editingPreset()) {
+      if (!this.canPreset() || m.status !== 'invited') {
+        this.issueError.set(
+          'This invitation is no longer available. Close the editor and try again.',
+        );
+        return;
+      }
+      this.issueError.set('');
+      const saved = await this.p.send({ type: 'editInviteRole', id, role }, 'Preset role saved');
+      if (this.destroyRef.destroyed || this.open() !== id) return;
+      if (saved) {
+        guard.saved();
+        this.open.set(0);
+      } else {
+        this.issueError.set(this.p.takeError('Could not save the role. Try again.'));
+      }
+      return;
+    }
+    const email = String(new FormData(form).get('email') ?? '').trim();
     if (
-      replace &&
+      m.status === 'invited' &&
       !confirm('Replace this invitation? The previous link and QR code will stop working.')
     )
       return;
@@ -125,7 +169,7 @@ export class MemberManagement {
     this.issueError.set('');
     let key = '';
     const saved = await this.p.send(
-      { type: 'invite', id, email: email.trim() || undefined },
+      { type: 'invite', id, email: email || undefined, role },
       '',
       (value) => (key = value),
     );
@@ -136,6 +180,7 @@ export class MemberManagement {
       return;
     }
     guard.saved();
+    this.hasEmail.set(false);
     this.hide();
     const link = location.origin + location.pathname + '#claim/' + key;
     this.link.set(link);
@@ -157,6 +202,9 @@ export class MemberManagement {
   protected async act(type: string, id: number) {
     const action = type === 'cancelInvite' ? 'Revoke invitation' : type;
     if (!confirm(action + ' · ' + this.p.label(id) + '?')) return;
-    if (await this.p.send({ type, id }, 'Updated')) this.hide();
+    if (await this.p.send({ type, id }, 'Updated')) {
+      this.hide();
+      this.open.set(0);
+    }
   }
 }
