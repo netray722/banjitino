@@ -22,18 +22,7 @@ export interface SavedLook {
   character?: Character;
   design?: CardDesign;
 }
-export interface ThrowRecord {
-  rounds: number;
-  makes: number;
-  best: number;
-  streak: number;
-  longest: number;
-}
-export interface Shot {
-  aim: number;
-  power: number;
-}
-export interface CardProgress extends ThrowRecord {
+export interface CardProgress {
   nights: number;
   accepting: boolean;
   feed: { sender: number; kind: string; sent: number; total: number }[];

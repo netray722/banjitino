@@ -3,16 +3,13 @@ import { SectionMemory } from '../../navigation/section-memory.directive';
 import { PlayerCard } from '../../player-card/player-card.component';
 import { CardStudio } from '../../player-card/card-studio/card-studio.component';
 import { CardCollection } from '../../player-card/card-collection/card-collection.component';
-import { FreeThrow } from '../../player-card/free-throw/free-throw.component';
 import {
   BASE,
-  EMPTY_RECORD,
   REWARDS,
   unlocked,
   available,
   type Reward,
 } from '../../../../domain/player-face/card';
-import { STARTER } from '../../../../domain/player-face/catalog.constants';
 import { BackStack } from '../../navigation/back-stack';
 import { AvatarEditor } from '../avatar-editor/avatar-editor.component';
 import { CARD_STYLES, DEFAULT_LOOK } from '../../../../domain/player-face/catalog.constants';
@@ -36,16 +33,7 @@ import { Reviews } from '../reviews/reviews.component';
 @Component({
   host: { '(window:beforeunload)': 'beforeLeave($event)' },
   selector: 'app-member-profile',
-  imports: [
-    SectionMemory,
-    SignIn,
-    Reviews,
-    PlayerCard,
-    AvatarEditor,
-    CardStudio,
-    CardCollection,
-    FreeThrow,
-  ],
+  imports: [SectionMemory, SignIn, Reviews, PlayerCard, AvatarEditor, CardStudio, CardCollection],
   templateUrl: './member-profile.component.html',
   styleUrl: './member-profile.component.scss',
 })
@@ -60,7 +48,6 @@ export class MemberProfile implements OnInit {
   protected readonly progress = computed(
     () =>
       this.p.member()?.cardProgress ?? {
-        ...EMPTY_RECORD,
         nights: this.p.member()?.directory?.[this.player()?.id ?? 0]?.nights ?? 0,
         feed: [],
         accepting: true,
@@ -69,12 +56,10 @@ export class MemberProfile implements OnInit {
   protected readonly feedTotal = computed(() =>
     this.progress().feed.reduce((n, r) => n + r.total, 0),
   );
-  protected readonly next = computed(() =>
-    REWARDS.find((r) => r[3] === 'nights' && !unlocked(r, this.progress())),
-  );
+  protected readonly next = computed(() => REWARDS.find((r) => !unlocked(r, this.progress())));
   protected readonly view = linkedSignal({
     source: this.stack.context,
-    computation: (): 'home' | 'collection' | 'play' => 'home',
+    computation: (): 'home' | 'collection' => 'home',
   });
   protected readonly trial = linkedSignal({
     source: this.stack.context,
@@ -93,10 +78,10 @@ export class MemberProfile implements OnInit {
   }
   protected readonly reveals = signal<string[]>([]);
   private releaseView?: () => void;
-  protected show(tab: 'collection' | 'play') {
+  protected showCollection() {
     this.reveals.set([]);
     this.trial.set(undefined);
-    this.view.set(tab);
+    this.view.set('collection');
     this.releaseView ??= this.stack.push(() => this.home());
   }
   protected home() {
@@ -110,14 +95,9 @@ export class MemberProfile implements OnInit {
   private tryItem(item: Reward) {
     const source = this.p.member()?.appearance ?? DEFAULT_LOOK;
     const [, field, value] = item;
-    if (field === 'card') return { ...source, card: value };
     const d = source.design ?? BASE;
-    const custom = ['shoes', 'ball'].includes(field)
-      ? { key: 'custom', character: source.character ?? STARTER }
-      : {};
     return {
       ...source,
-      ...custom,
       design: {
         ...d,
         [field]:
@@ -212,9 +192,7 @@ export class MemberProfile implements OnInit {
       const key = 'pf-card-seen-' + this.player()!.id;
       try {
         const previous = Number(localStorage.getItem(key + '-milestone'));
-        const earned = REWARDS.filter(
-          (r) => r[3] === 'nights' && r[4] > previous && unlocked(r, state),
-        );
+        const earned = REWARDS.filter((r) => r[4] > previous && unlocked(r, state));
         if (earned.length) {
           this.reveals.set(earned.map((r) => 'Unlocked ' + r[0]));
           localStorage.setItem(key + '-milestone', String(earned.at(-1)![4]));
@@ -315,7 +293,7 @@ export class MemberProfile implements OnInit {
   protected async remove() {
     if (
       confirm(
-        'Delete your login, email, avatar, saved looks, collection, reactions, Free Throw history, favorites, recent choices, nickname and access? Your registered name, jersey, positions, internal rating and basketball history will stay in the league. A new invitation is required to return.',
+        'Delete your login, email, avatar, saved looks, collection, reactions, favorites, recent choices, nickname and access? Your registered name, jersey, positions, internal rating and basketball history will stay in the league. A new invitation is required to return.',
       )
     ) {
       const key = 'pf-card-seen-' + this.player()?.id;

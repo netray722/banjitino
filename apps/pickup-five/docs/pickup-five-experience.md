@@ -258,7 +258,7 @@ Open the saved player card in viewing mode. Show the active circular avatar, nic
 
 #### Interactive player card
 
-On a phone, lead with the saved card and put Studio, Collection and Play within thumb reach. On desktop, keep the card on the left and tools on the right. Show progress toward the next unlock, private reactions and the authorized My Progress shortcut. Offer an optional introduction through How to play. The gear opens Account settings with league information, approval requests, sign-in controls and account deletion.
+On a phone, lead with the saved card and put Studio and Collection within thumb reach. On desktop, keep the card on the left and tools on the right. Show progress toward the next unlock, private reactions and the authorized My Progress shortcut. Offer an optional introduction through Card tips. The gear opens Account settings with league information, approval requests, sign-in controls and account deletion.
 
 Give every new member a starter set and the Bounce celebration. Preserve existing avatars and grant rewards for previous participation. See [saved looks](adr/0021-saved-card-looks.md) and the [migration checks](pickup-five-release.md#interactive-player-cards).
 
@@ -282,17 +282,7 @@ Give every new member a starter set and the Bounce celebration. Preserve existin
 
 **Collection.** Show owned and locked cosmetics in an album grid with a completion percentage. Let members try locked items in the preview and see exactly how to unlock each one, including their progress. Reveal newly earned items with an animation that respects Reduce Motion. Use Common, Rare, Epic and Legendary as visual tiers. No paid or randomized loot boxes.
 
-**Free Throw.** Put the member’s customized character on a basketball court for five shots in about 30 seconds. Let them swipe, tap or use a keyboard to shoot. Direction and strength affect the ball’s arc and bounce off the rim. Include swish and rim sounds and optional vibration. Show private personal bests and shooting streaks, with immediate, unlimited replays. Keep scores out of league records.
-
-**Free Throw rewards.** Unlock each item directly when the member reaches its milestone. Use no currency, daily limits or required streaks.
-
-| Milestone                  | Cosmetic              |
-| -------------------------- | --------------------- |
-| Complete the first round   | Basketball accessory  |
-| Make 10 shots in total     | Special sneakers      |
-| Make all five in one round | Flame celebration    |
-| Complete 25 rounds         | Arcade background     |
-| Make 100 shots in total    | Golden basketball     |
+The Midnight and Golden basketballs, Electric sneakers, Flame celebration and Arcade background are standard Studio choices. Members can keep using these items in existing looks.
 
 **Participation rewards.** Keep experimenting with a look the main reason to visit. Count each Open Night or Season Night once, including past nights and check-ins without a game. Grant all milestones already reached. [Keep earned cosmetics after corrections](adr/0022-earned-cosmetics.md). No purchases, expiration or penalties for missing nights.
 
@@ -306,7 +296,7 @@ Give every new member a starter set and the Bounce celebration. Preserve existin
 
 **Card reactions.** Visit a teammate’s saved card in Players to send Fist bump, On fire, Great teammate, Let’s hoop or Respect. Allow one reaction to the same teammate every 24 hours. Give the recipient a brief celebration that respects Reduce Motion, private totals and a private feed showing who reacted. Let them disable incoming reactions. Offer no free-text comments or public reaction rankings.
 
-**Across devices.** Sync saved looks, outfits, the collection, unlocks and Free Throw progress with the member’s account. Keep sound, vibration and motion choices local to the device. Follow the [account deletion rules](pickup-five-membership.md#delete-account) for personal data.
+**Across devices.** Sync saved looks, outfits, the collection and unlocks with the member’s account. Keep vibration and motion choices local to the device. Follow the [account deletion rules](pickup-five-membership.md#delete-account) for personal data.
 
 ## History and Roster
 
