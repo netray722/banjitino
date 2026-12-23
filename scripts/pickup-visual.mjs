@@ -131,8 +131,17 @@ async function review(browser, theme, role) {
           state.membership.members.find((m) => m.player === body.id).status = 'invited';
           state.revision++;
           return route.fulfill({ json: { ...state, key: 'synthetic-' + ++invitations } });
-        case 'viewBoard':
-          return route.fulfill({ json: { role: state.role, rows: [] } });
+        case 'viewBoard': {
+          const rows = body.ranked
+            ? state.league.players.slice(0, 5).map(({ id }, i) => ({
+                id,
+                averages: { pts: 10 - i },
+                coverage: { pts: 10 },
+                advanced: {},
+              }))
+            : [];
+          return route.fulfill({ json: { role: state.role, rows } });
+        }
         case 'closeNight':
         case 'finish':
           apply(state.league, body, 'admin');
@@ -163,8 +172,8 @@ async function review(browser, theme, role) {
     assert.equal(await page.locator('.shell.light').count(), theme === 'Light' ? 1 : 0);
   }
 
-  async function measure(label, verify = async () => {}) {
-    for (const width of [1280, 862, 768, 390, 375]) {
+  async function measure(label, verify = async () => {}, widths = [1280, 862, 768, 390, 375]) {
+    for (const width of widths) {
       stage = label + '-' + width;
       await page.setViewportSize({ width, height: 844 });
       await page.evaluate(
@@ -209,6 +218,8 @@ async function review(browser, theme, role) {
       assert.ok(title.x + title.width < lock.x);
       assert.ok(Math.abs(title.y + title.height / 2 - lock.y - lock.height / 2) <= 1);
     }
+    // Let the tap feedback finish before measuring the avatar at the next width.
+    await account.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     await targets('.account');
   }
   const account = button('Account menu');
@@ -383,6 +394,27 @@ async function review(browser, theme, role) {
       await open('settings/games', button('End night'));
       page.once('dialog', (d) => d.accept());
       await button('End night').tap();
+      await button('Open night').waitFor();
+      await page.getByText('Backfill a past night', { exact: true }).tap();
+      await measure(
+        'night-dates',
+        async (width) => {
+          const pairs = page.locator('app-organizer form .pair:has(input[type=date]):visible');
+          assert.equal(await pairs.count(), 2);
+          for (const pair of await pairs.all()) {
+            const row = await pair.boundingBox();
+            const name = await pair.locator('input[name=name]').boundingBox();
+            const date = await pair.locator('input[type=date]').boundingBox();
+            assert.ok(date.x + date.width <= row.x + row.width + 1, stage + ' date overflow');
+            if (width <= 560) {
+              assert.ok(date.y >= name.y + name.height, stage + ' date below night name');
+              assert.ok(Math.abs(date.width - row.width) <= 1, stage + ' full-width date');
+            }
+          }
+        },
+        [1280, 862, 821, 768, 561, 560, 430, 390, 375, 320],
+      );
+      await page.getByText('Backfill a past night', { exact: true }).tap();
       await page.getByText('Close Winter', { exact: true }).tap();
       await measure('season', () =>
         aligned(
@@ -463,6 +495,32 @@ async function review(browser, theme, role) {
           assert.ok(contrast >= 4.5, 'My Profile contrast');
         }
       });
+    }
+    if (role === 'owner') {
+      stage = 'leaderboards';
+      await page
+        .getByLabel('Player view', { exact: true })
+        .selectOption('Leaderboards', { force: true });
+      const places = page.locator('app-leaders .place');
+      await places.nth(4).waitFor();
+      await measure(
+        'leaderboards',
+        async (width) => {
+          const boxes = await places.evaluateAll((items) =>
+            items.map((item) => item.getBoundingClientRect()),
+          );
+          const gap = boxes[4].top - boxes[3].bottom;
+          if (width > 680) assert.equal(boxes[0].top, boxes[2].top);
+          for (let i = width > 680 ? 3 : 1; i < boxes.length; i++) {
+            assert.equal(
+              boxes[i].top - boxes[i - 1].bottom,
+              gap,
+              stage + ' gap before rank ' + (i + 1),
+            );
+          }
+        },
+        [1280, 681, 680, 430, 375],
+      );
     }
     if (role !== 'public') {
       stage = 'sign-out';

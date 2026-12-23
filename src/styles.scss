@@ -255,6 +255,11 @@ a {
 .shell.light .preference[aria-checked='true'] i {
   background: #ff763e;
 }
+// Give native date pickers enough room before a pair wraps, including inside the Settings sidebar layout.
+.pair:has(input[type='date']) > label {
+  flex-basis: 15rem;
+  grid-template-columns: minmax(0, 1fr);
+}
 .interior .row.preference {
   flex-wrap: nowrap;
 }

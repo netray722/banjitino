@@ -77,7 +77,7 @@ nav pf-icon,
   }
 }
 @media (max-width: 560px) {
-  .pair:has(> button) {
+  .pair:has(> button, input[type='date']) {
     flex-direction: column;
     > label,
     > button {

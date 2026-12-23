@@ -64,13 +64,13 @@ details:first-child {
   color: var(--accent);
   font-weight: 700;
 }
-.place.top {
+.place.top-three {
   grid-column: auto;
   flex-direction: column;
   --face: 50px;
   padding: 20px 12px;
 }
-.place.top strong {
+.place.top-three strong {
   margin: auto;
   font: 800 2.4rem 'Barlow Condensed';
 }
@@ -82,13 +82,13 @@ details:first-child {
   border-color: var(--accent);
 }
 @media (max-width: 680px) {
-  .place.top {
+  .place.top-three {
     grid-column: 1/-1;
     flex-direction: row;
     --face: 34px;
     padding: 12px;
   }
-  .place.top strong {
+  .place.top-three strong {
     margin: 0 0 0 auto;
     font-size: 1.65rem;
   }
