@@ -6,6 +6,8 @@ export type Teams = [number[], number[]];
 export type Score = [number, number];
 export type Role = 'public' | 'player' | 'kiosk' | 'admin';
 export interface Player {
+  design?: import('./player-face/card.types').CardDesign;
+  acceptsReactions?: boolean;
   jersey?: number;
   archived?: boolean;
   id: number;

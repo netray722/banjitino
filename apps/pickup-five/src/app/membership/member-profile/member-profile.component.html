@@ -1,149 +1,312 @@
 <fieldset [disabled]="p.preview()" class="preview-guard">
   <div class="stack">
-    <h1>My Profile</h1>
     @let m = p.member();
     @if (player(); as v) {
       @let allowed = p.can('ownProfile') && !p.preview();
-      <pf-player-card [player]="card()!" [self]="true">
-        @if (allowed) {
-          <button
-            type="button"
-            portrait
-            [disabled]="p.busy()"
-            class="edit-avatar"
-            aria-label="Change avatar"
-            (click)="open()"
-          >
-            Edit
+      <div class="row heading">
+        <h1>My Profile</h1>
+        @if (!editing() && !p.preview()) {
+          <button class="gear" aria-label="Account settings" (click)="accountPanel.showModal()">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 2h4l1 3 2 1 3-.5 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5L2 15l2-2v-2L2 9l2-3.5L7 6l2-1Z"
+              />
+              <circle cx="12" cy="12" r="3.5" />
+            </svg>
           </button>
         }
-        @if (!editing() && allowed) {
-          <button #editButton class="primary" (click)="begin()">Edit profile</button>
-        }
-        @if (p.can('ownStats') && !editing()) {
-          <a class="progress" href="#progress">My Progress →</a>
-        }
-      </pf-player-card>
-      @if (allowed && editing()) {
-        <form class="panel stack" (submit)="$event.preventDefault(); save()">
-          <fieldset class="stack" [disabled]="p.busy()">
-            <div class="row">
-              <h2>Edit profile</h2>
-              <button type="button" (click)="open()">Choose avatar</button>
-            </div>
-            <label
-              >Nickname<input
-                #nicknameField
-                name="nickname"
-                maxlength="40"
-                [value]="nickname()"
-                [placeholder]="v.name"
-                (input)="nickname.set($any($event.target).value)"
-            /></label>
-            <fieldset>
-              <legend>Preferred positions</legend>
-              <div class="actions">
-                @for (pos of positions; track pos) {
-                  <label
-                    ><input
-                      type="checkbox"
-                      [checked]="chosen().includes(pos)"
-                      (change)="changePosition(pos)"
-                    />{{ pos }}</label
+      </div>
+      <div class="layout" [class.editor]="editing() || view() === 'collection'">
+        <div class="showcase" [class.game]="view() === 'play'">
+          <pf-player-card
+            [player]="card()!"
+            [compact]="editing() || view() === 'collection'"
+            [showcase]="true"
+            [totals]="m?.directory?.[v.id]"
+          >
+            @if (allowed && view() === 'home' && !editing()) {
+              <button
+                type="button"
+                portrait
+                [disabled]="p.busy()"
+                class="edit-avatar"
+                aria-label="Change avatar"
+                (click)="open()"
+              >
+                Edit
+              </button>
+            }
+          </pf-player-card>
+        </div>
+        <div class="stack tools">
+          @if (reveals().length) {
+            <button class="reveal" (click)="reveals.set([])">
+              <span role="status">{{ reveals().join(' · ') }}</span> ×
+            </button>
+          }
+          @if (!editing() && allowed) {
+            @if (view() === 'home') {
+              <div class="launch">
+                <button #editButton class="primary" (click)="begin()">
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 4v16m8-16v16m8-16v16M1 9h6m2 6h6m2-7h6" /></svg
+                  >Studio
+                </button>
+                <button (click)="show('collection')">
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <rect x="9" y="3" width="12" height="16" rx="2" />
+                    <path d="M6 6H3v15h13M12 9h6m-6 4h4" /></svg
+                  >Collection
+                </button>
+                <button (click)="show('play')">
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M3 8l18 8M8 21L16 3M3 16Q12 14 8 3M16 21Q12 10 21 8" /></svg
+                  >Play
+                </button>
+              </div>
+              @if (next(); as reward) {
+                <button class="unlock" (click)="show('collection'); previewItem(reward)">
+                  <small>Next unlock</small
+                  ><span>{{ progress().nights }} / {{ reward[4] }} nights</span>
+                  <b>{{ reward[0] }}</b><progress
+                    [value]="progress().nights"
+                    [max]="reward[4]"
+                  ></progress>
+                </button>
+              } @else {
+                <p>All participation rewards unlocked</p>
+              }
+              <details class="feed">
+                <summary>Reactions · {{ feedTotal() }}</summary>
+                <div class="stack">
+                  @for (r of progress().feed; track r.sender) {
+                    <div class="row">
+                      <b>{{ reactionName(r.sender) }}</b><span
+                        >{{ r.kind }} · {{ r.total }} total</span
+                      >
+                    </div>
+                  } @empty {
+                    <p>Teammate reactions will appear here. Only you can see them.</p>
+                  }
+                  <button
+                    [disabled]="p.busy()"
+                    (click)="p.send({ type: 'allowReactions', enabled: !progress().accepting })"
                   >
+                    {{ progress().accepting ? 'Turn off' : 'Allow' }} incoming reactions
+                  </button>
+                </div>
+              </details>
+              <div class="actions">
+                <button (click)="begin(true)">Edit profile</button>
+                @if (p.can('ownStats')) {
+                  <a class="progress" href="#progress">My Progress →</a>
                 }
               </div>
-            </fieldset>
-            <label
-              >Card background
-              <div class="cards">
-                <span aria-hidden="true" [attr.data-swatch]="cardIndex()"></span
-                ><select
-                  aria-label="Card background"
-                  #backgroundField
-                  (change)="background(backgroundField.value)"
-                >
-                  @for (c of cards; track c) {
-                    <option [selected]="look().card === c">{{ c }}</option>
-                  }
-                </select>
-              </div></label
-            >
-            @if (saveError()) {
-              <p role="alert">{{ saveError() }}</p>
+              @if (!intro()) {
+                <button class="link" (click)="intro.set(1)">How to play</button>
+              } @else {
+                <div class="panel stack">
+                  <p>
+                    {{
+                      intro() === 1
+                        ? 'Drag your card to catch the light. Tap the character to play or double-tap to celebrate.'
+                        : intro() === 2
+                          ? 'Flip your card. Add your signature move, favorite player and badges in Studio.'
+                          : 'Play five shots in Free Throw or join a league night to earn cosmetics. Try them in Collection.'
+                    }}
+                  </p>
+                  <div class="actions">
+                    <button (click)="intro.set(intro() === 3 ? 0 : intro() + 1)">
+                      {{ intro() === 3 ? 'Done' : 'Next' }}</button><button (click)="intro.set(0)">
+                      Skip
+                    </button>
+                  </div>
+                </div>
+              }
+            } @else {
+              <button class="link" (click)="home()">← My card</button>
+              @if (view() === 'collection') {
+                <pf-card-collection
+                  [progress]="progress()"
+                  [selected]="trial()"
+                  (preview)="previewItem($event)"
+                  (equip)="equip($event)"
+                />
+              } @else {
+                <pf-free-throw
+                  [player]="v"
+                  [progress]="progress()"
+                  (earned)="reveals.set($event)"
+                />
+              }
             }
-            <div class="actions" aria-live="polite">
-              <button class="primary" [disabled]="p.busy()">
-                {{ saving() ? 'Saving…' : 'Save profile' }}</button><button
-                type="button"
-                [disabled]="p.busy()"
-                (click)="cancel()"
+          } @else if (!editing() && p.can('ownStats')) {
+            <a class="progress" href="#progress">My Progress →</a>
+          }
+          @if (allowed && editing()) {
+            <form class="panel stack" (submit)="$event.preventDefault(); save()">
+              <fieldset class="stack" [disabled]="p.busy()">
+                <div class="row">
+                  <h2 #studioTitle tabindex="-1">Card Studio</h2>
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="compare()"
+                    (click)="compare.set(!compare())"
+                  >
+                    {{ compare() ? 'Show draft' : 'Compare saved' }}
+                  </button>
+                </div>
+                <pf-card-studio
+                  [look]="look()"
+                  [progress]="progress()"
+                  (changeLook)="change($event)"
+                  (choose)="open()"
+                  (showReverse)="cardView()?.showBack($event)"
+                />
+                <div class="actions">
+                  <button type="button" [disabled]="!history().length" (click)="undo()">
+                    Undo
+                  </button>
+                  <button type="button" (click)="resetLook()">Reset look</button>
+                </div>
+                <label
+                  >Nickname<input
+                    #nicknameField
+                    name="nickname"
+                    maxlength="40"
+                    [value]="nickname()"
+                    [placeholder]="v.name"
+                    (input)="nickname.set($any($event.target).value)"
+                /></label>
+                <fieldset>
+                  <legend>Preferred positions</legend>
+                  <div class="actions">
+                    @for (pos of positions; track pos) {
+                      <label
+                        ><input
+                          type="checkbox"
+                          [checked]="chosen().includes(pos)"
+                          (change)="changePosition(pos)"
+                        />{{ pos }}</label
+                      >
+                    }
+                  </div>
+                </fieldset>
+                <label
+                  >Card background
+                  <div class="cards">
+                    <span aria-hidden="true" [attr.data-swatch]="cardIndex()"></span
+                    ><select
+                      aria-label="Card background"
+                      #backgroundField
+                      (change)="background(backgroundField.value)"
+                    >
+                      @for (c of cards; track c) {
+                        <option
+                          [value]="c"
+                          [disabled]="!canUse('card', c, progress())"
+                          [selected]="look().card === c"
+                        >
+                          {{ c }}{{ canUse('card', c, progress()) ? '' : ' · Locked' }}
+                        </option>
+                      }
+                    </select>
+                  </div></label
+                >
+                @if (saveError()) {
+                  <p role="alert">{{ saveError() }}</p>
+                }
+                <div class="actions save" aria-live="polite">
+                  <button class="primary" [disabled]="p.busy()">
+                    {{ saving() ? 'Saving…' : 'Save profile' }}</button><button
+                    type="button"
+                    [disabled]="p.busy()"
+                    (click)="cancel()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </fieldset>
+            </form>
+            @if (studio()) {
+              <pf-avatar-editor
+                [value]="look()"
+                [initials]="initials()"
+                (dismiss)="studio.set(false)"
+                (use)="change($event); studio.set(false)"
+              />
+            }
+          }
+        </div>
+      </div>
+      <dialog pfBack #accountPanel aria-label="Account settings">
+        <div class="stack">
+          <div class="row">
+            <h2>Account settings</h2>
+            <button (click)="accountPanel.close()">Close</button>
+          </div>
+          @if (p.can('ownProfile')) {
+            <details pfRemember="member-profile-1">
+              <summary>League information</summary>
+              <p>Registered name and jersey changes need approval.</p>
+              <form
+                class="stack"
+                (submit)="
+                  $event.preventDefault();
+                  p.send(
+                    { type: 'requestProfile', name: name.value, jersey: +jersey.value },
+                    'Request submitted'
+                  )
+                "
               >
-                Cancel
-              </button>
-            </div>
-          </fieldset>
-        </form>
-        @if (studio()) {
-          <pf-avatar-editor
-            [value]="look()"
-            [initials]="initials()"
-            (dismiss)="studio.set(false)"
-            (use)="look.set($event); studio.set(false)"
-          />
-        }
-      }
-      @if (p.can('ownProfile')) {
-        <details pfRemember="member-profile-1">
-          <summary>League information</summary>
-          <p>Registered name and jersey changes need approval.</p>
-          <form
-            class="stack"
-            (submit)="
-              $event.preventDefault();
-              p.send(
-                { type: 'requestProfile', name: name.value, jersey: +jersey.value },
-                'Request submitted'
-              )
-            "
-          >
-            <label>Registered name<input #name required maxlength="60" [value]="v.name" /></label>
-            <label
-              >Jersey number<input
-                #jersey
-                required
-                type="number"
-                min="0"
-                max="999"
-                [value]="v.jersey"
-            /></label>
-            <button>Request approval</button>
-          </form>
-        </details>
-      }
-      <app-reviews />
-      <details>
-        <summary>Account and security</summary>
-        <strong>{{ m?.email }}</strong>
-        <p>
-          Email codes enabled · Password {{ m?.password ? 'set' : 'not set' }} · Google
-          {{ m?.google ? 'linked' : 'unlinked' }}
-        </p>
-        <app-sign-in [link]="true" />
-      </details>
+                <label
+                  >Registered name<input #name required maxlength="60" [value]="v.name"
+                /></label>
+                <label
+                  >Jersey number<input
+                    #jersey
+                    required
+                    type="number"
+                    min="0"
+                    max="999"
+                    [value]="v.jersey"
+                /></label>
+                <button>Request approval</button>
+              </form>
+            </details>
+          }
+          <app-reviews />
+          <details>
+            <summary>Account and security</summary>
+            <strong>{{ m?.email }}</strong>
+            <p>
+              Email codes enabled · Password {{ m?.password ? 'set' : 'not set' }} · Google
+              {{ m?.google ? 'linked' : 'unlinked' }}
+            </p>
+            <app-sign-in [link]="true" />
+          </details>
 
-      <details>
-        <summary class="risk">Delete account</summary>
-        <p>
-          Your league record and registered name will remain. This removes your login and returns
-          the player to Unclaimed.
-        </p>
-        <button class="danger" (click)="remove()">Delete account</button>
-      </details>
+          <details>
+            <summary class="risk">Delete account</summary>
+            <p>
+              Your league record and registered name will remain. This removes your login and
+              returns the player to Unclaimed.
+            </p>
+            <button class="danger" (click)="remove()">Delete account</button>
+          </details>
+        </div>
+      </dialog>
     } @else {
-      <p>
-        Owner recovery session. Assign ownership to your approved account under Roles.
-      </p>
+      <p>Owner recovery session. Assign ownership to your approved account under Roles.</p>
       <a href="#settings/roles">Manage roles</a>
     }
   </div>

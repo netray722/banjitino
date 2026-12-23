@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.picks {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+}
+label {
+  text-transform: capitalize;
+}
+select {
+  width: 100%;
+}
+p {
+  font-size: 0.86rem;
+  color: var(--soft);
+  line-height: 1.5;
+}
+button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tabs button {
+  flex: 1 0 auto;
+}
+button {
+  overflow-wrap: anywhere;
+}

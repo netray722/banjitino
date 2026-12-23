@@ -31,20 +31,32 @@
 
   @if (!managing() && profile(); as v) {
     @let d = p.member()?.directory?.[v.id];
-    <pf-player-card [player]="v" [self]="v.id === p.subject()">
-      @if (d) {
-        <small
-          >Career · {{ d.nights }} {{ d.nights === 1 ? 'night' : 'nights' }} · {{ d.games }}
-          {{ d.games === 1 ? 'game' : 'games' }} · {{ d.seasons }}
-          {{ d.seasons === 1 ? 'season' : 'seasons' }}</small
-        >
-      }
-      @if (v.id === p.subject()) {
-        <a href="#profile" class="btn">My Profile</a>
-      } @else if (canManage()) {
-        <button (click)="manage(true)">Manage</button>
-      }
-    </pf-player-card>
+    @defer (on immediate) {
+      <pf-player-card [player]="v" [totals]="d">
+        @if (d) {
+          <small
+            >Career · {{ d.nights }} {{ d.nights === 1 ? 'night' : 'nights' }} · {{ d.games }}
+            {{ d.games === 1 ? 'game' : 'games' }} · {{ d.seasons }}
+            {{ d.seasons === 1 ? 'season' : 'seasons' }}</small
+          >
+        }
+        @if (v.id === p.subject()) {
+          <a href="#profile" class="btn">My Profile</a>
+        } @else if (canManage()) {
+          <button (click)="manage(true)">Manage</button>
+        }
+        @if (
+          v.id !== p.subject() &&
+          v.acceptsReactions &&
+          !v.archived &&
+          p.subject() &&
+          p.can('ownProfile') &&
+          !p.preview()
+        ) {
+          <pf-card-reactions [recipient]="v.id" />
+        }
+      </pf-player-card>
+    }
     @if (personal() || p.can('allStats')) {
       <app-my-progress [other]="!personal()" />
     }

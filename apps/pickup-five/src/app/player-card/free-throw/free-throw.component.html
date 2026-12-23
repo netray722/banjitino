@@ -1,0 +1,76 @@
+<div class="row">
+  <h2>Free Throw</h2>
+  <strong>{{ made() }} / {{ shots().length }} made</strong>
+</div>
+<div class="court" (pointerdown)="down($event)" (pointerup)="up($event)" (pointercancel)="cancel()">
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M0 55H100V100H0Z" fill="#a85932" />
+    <g stroke="#ffe7c6" opacity=".58" fill="none" stroke-width=".6">
+      <path d="M36 56L20 86H80L64 56ZM0 56H100M0 97H100" />
+      <ellipse cx="50" cy="85" rx="30" ry="9" />
+    </g>
+    <path d="M50 12V54" stroke="#20212e" stroke-width="4" />
+    <rect x="29" y="7" width="42" height="23" rx="1" stroke="#fff" fill="#364360" />
+    <path d="M42 28V17H58V28" fill="none" stroke="#fff" />
+    <g fill="none" stroke="#eee" stroke-width=".5">
+      <path d="M42 28L46 39H54L58 28M45 28L50 39L55 28M43 32L55 35L47 39M57 32L45 35L52 39" />
+    </g>
+    <ellipse cx="50" cy="28" rx="8" ry="1.7" stroke="#ff6b38" stroke-width="1.4" fill="#3f2729" />
+  </svg>
+  <pf-card-figure [player]="player()" [game]="true" [action]="flying() ? 'Flight' : ''" />
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <g
+      [attr.transform]="'translate(' + ball().x + ' ' + ball().y + ') scale(' + ball().r + ')'"
+      stroke="#1d1213"
+      stroke-width=".12"
+    >
+      <circle
+        r="1"
+        [attr.fill]="
+          player().design?.ball === 'Gold'
+            ? '#ffcd20'
+            : player().design?.ball === 'Night'
+              ? '#7279b7'
+              : '#ff853f'
+        "
+      />
+      <path d="M-1 0H1M0 -1V1M-.7 -.7Q0 0 -.7 .7M.7 -.7Q0 0 .7 .7" fill="none" />
+    </g>
+  </svg>
+</div>
+<p role="status">{{ status() }}</p>
+@if (shots().length < 5) {
+  <label
+    >Power · {{ power() }}%<input
+      type="range"
+      min="10"
+      max="100"
+      #meter
+      [value]="power()"
+      (input)="power.set(+meter.value)"
+  /></label>
+  <button class="primary" [disabled]="flying()" (click)="shoot()">
+    Shoot · {{ shots().length + 1 }} of 5
+  </button>
+} @else {
+  <p>Round complete · {{ made() }} / 5</p>
+  @if (!saved() && progress().rounds === round) {
+    <button [disabled]="p.busy()" (click)="save()">
+      {{ p.busy() ? 'Saving…' : 'Retry save' }}
+    </button>
+  } @else {
+    <button class="primary" (click)="replay()">Play again</button>
+  }
+}
+<small
+  >Best {{ progress().best }}/5 · Streak {{ progress().streak }} · Longest
+  {{ progress().longest }} · {{ progress().makes }} makes</small
+>
+<div class="actions">
+  <button (click)="toggleSound()">Sound {{ sound() ? 'on' : 'off' }}</button>
+  @if (device.supportsHaptics) {
+    <button (click)="device.toggle('haptic')">
+      Vibration {{ device.haptic() ? 'on' : 'off' }}
+    </button>
+  }
+</div>

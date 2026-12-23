@@ -1,0 +1,46 @@
+:host {
+  display: grid;
+  gap: 12px;
+}
+.album {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+  gap: 10px;
+}
+.album button[data-tier] {
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(
+      ellipse at 50% -20%,
+      color-mix(in srgb, var(--tier) 24%, transparent),
+      transparent 78%
+    ),
+    var(--panel);
+  --tier: var(--fg);
+}
+.album button[data-tier='Rare'] {
+  --tier: #5399ff;
+}
+.album button[data-tier='Epic'] {
+  --tier: #b078ed;
+}
+.album button[data-tier='Legendary'] {
+  --tier: #eea529;
+}
+svg {
+  color: var(--tier);
+  filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--tier) 25%, transparent));
+}
+span {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+}
+button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+small,
+p {
+  color: var(--soft);
+}

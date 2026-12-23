@@ -7,12 +7,22 @@ import { box, requireRule } from '../domain/scorebook/box-score';
 import { apply } from '../domain/league';
 import { KEYS, POSITIONS } from '../domain/pickup.constants';
 import type { ChangeDetails } from '../domain/membership/membership.types';
-import { personalGames } from './member-privacy';
+import { personalGames, participation } from './member-privacy';
+import { EMPTY_RECORD, finishRound, hasAccess, REACTIONS } from '../domain/player-face/card';
 import { isAssignableRole } from '../domain/organizer/authorize';
 
 const id = z.int().positive();
 const reason = z.string().trim().min(1).max(400);
 const operations = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('freeThrow'),
+    round: z.int().nonnegative(),
+    shots: z
+      .array(z.strictObject({ aim: z.number().min(-1).max(1), power: z.number().min(0).max(1) }))
+      .length(5),
+  }),
+  z.object({ type: z.literal('cardReaction'), recipient: id, kind: z.enum(REACTIONS) }),
+  z.object({ type: z.literal('allowReactions'), enabled: z.boolean() }),
   z.object({
     type: z.literal('invite'),
     id,
@@ -212,7 +222,57 @@ export async function memberAction(t: Transaction, raw: unknown) {
     guarded(t, 'DELETE FROM member_sessions WHERE player IN (?,?,0) AND ', player, subject);
   } else {
     permit(subject > 0 && self && m?.status === 'claimed' && player === subject);
-    if (a.type === 'deleteAccount') {
+    if (a.type === 'freeThrow' || a.type === 'cardReaction' || a.type === 'allowReactions') {
+      permit(can('ownProfile'));
+      if (a.type === 'freeThrow') {
+        const prev = m.free_throw ? JSON.parse(m.free_throw) : EMPTY_RECORD;
+        requireRule(prev.rounds === a.round, 'Round already recorded. Start a new round.');
+        guarded(
+          t,
+          'UPDATE members SET free_throw=? WHERE player=? AND ',
+          JSON.stringify(finishRound(prev, a.shots)),
+          subject,
+        );
+      } else if (a.type === 'allowReactions') {
+        guarded(
+          t,
+          'UPDATE members SET reactions_enabled=? WHERE player=? AND ',
+          Number(a.enabled),
+          subject,
+        );
+      } else {
+        permit(
+          a.recipient !== subject &&
+            league.players.some((p) => p.id === a.recipient && !p.archived),
+        );
+        permit(
+          await db
+            .prepare(
+              "SELECT 1 FROM members WHERE player=? AND status='claimed' AND reactions_enabled=1",
+            )
+            .bind(a.recipient)
+            .first(),
+        );
+        const prior = await db
+          .prepare('SELECT sent,total FROM card_reactions WHERE recipient=? AND sender=?')
+          .bind(a.recipient, subject)
+          .first<{ sent: number; total: number }>();
+        requireRule(
+          !prior || t.now - prior.sent >= 86400000,
+          'You can react to this teammate once every 24 hours.',
+        );
+        guarded(
+          t,
+          'INSERT OR REPLACE INTO card_reactions(recipient,sender,kind,sent,total) SELECT ?,?,?,?,? WHERE ',
+          a.recipient,
+          subject,
+          a.kind,
+          t.now,
+          (prior?.total ?? 0) + 1,
+        );
+      }
+      return 'Player card updated';
+    } else if (a.type === 'deleteAccount') {
       requireRule(m.role !== 'owner', 'Transfer ownership before deleting this account.');
       for (const table of [
         'members',
@@ -240,6 +300,17 @@ export async function memberAction(t: Transaction, raw: unknown) {
     } else if (a.type === 'editSelf') {
       permit(can('ownProfile'));
       if (a.appearance) {
+        const progress = {
+          ...(m.free_throw ? JSON.parse(m.free_throw) : EMPTY_RECORD),
+          nights: Math.max(
+            m.card_nights,
+            participation(league, -1).directory[subject]?.nights ?? 0,
+          ),
+        };
+        requireRule(
+          [a.appearance, ...(a.appearance.saved ?? [])].every((look) => hasAccess(look, progress)),
+          'Unlock this cosmetic before saving.',
+        );
         const character = a.appearance.character ?? readAppearance(m.appearance).character;
         guarded(
           t,

@@ -92,3 +92,22 @@ it('does not offer editing in Player preview', async () => {
   expect(root.textContent).not.toContain('Edit profile');
   expect(root.querySelector('.preview-guard:disabled')).not.toBeNull();
 });
+
+it('keeps an inactive look private in the draft and preserves both looks after a failed save', async () => {
+  const { fixture, root, click, saveProfile } = await profile();
+  await click('Studio');
+  await click('Duplicate look');
+  await click('Card');
+  const style = root.querySelector<HTMLSelectElement>('pf-card-studio select')!;
+  style.value = 'Classic';
+  style.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  await click('Use My look');
+  expect(root.querySelector('.player-card')?.getAttribute('data-style')).toBe('Premium');
+  await click('Save profile');
+  await click('Save profile');
+  const data = saveProfile.mock.calls[0][0];
+  expect(data.appearance.saved).toHaveLength(1);
+  expect(data.appearance.saved[0].design.style).toBe('Classic');
+  expect(saveProfile.mock.calls[1][0]).toEqual(data);
+});

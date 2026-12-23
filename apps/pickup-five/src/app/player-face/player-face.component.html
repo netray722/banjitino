@@ -9,51 +9,53 @@
     stroke-linejoin="round"
     stroke-linecap="round"
   >
-    <rect width="100" height="100" [attr.fill]="palette[c.backdrop]" stroke="none" />
-    <g fill="#fff" opacity=".2" stroke="none">
-      @switch (c.pattern) {
-        @case (1) {
-          <path
-            d="M50 55L0 12V32ZM50 55L30 0H10ZM50 55L83 0H100ZM50 55L100 23V43ZM50 55L100 63V85ZM50 55L0 59V80Z"
-          />
+    @if (!headOnly()) {
+      <rect width="100" height="100" [attr.fill]="palette[c.backdrop]" stroke="none" />
+      <g fill="#fff" opacity=".2" stroke="none">
+        @switch (c.pattern) {
+          @case (1) {
+            <path
+              d="M50 55L0 12V32ZM50 55L30 0H10ZM50 55L83 0H100ZM50 55L100 23V43ZM50 55L100 63V85ZM50 55L0 59V80Z"
+            />
+          }
+          @case (2) {
+            <path d="M0 60L60 0H80L0 80ZM0 94L94 0H100L0 100Z" />
+          }
+          @case (3) {
+            <circle cx="50" cy="50" r="41" fill="none" stroke="white" stroke-width="4" />
+            <path d="M0 47H100V51H0Z" />
+          }
         }
-        @case (2) {
-          <path d="M0 60L60 0H80L0 80ZM0 94L94 0H100L0 100Z" />
-        }
-        @case (3) {
-          <circle cx="50" cy="50" r="41" fill="none" stroke="white" stroke-width="4" />
-          <path d="M0 47H100V51H0Z" />
-        }
+      </g>
+      <path d="M2 104Q6 79 35 74L39 61H61L65 74Q94 79 98 104" [attr.fill]="skin" />
+      <path d="M38 67L64 69L60 78L50 83L36 73Z" fill="#351726" opacity=".45" stroke="none" />
+      <path d="M8 102L16 81L33 74Q50 91 67 74L84 81L92 102" [attr.fill]="shirt" />
+      <path
+        d="M32 76Q50 94 68 76M20 80L13 99M80 80L87 99"
+        stroke-width="3"
+        fill="none"
+        [attr.stroke]="edge ?? trim"
+      />
+      @if (c.kit === 1) {
+        <path d="M28 82V100M36 86V100M64 86V100M72 82V100" opacity=".5" [attr.stroke]="trim" />
       }
-    </g>
-    <path d="M2 104Q6 79 35 74L39 61H61L65 74Q94 79 98 104" [attr.fill]="skin" />
-    <path d="M38 67L64 69L60 78L50 83L36 73Z" fill="#351726" opacity=".45" stroke="none" />
-    <path d="M8 102L16 81L33 74Q50 91 67 74L84 81L92 102" [attr.fill]="shirt" />
-    <path
-      d="M32 76Q50 94 68 76M20 80L13 99M80 80L87 99"
-      stroke-width="3"
-      fill="none"
-      [attr.stroke]="edge ?? trim"
-    />
-    @if (c.kit === 1) {
-      <path d="M28 82V100M36 86V100M64 86V100M72 82V100" opacity=".5" [attr.stroke]="trim" />
-    }
-    @if (c.kit === 2) {
-      <path d="M27 101L73 80" stroke="#ff493c" stroke-width="8" />
-    }
-    <text
-      x="50"
-      y="98"
-      text-anchor="middle"
-      font-weight="900"
-      font-size="14"
-      stroke="none"
-      [attr.fill]="trim"
-    >
-      {{ c.number }}
-    </text>
-    @if (c.accessory === 3) {
-      <path d="M31 75Q50 99 69 75" fill="none" stroke="#ffd451" />
+      @if (c.kit === 2) {
+        <path d="M27 101L73 80" stroke="#ff493c" stroke-width="8" />
+      }
+      <text
+        x="50"
+        y="98"
+        text-anchor="middle"
+        font-weight="900"
+        font-size="14"
+        stroke="none"
+        [attr.fill]="trim"
+      >
+        {{ c.number }}
+      </text>
+      @if (c.accessory === 3) {
+        <path d="M31 75Q50 99 69 75" fill="none" stroke="#ffd451" />
+      }
     }
     <g [attr.transform]="signature()?.transform">
       @if (c.hair === 9 || c.hair === 4) {
@@ -230,7 +232,7 @@
         <path d="M56 61Q65 60 70 68" stroke="white" stroke-width="4" fill="none" />
       }
     </g>
-    @if (c.accessory === 4) {
+    @if (c.accessory === 4 && !headOnly()) {
       <g transform="translate(23 76) rotate(-23)">
         <circle r="18" fill="#ff823b" />
         <path

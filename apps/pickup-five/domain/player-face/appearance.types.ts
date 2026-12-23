@@ -1,3 +1,4 @@
+import type { CardDesign, SavedLook } from './card.types';
 export interface Character {
   skin: number;
   face: number;
@@ -20,6 +21,9 @@ export interface Avatar {
   character?: Character;
 }
 export interface Appearance {
+  name?: string;
+  design?: CardDesign;
+  saved?: SavedLook[];
   key: string;
   card: string;
   character?: Character;

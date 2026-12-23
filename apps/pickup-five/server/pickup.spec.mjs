@@ -472,6 +472,75 @@ const character = {
   backdrop: 5,
   pattern: 2,
 };
+test('protect card drafts, earned items, private shots and one reaction per pair per 24 hours', async (t) => {
+  const { owner, client, db } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const p = client(),
+    q = client();
+  await claim(owner, p, 3, 'studio@example.test');
+  await claim(owner, q, 4, 'other@example.test');
+  const appearance = (await p.get()).membership.appearance;
+  const { favorites, recent, ...baseLook } = appearance;
+  const saved = { ...baseLook, name: 'Private outfit' };
+  const edit = (looks, status = 200) =>
+    p.post(
+      'editSelf',
+      { nickname: '', positions: [], appearance: { ...appearance, saved: looks } },
+      status,
+    );
+  await edit([saved]);
+  await edit(Array(5).fill(saved), 400);
+  await edit([{ ...saved, card: 'Arcade' }], 400);
+  assert.equal((await p.get()).membership.appearance.saved[0].name, saved.name);
+  const shots = Array(5).fill({ aim: 0, power: 0.72 });
+  await p.post('freeThrow', { round: 0, shots: shots.slice(1) }, 400);
+  await p.post('freeThrow', { round: 0, shots });
+  await p.post('freeThrow', { round: 0, shots }, 400);
+  assert.equal((await p.get()).membership.cardProgress.best, 5);
+  const design = {
+    style: 'Arcade',
+    body: 'Lean',
+    pose: 'Shooting',
+    shorts: 'Ink',
+    shoes: 'Ivory',
+    ball: 'Night',
+    border: 'Copper',
+    finish: 'Satin',
+    lettering: 'Sport',
+    playstyle: 'Playmaker',
+    move: 'Crossover',
+    favorite: 'Sam',
+    celebration: 'Flame',
+    badges: ['Hooper'],
+  };
+  const customize = (design, status = 200) =>
+    p.post(
+      'editSelf',
+      { nickname: '', positions: [], appearance: { ...appearance, design, saved: [saved] } },
+      status,
+    );
+  await customize({ ...design, shoes: 'Electric' }, 400);
+  await customize({ ...design, style: 'Invalid' }, 400);
+  await customize(design);
+  assert.deepEqual((await q.get()).league.players.find((v) => v.id === 3).design, design);
+  const reaction = { recipient: 4, kind: 'Respect' };
+  await p.post('cardReaction', { ...reaction, recipient: 3 }, 403);
+  await p.post('cardReaction', reaction);
+  await p.post('cardReaction', { ...reaction, kind: 'On fire' }, 400);
+  const other = await q.get();
+  assert.equal(other.membership.cardProgress.best, 0);
+  assert.equal(other.membership.cardProgress.feed[0].sender, 3);
+  assert.ok(!JSON.stringify(other).includes(saved.name));
+  assert.equal((await owner.get()).membership.cardProgress, undefined);
+  await db.prepare('UPDATE card_reactions SET sent=sent-86400001').run();
+  await q.post('allowReactions', { enabled: false });
+  await p.post('cardReaction', reaction, 403);
+  await q.post('allowReactions', { enabled: true });
+  await p.post('cardReaction', reaction);
+  assert.equal((await q.get()).membership.cardProgress.feed[0].total, 2);
+  await p.post('deleteAccount');
+  assert.deepEqual((await q.get()).membership.cardProgress.feed, []);
+});
 test('bind invites, reject uploads and validate appearance preferences', async (t) => {
   const { owner, client } = await emulator(t, false);
   await owner.post('setLockdown', { enabled: false });
@@ -684,6 +753,28 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   await p.get('', 403);
   await owner.post('login', { password: 'owner-local' });
   assert.equal((await owner.get()).owner, true);
+});
+test('keeps earned cosmetics across a correction while displaying current career nights', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const member = client();
+  await claim(owner, member, 3, 'rewards@example.test');
+  const before = await owner.get('?backup');
+  const initial = (await member.get()).membership.cardProgress.nights;
+  await owner.post('night', {
+    season: 0,
+    name: 'Open',
+    free: false,
+    date: '2026-02-10',
+    historical: false,
+  });
+  await owner.post('checkIn', { id: 3 });
+  await owner.post('closeNight');
+  assert.equal((await member.get()).membership.cardProgress.nights, initial + 1);
+  await owner.post('restore', { data: before });
+  const { membership } = await member.get();
+  assert.equal(membership.directory[3]?.nights ?? 0, initial);
+  assert.equal(membership.cardProgress.nights, initial + 1);
 });
 test('keeps Open Night results in Career across corrections and backup restore', async (t) => {
   const { owner } = await emulator(t);

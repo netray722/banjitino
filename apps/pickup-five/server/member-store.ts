@@ -1,4 +1,5 @@
 import { visibleAvatar, readAppearance } from './appearance';
+import { EMPTY_RECORD } from '../domain/player-face/card';
 import { assignLegacyNumbers } from '../domain/jersey-numbers';
 import type { League } from '../domain/pickup.types';
 import { EMPTY } from '../domain/pickup.constants';
@@ -186,16 +187,23 @@ export async function snapshot(c: Context, league: League) {
     const avatars = new Map(
       (
         await db
-          .prepare("SELECT player,appearance FROM members WHERE status!='pending'")
-          .all<{ player: number; appearance: string | null }>()
-      ).results.map((m) => [m.player, readAppearance(m.appearance)]),
+          .prepare(
+            "SELECT player,appearance,status,reactions_enabled,card_nights,free_throw FROM members WHERE status!='pending'",
+          )
+          .all<MemberRow>()
+      ).results.map((m) => [m.player, m]),
     );
     for (const player of view.players) {
       delete player.photo;
       delete player.avatar;
       delete player.card;
-      const look = avatars.get(player.id);
-      if (look) {
+      delete player.design;
+      delete player.acceptsReactions;
+      const row = avatars.get(player.id);
+      if (row) {
+        const look = readAppearance(row.appearance);
+        player.design = look.design;
+        player.acceptsReactions = row.status === 'claimed' && !!row.reactions_enabled;
         player.avatar = visibleAvatar(look, player.nickname || player.name);
         player.card = look.card;
         if (
@@ -203,8 +211,23 @@ export async function snapshot(c: Context, league: League) {
           player.id === subject &&
           can('ownProfile') &&
           !c.request.headers.has('X-Pickup-Preview')
-        )
+        ) {
           membership.appearance = look;
+          const directory = membership.directory ?? participation(league, -1).directory;
+          membership.cardProgress = {
+            ...(row.free_throw ? JSON.parse(row.free_throw) : EMPTY_RECORD),
+            nights: Math.max(row.card_nights, directory[subject]?.nights ?? 0),
+            accepting: !!row.reactions_enabled,
+            feed: (
+              await db
+                .prepare(
+                  'SELECT sender,kind,sent,total FROM card_reactions WHERE recipient=? ORDER BY sent DESC',
+                )
+                .bind(subject)
+                .all()
+            ).results,
+          };
+        }
       }
     }
   }

@@ -124,6 +124,9 @@ A **night** where anyone can come and play without signing up for a season. It b
 **Check-in**\
 The record of a **player** arriving for a **night**. Registration and sign-in are separate events.
 
+**Career nights**\
+The number of distinct **Season Nights** and **Open Nights** on which a **player** checked in or appeared in a recorded game. A **night** counts once even if the player checked in several times or played multiple games.
+
 **Live court**\
 The current lineup, waiting queue and live game state that members can follow during a **night**.
 
@@ -155,16 +158,52 @@ Up to three teammates with whom the member has the highest qualifying winning re
 Up to three opponents against whom the member has the lowest qualifying win rates. Both lists are private to that member.
 
 **Avatar**\
-The member's active illustration. It shows branded initials, a fixed preset or a custom character made from approved parts. The account retains one character even when a preset is active.
+The **member’s** active illustration, shown as a circular portrait in compact views. It can be branded initials, a fixed preset or a **custom character**.
 
 **NBA portrait**\
 A ready-made **avatar** inspired by an NBA player. A member can pick it by name or use its character parts as a starting point for their own avatar.
 
 **Custom character**\
-A member's own editable **avatar**, assembled from the available parts. The member keeps one character even while using another **avatar**.
+A **member’s** own editable character assembled from approved parts. The **player card** shows the full figure, and other views can use its portrait.
+
+**My Profile**\
+The personal space where a **member** customizes their **player card**, plays mini-games and manages their **account**. **My Progress** is where they review their basketball performance.
 
 **Player card**\
-The shared presentation of an avatar, display name, approved jersey number, positions and card background. Account controls and drafts stay private.
+The two-sided presentation of a **player** that other **members** can see. The front shows their **avatar** and roster identity, and the back shows their basketball interests, chosen badges and participation totals.
+
+**Card Studio**\
+The part of **My Profile** where a **member** creates and previews **looks** for their **player card**.
+
+**Look**\
+One of up to five saved combinations of character, outfit and card styling. Only the active **look** appears on the shared **player card**.
+
+**Collection**\
+A **member’s** album of **cosmetics**, including the items they own and those they can still unlock.
+
+**Rarity**\
+The visual tier of a **cosmetic**. The four tiers are Common, Rare, Epic and Legendary.
+
+**Playstyle**\
+How a **member** describes their approach to basketball, such as Playmaker or Sharpshooter. It is a personal choice independent of their positions and **ability rating**.
+
+**Signature move**\
+A basketball move a **member** identifies with and features on the back of their **player card**.
+
+**Signature celebration**\
+A special action a **member** can trigger on the front of their **player card**.
+
+**Cosmetic**\
+A visual detail a **member** can apply to their **player card** or **avatar**, such as a foil finish. It has no effect on league results or **ability ratings**.
+
+**Achievement badge**\
+A **cosmetic** that a **member** earns and can choose to display on the back of their **player card**.
+
+**Free Throw**\
+The five-shot basketball mini-game in **My Profile**. Its scores, shooting streaks and personal bests are private and independent of league **box scores**.
+
+**Card reaction**\
+A gesture of appreciation one **member** sends another through their **player card**, such as a fist bump.
 
 **Ability rating**\
 An internal assessment used when balancing teams. It is separate from a player’s recorded game statistics.\

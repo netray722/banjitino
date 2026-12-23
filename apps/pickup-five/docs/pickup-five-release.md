@@ -55,6 +55,12 @@ Keep test and production values separate. Store secrets in the Pages environment
 4. Before real enrollment, test delivery to an authorized mailbox and a real test Google account in an isolated, configured environment. Verify password recovery and session revocation. Measure authentication and team balancing against [Workers CPU limits](https://developers.cloudflare.com/workers/platform/limits/) and check D1 usage under polling. Local tests cannot establish production latency or quota headroom.
 5. Record only pass/fail, environment, time and sanitized error categories. If delivery fails, check the status-only Worker warning against [Resend errors](https://resend.com/docs/api-reference/errors). A 400 with an empty provider log can indicate an invalid key. Check sender verification, API scopes and quota. Use the provider's copy control for a new key and store it as an encrypted Pages secret. For Google errors, compare the exact origin and audience. Keep enrollment closed until these checks pass.
 
+## Interactive player cards
+
+Apply [0010](../migrations/0010_player_cards.sql) to PICKUP after 0009 before deploying the updated Worker. The migration adds account progress and reactions. Existing appearance JSON and league records stay in place.
+
+Verify with two test members. Check that historical nights unlock cosmetics, switching looks preserves the original character, and Free Throw progress follows the account. Confirm only the active look is shared, a second reaction within 24 hours fails and deleting a test account clears its reactions without changing league history.
+
 ## Appearance migration 0008
 
 1. Rehearse [0008](../migrations/0008_member_appearance.sql) on an isolated copy after 0007. Include claimed, suspended and pending records, both ends of the old ID range and a guest. Record the account and basketball counts first.

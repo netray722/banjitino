@@ -10,6 +10,7 @@ import { SKINS, HAIR, BACKDROPS } from './player-face.constants';
   host: { 'aria-hidden': 'true' },
 })
 export class PlayerFace {
+  readonly headOnly = input(false);
   readonly avatar = input<Avatar>();
   protected readonly palette = PALETTE;
   protected readonly tones = COMPLEXION;

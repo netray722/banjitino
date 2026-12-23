@@ -1,24 +1,112 @@
-@let v = player();
-<section class="player-card" [attr.data-style]="styleIndex()">
-  <svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <g fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-18 270 90)">
-      <path d="M140 -50V220M344 -60V240M344 55H265V125H344M343 0C155 0 155 180 343 180" />
-      <circle cx="265" cy="90" r="35" />
-      <circle cx="140" cy="90" r="32" />
-    </g>
-  </svg>
-  <div class="eyeline">
-    PICKUP <i>FIVE</i> <span>{{ self() ? 'Your player card' : 'Player card' }}</span>
-  </div>
-  <div class="bio">
-    <div class="face">
-      <ng-content select="[portrait]" /><pf-face [id]="v.id" [avatar]="v.avatar" />
+@let v = player(); @let look = d();
+<div class="stage" [class.compact]="compact()" [class.showcase]="showcase()">
+  <section
+    class="player-card"
+    [attr.data-style]="look.style"
+    [attr.data-bg]="v.card"
+    [attr.data-edge]="look.border"
+    [attr.data-finish]="look.finish"
+    [attr.data-action]="action()"
+    [style.--glint]="light() + '%'"
+    [style.transform]="tilt()"
+    [class.back]="back()"
+  >
+    <div class="surface">
+      <header>
+        <span>PICKUP <i>FIVE</i></span
+        ><small>{{ look.style }} Edition</small>
+      </header>
+      @if (!back()) {
+        <div
+          class="art"
+          (pointerdown)="down($event)"
+          (pointermove)="drag($event)"
+          (pointerup)="release()"
+          (pointercancel)="release()"
+        >
+          <svg viewBox="0 0 320 265" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g fill="none" stroke="currentColor" opacity=".36">
+              <path
+                d="M0 244H320M0 236H320M0 203H320M0 170H320M28 265L142 150M292 265L178 150M110 265L152 150M210 265L168 150"
+              />
+              <ellipse cx="160" cy="210" rx="122" ry="27" stroke-width="2" />
+              <ellipse cx="160" cy="210" rx="115" ry="24" />
+              <circle cx="160" cy="116" r="102" />
+              <circle cx="160" cy="116" r="98" stroke-dasharray="1 5" stroke-width="4" />
+            </g>
+          </svg>
+          <strong [class.three]="(v.jersey ?? v.id) > 99" aria-hidden="true">{{
+            v.jersey ?? v.id
+          }}</strong>
+          <button
+            type="button"
+            class="link artwork"
+            aria-label="Play basketball animation"
+            (click)="respond($event)"
+          >
+            @if (!v.avatar || v.avatar.key === 'custom' || v.avatar.key === 'default') {
+              <pf-card-figure [player]="v" [action]="action()" />
+            } @else {
+              <pf-face class="preset" [avatar]="v.avatar" [id]="v.id" />
+            }
+          </button>
+          <span class="tag">{{ look.playstyle }}</span>
+        </div>
+        <div class="name" [attr.data-letter]="look.lettering">
+          <div class="portrait">
+            <pf-face [id]="v.id" [avatar]="v.avatar" /><ng-content select="[portrait]" />
+          </div>
+          <div>
+            <h2>{{ v.nickname || v.name }}</h2>
+            <small>{{ v.positions.join(' · ') || 'Player' }}</small>
+          </div>
+          <b>#{{ v.jersey ?? v.id }}</b>
+        </div>
+      } @else {
+        <div class="facts">
+          <h2>{{ v.nickname || v.name }}</h2>
+          <small>Playstyle</small><b>{{ look.playstyle }}</b> <small>Signature move</small
+          ><b>{{ look.move }}</b>
+          @if (look.favorite) {
+            <small>Favorite player</small><b>{{ look.favorite }}</b>
+          }
+          @if (totals(); as t) {
+            <small>Career</small
+            ><b
+              >{{ t.nights }} {{ t.nights === 1 ? 'night' : 'nights' }} · {{ t.games }}
+              {{ t.games === 1 ? 'game' : 'games' }} · {{ t.seasons }}
+              {{ t.seasons === 1 ? 'season' : 'seasons' }}</b
+            >
+          }
+          <div>
+            @for (b of look.badges; track b) {
+              <span>{{ b }}</span>
+            }
+          </div>
+        </div>
+      }
     </div>
-    <div class="name">
-      <h2>{{ v.nickname || v.name }}</h2>
-      <span>{{ v.positions.join(' · ') || 'Player' }}</span>
-    </div>
-    <strong><small>#</small>{{ v.jersey ?? v.id }}</strong>
+  </section>
+  <div class="controls">
+    <button type="button" class="link" (click)="back.set(!back())" [attr.aria-pressed]="back()">
+      <svg
+        width="19"
+        height="19"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M2 12a10 6 0 1 1 3 4M2 20v-6h6" />
+        <path d="M12 2v20" stroke-dasharray="3 3" /></svg
+      >{{ back() ? 'Show front' : 'Flip card' }}
+    </button>
+    @if (!back()) {
+      <button class="link" type="button" (click)="celebrate()">
+        {{ action() ? action() + '!' : 'Celebrate' }}
+      </button>
+    }
   </div>
-  <footer><ng-content /></footer>
-</section>
+</div>
+<footer><ng-content /></footer>
