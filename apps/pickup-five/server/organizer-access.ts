@@ -1,4 +1,5 @@
 import type { AccessRole, Assignment } from '../domain/organizer/access.types';
+import { isAssignableRole } from '../domain/organizer/authorize';
 import { DEFAULT_ROLES, PERMISSIONS, KIOSK_ACTIONS } from '../domain/organizer/access.constants';
 import { requireRule } from '../domain/scorebook/box-score';
 import type { League } from '../domain/pickup.types';
@@ -44,6 +45,15 @@ export async function changeAccess(
   if (a.type === 'saveRole' || a.type === 'deleteRole') {
     if (a.type === 'deleteRole') {
       requireRule(current && !builtin, 'Only custom roles can be deleted.');
+      requireRule(
+        !(await db
+          .prepare(
+            "SELECT 1 FROM invitations WHERE role=? AND expires>? UNION ALL SELECT 1 FROM members WHERE status='pending' AND role=? LIMIT 1",
+          )
+          .bind(current.id, Date.now(), current.id)
+          .first()),
+        'Change or revoke outstanding invitations and resolve pending claims for this role first.',
+      );
       requireRule(
         !assignments.some((v) => v.role === a.role || v.temporary === a.role),
         'Reassign all players before deleting this role.',
@@ -96,10 +106,7 @@ export async function changeAccess(
     const duration = a.duration;
     const permanent = duration === 'permanent';
     const cancel = duration === 'cancel';
-    requireRule(
-      cancel || (current && !['owner', 'public', 'kiosk'].includes(current.id)),
-      'Choose an assignable role.',
-    );
+    requireRule(cancel || (current && isAssignableRole(current)), 'Choose an assignable role.');
     const now = Date.now();
     const until = duration === 'day' ? now + 86400000 : duration === 'date' ? a.until : null;
     const night = duration === 'tonight' ? league.nights.find((n) => !n.closed)?.id : null;

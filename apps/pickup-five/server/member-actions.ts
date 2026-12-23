@@ -8,22 +8,22 @@ import { apply } from '../domain/league';
 import { KEYS, POSITIONS } from '../domain/pickup.constants';
 import type { ChangeDetails } from '../domain/membership/membership.types';
 import { personalGames } from './member-privacy';
+import { isAssignableRole } from '../domain/organizer/authorize';
 
 const id = z.int().positive();
 const reason = z.string().trim().min(1).max(400);
 const operations = z.discriminatedUnion('type', [
   z.object({
-    type: z.enum([
-      'invite',
-      'cancelInvite',
-      'approve',
-      'reject',
-      'suspend',
-      'reinstate',
-      'transfer',
-    ]),
+    type: z.literal('invite'),
     id,
+    role: z.string().optional(),
     email: z.email().max(254).optional(),
+  }),
+  z.object({ type: z.literal('editInviteRole'), id, role: z.string() }),
+  z.object({ type: z.literal('cancelInvite'), id }),
+  z.object({
+    type: z.enum(['approve', 'reject', 'suspend', 'reinstate', 'transfer']),
+    id,
   }),
   z.object({ type: z.enum(['deleteAccount', 'selfCheckIn']) }),
   z.object({
@@ -128,37 +128,65 @@ export async function memberAction(t: Transaction, raw: unknown) {
     .prepare('SELECT * FROM members WHERE player=?')
     .bind(player)
     .first<MemberRow>();
-  if (a.type === 'invite' || a.type === 'cancelInvite') {
+  if (a.type === 'invite' || a.type === 'cancelInvite' || a.type === 'editInviteRole') {
     permit(can('invite') && !m && !profile.archived);
+    const previous = await db
+      .prepare('SELECT role FROM invitations WHERE player=? AND expires>?')
+      .bind(player, t.now)
+      .first<string>('role');
+    permit(owner || !previous || previous === 'player');
     if (
       await db.prepare('SELECT player FROM unclaimed_history WHERE player=?').bind(player).first()
     )
       permit(owner);
-    guarded(t, 'DELETE FROM invitations WHERE player=? AND ', player);
-    if (a.type === 'invite') {
-      t.key = crypto.randomUUID();
-      guarded(
-        t,
-        'INSERT INTO invitations SELECT ?,?,?,? WHERE ',
-        player,
-        await accessDigest(t.key),
-        t.now + 48 * 3600000,
-        a.email ? await accessDigest(a.email.toLowerCase()) : null,
-      );
+    const previousName = t.roles.find((r) => r.id === previous)?.name;
+    if (a.type === 'cancelInvite') {
+      requireRule(previous, 'Invitation is no longer active.');
+      guarded(t, 'DELETE FROM invitations WHERE player=? AND ', player);
+      return `Revoked invitation for player ${player} · ${previousName}`;
     }
+    const role = a.role ?? previous ?? 'player';
+    permit(owner || role === 'player');
+    const selected = t.roles.find((r) => r.id === role);
+    requireRule(selected && isAssignableRole(selected), 'Choose an assignable role.');
+    if (role !== 'player' && subject === 0)
+      requireRule(
+        await db.prepare("SELECT 1 FROM members WHERE role='owner' AND status='claimed'").first(),
+        'Complete initial ownership transfer before inviting another role.',
+      );
+    if (a.type === 'editInviteRole') {
+      permit(owner);
+      requireRule(previous, 'Invitation is no longer active.');
+      guarded(t, 'UPDATE invitations SET role=? WHERE player=? AND ', role, player);
+      return `Changed invitation for player ${player} · ${previousName} → ${selected.name}`;
+    }
+    guarded(t, 'DELETE FROM invitations WHERE player=? AND ', player);
+    t.key = crypto.randomUUID();
+    guarded(
+      t,
+      'INSERT INTO invitations(player,digest,expires,recipient,role) SELECT ?,?,?,?,? WHERE ',
+      player,
+      await accessDigest(t.key),
+      t.now + 48 * 3600000,
+      a.email ? await accessDigest(a.email.toLowerCase()) : null,
+      role,
+    );
+    return previous
+      ? `Replaced invitation for player ${player} · ${previousName} → ${selected.name}`
+      : `Invited player ${player} · ${selected.name}`;
   } else if (a.type === 'approve' || a.type === 'reject') {
     permit(owner && subject !== player && m?.status === 'pending' && !profile.archived);
-    if (
-      await db.prepare('SELECT player FROM unclaimed_history WHERE player=?').bind(player).first()
-    )
-      permit(owner);
+    const preset = t.roles.find((r) => r.id === m.role);
+    if (a.type === 'approve')
+      requireRule(preset && isAssignableRole(preset), 'Invalid claim role.');
     guarded(
       t,
       a.type === 'approve'
-        ? "UPDATE members SET status='claimed',role='player' WHERE player=? AND "
+        ? "UPDATE members SET status='claimed' WHERE player=? AND "
         : 'DELETE FROM members WHERE player=? AND ',
       player,
     );
+    return `${a.type === 'approve' ? 'Approved' : 'Rejected'} claim for player ${player} · ${preset?.name ?? m.role}`;
   } else if (a.type === 'suspend' || a.type === 'reinstate') {
     permit(
       owner &&

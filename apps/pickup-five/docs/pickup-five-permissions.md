@@ -42,6 +42,20 @@ The table shows [approved defaults](pickup-five-membership.md#default-capabiliti
 - **Ownership is separate.** The owner holds every permission. Creating a role with every box checked cannot grant [owner-only powers](pickup-five-membership.md#owner-only-powers). Exporting data does not grant restoration rights.
 - **Review is independent.** Permission to review corrections never authorizes a reviewer to approve their own requested change. Reclaiming a deleted account also requires the owner.
 
+## Invitation permissions
+
+Enforce [preset roles](pickup-five-membership.md#invitation-roles) on the server. Check the actor’s current authority, the existing invitation and the requested role together. Identify built-in roles by their stable identity even when renamed.
+
+| Action | Owner | Other member with `invite` |
+| --- | :---: | :---: |
+| View preset names and invitation status | Yes | Yes |
+| Issue, replace or revoke a Player invitation for a first claim | Yes | Yes |
+| Issue, replace or revoke an Admin or custom role invitation | Yes | No |
+| Edit a preset on an outstanding invitation | Yes | No |
+| Issue, replace, revoke or approve a reclaim | Yes | No |
+
+Reject a delegated attempt to replace an Admin or custom role invitation even when the replacement requests Player or omits the role. Also reject a delegated attempt to upgrade a Player invitation. Never accept Owner, Public or Kiosk as presets. Read the saved preset at claim time and ignore any role supplied by the recipient.
+
 ## Owner preview
 
 Only a linked owner can start [Preview as Player](pickup-five-experience.md#preview-as-player). Filter reads on the server using the current Player role and the owner’s own player ID. Deny writes, exports and owner-only endpoints in preview. Log entry and authorized private reads. Keep the same session expiry, respect lockdown and allow immediate exit in that tab. The preview is unavailable to Admin, kiosk and emergency recovery sessions.
@@ -79,7 +93,7 @@ Default signed-in access. Enforce these boundaries before returning data, includ
 | Published box scores, averages, progress, personal bests and win percentage | Yes  | No            | With individual statistics permission  |
 | League table with column sorting                                            | No   | No            | With `allStats`                        |
 | Ranks, MVP scores, percentiles and awards                                   | No   | No            | With `allStats` and `viewRankings`     |
-| Membership table with claim status, effective role and temporary expiry     | No   | No            | With `invite`                          |
+| Membership table with status, preset or effective role and temporary expiry | No   | No            | With `invite`                          |
 | Chemistry and Rivals                                                        | Yes  | No            | No                                     |
 | Internal ability ratings                                                    | No   | No            | Only with ratings permission           |
 | Email and account details                                                   | Own  | No            | Restricted to authorized account tasks |

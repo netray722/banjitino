@@ -5,6 +5,7 @@ it('requires owner review for returning members and separates claims from invita
   const members = [
     { player: 1, status: 'unclaimed', reclaim: true },
     { player: 2, status: 'pending', email: 'test@example.test' },
+    { player: 3, status: 'invited', roleName: 'Scorekeeper', presetRole: 'custom' },
   ];
   TestBed.configureTestingModule({
     providers: [
@@ -27,5 +28,8 @@ it('requires owner review for returning members and separates claims from invita
   expect(text).toContain('owner handles returning accounts');
   expect(text).not.toContain('Approve claim');
   expect(text).toContain('Taylor');
+  const elevated = fixture.nativeElement.querySelectorAll('article')[2];
+  expect(elevated.textContent).toMatch(/Scorekeeper\s+\(preset\)/);
+  expect(elevated.querySelector('button')).toBeNull();
   expect(text).not.toContain('Suspend');
 });

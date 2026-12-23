@@ -40,7 +40,7 @@ export interface Context {
   can: (...permissions: Permission[]) => boolean;
 }
 export interface Transaction extends Context {
-  autoClaim?: number;
+  autoClaim?: { player: number; role: string };
   league: League;
   writer: string;
   statements: D1PreparedStatement[];

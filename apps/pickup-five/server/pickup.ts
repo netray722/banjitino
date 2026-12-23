@@ -2,7 +2,7 @@ import { playerStatistics } from './player-statistics';
 import type { Env } from './pickup-env.types';
 import type { Context, Transaction } from './member.types';
 import { context, response, changeSession } from './member-session';
-import { authenticate, invitation, limit } from './member-auth';
+import { authenticate, invitation, limit, startMemberSession } from './member-auth';
 import { load, persist, snapshot } from './member-store';
 import { memberAction } from './member-actions';
 import { leagueAction, protectPhotos, cleanPhotos, expireGrants } from './league-actions';
@@ -28,14 +28,15 @@ async function get(c: Context, url: URL) {
   const params = url.searchParams;
   if (params.has('auth')) {
     const value = params.get('invite');
-    const id = !c.lockdown && value ? await invitation(c, value) : null;
-    const player = id
-      ? (await load(db)).league.players.find((p) => p.id === id && !p.archived)
+    const invite = !c.lockdown && value ? await invitation(c, value) : null;
+    const player = invite
+      ? (await load(db)).league.players.find((p) => p.id === invite.player && !p.archived)
       : null;
     return response({
       lockdown: c.lockdown,
       googleClient: env.GOOGLE_CLIENT_ID,
       player: player ? player.name + ' #' + player.jersey : undefined,
+      roleName: player ? invite?.role.name : undefined,
       invalid: !!value && !player,
     });
   }
@@ -209,7 +210,12 @@ async function handle(request: Request, env: Env) {
   )
     return stale();
   if (t.saveLeague) await cleanPhotos(t).catch(() => undefined);
-  if (t.autoClaim) return changeSession({ ...c, revision: revision + 1 }, t.autoClaim);
+  if (t.autoClaim)
+    return startMemberSession(
+      { ...c, revision: revision + 1 },
+      t.autoClaim.player,
+      t.autoClaim.role,
+    );
   return response(reply ?? { role, key: t.key });
 }
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {

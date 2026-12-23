@@ -54,6 +54,16 @@ export async function leagueAction(t: Transaction, data: Command) {
       t.saveLeague = true;
       return 'Archived player ' + id;
     }
+    if (!owner)
+      requireRule(
+        !(await db
+          .prepare(
+            "SELECT 1 FROM invitations WHERE player=? AND expires>? AND (role!='player' OR player IN (SELECT player FROM unclaimed_history))",
+          )
+          .bind(id, t.now)
+          .first()),
+        'Removing a player with an owner-managed invitation is not permitted.',
+      );
     guarded(t, 'DELETE FROM invitations WHERE player=? AND ', id);
   }
   if (

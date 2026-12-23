@@ -23,6 +23,7 @@ The [unified Players page](pickup-five-experience.md#navigation), [membership ta
 
 ### Membership v2
 
+- [0019 · Preset a permanent role on an invitation](adr/0019-invitation-roles.md)
 - [0012 · Verified claims and automatic role access](adr/0012-verified-claims-and-roles.md)
 - [0013 · Shared participation and private progress](adr/0013-shared-participation.md)
 - [0014 · Catalog avatars](adr/0014-catalog-avatars.md)

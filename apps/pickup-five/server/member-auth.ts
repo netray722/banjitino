@@ -5,6 +5,7 @@ import type { Context, MemberRow, Transaction } from './member.types';
 import { accessDigest } from './organizer-access';
 import { changeSession, response } from './member-session';
 import { guarded } from './member-store';
+import { isAssignableRole } from '../domain/organizer/authorize';
 
 const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const emailSchema = z
@@ -156,10 +157,13 @@ async function googleIdentity(c: Context, token: string) {
   return { sub: p.sub, email };
 }
 export async function invitation(c: Context, value: string) {
-  return c.db
-    .prepare('SELECT player FROM invitations WHERE digest=? AND expires>?')
+  const row = await c.db
+    .prepare('SELECT player,role,recipient FROM invitations WHERE digest=? AND expires>?')
     .bind(await accessDigest(value), c.now)
-    .first<number>('player');
+    .first<{ player: number; role: string; recipient: string | null }>();
+  if (!row) return null;
+  const role = c.roles.find((r) => r.id === row.role);
+  return role && isAssignableRole(role) ? { ...row, role } : null;
 }
 export async function authenticate(t: Transaction, raw: unknown) {
   const a = loginSchema.parse(raw);
@@ -172,8 +176,8 @@ export async function authenticate(t: Transaction, raw: unknown) {
     'Sign in to link an account.',
   );
   requireRule(a.type === 'sendCode' || link === (a.type === 'linkAccount'), unavailable);
-  const id = claim && a.invite ? await invitation(t, a.invite) : null;
-  const profile = t.league.players.find((p) => p.id === id && !p.archived);
+  const invite = claim && a.invite ? await invitation(t, a.invite) : null;
+  const profile = t.league.players.find((p) => p.id === invite?.player && !p.archived);
   requireRule(!claim || profile, 'Invitation has expired or was replaced.');
   const google = a.google ? await googleIdentity(t, a.google) : null;
   const email = google?.email ?? a.email;
@@ -186,16 +190,8 @@ export async function authenticate(t: Transaction, raw: unknown) {
     requireRule(a.purpose === 'login', unavailable);
     if (a.type === 'sendCode' && existing?.role !== 'owner') return response({ message: sent });
   }
-  if (claim && id) {
-    const recipient = await db
-      .prepare('SELECT recipient FROM invitations WHERE player=?')
-      .bind(id)
-      .first<string>('recipient');
-    requireRule(
-      !recipient || recipient === (await accessDigest(email)),
-      'Use the invited email address.',
-    );
-  }
+  if (invite?.recipient)
+    requireRule(invite.recipient === (await accessDigest(email)), 'Use the invited email address.');
   const address = await accessDigest(
     [a.purpose, email, link ? subject : '', a.invite ?? ''].join('|'),
   );
@@ -217,26 +213,30 @@ export async function authenticate(t: Transaction, raw: unknown) {
     if (reset) requireRule(a.passwordKey, 'Enter a new password.');
     const password = a.passwordKey ? await passwordHash(t, a.passwordKey) : null;
     if (claim) {
-      requireRule(profile && !existing, 'This email is already linked. Sign in instead.');
+      requireRule(profile && invite && !existing, 'This email is already linked. Sign in instead.');
+      const preset = invite.role;
       const reclaim = !!(await db
         .prepare('SELECT player FROM unclaimed_history WHERE player=?')
         .bind(profile.id)
         .first());
-      if (!reclaim) t.autoClaim = profile.id;
+      if (!reclaim) t.autoClaim = { player: profile.id, role: preset.id };
       guarded(
         t,
-        'INSERT INTO members(player,email,google,password,status) SELECT ?,?,?,?,? WHERE ',
+        'INSERT INTO members(player,email,google,password,status,role) SELECT ?,?,?,?,?,? WHERE ',
         profile.id,
         email,
         google?.sub ?? null,
         password,
         reclaim ? 'pending' : 'claimed',
+        preset.id,
       );
       guarded(t, 'DELETE FROM invitations WHERE player=? AND ', profile.id);
       return {
         summary:
           (reclaim ? 'Requested reclaim for player ' : 'Verified first claim for player ') +
-          profile.id,
+          profile.id +
+          ' · ' +
+          preset.name,
         reply: reclaim
           ? { pending: true, message: 'Returning account sent for owner review.' }
           : undefined,
@@ -292,5 +292,9 @@ export async function authenticate(t: Transaction, raw: unknown) {
     member.temporary && (!member.until_ms || member.until_ms > now)
       ? member.temporary
       : member.role;
-  return changeSession(t, member.player, effective === 'player' ? 'player' : 'admin');
+  return startMemberSession(t, member.player, effective);
+}
+
+export function startMemberSession(c: Context, player: number, role: string) {
+  return changeSession(c, player, role === 'player' ? 'player' : 'admin');
 }
