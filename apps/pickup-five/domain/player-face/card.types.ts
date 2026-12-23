@@ -1,4 +1,14 @@
 import type { Character } from './appearance.types';
+export type CardLayout = 'Arena' | 'Ticket' | 'Blacktop';
+export interface Edition {
+  layout: CardLayout;
+  season?: number;
+  emblem?: string;
+}
+export type ArchivedCard = Pick<
+  import('../pickup.types').Player,
+  'id' | 'name' | 'nickname' | 'positions' | 'jersey' | 'card' | 'avatar' | 'design' | 'edition'
+>;
 export interface CardDesign {
   style: string;
   body: string;
@@ -16,6 +26,8 @@ export interface CardDesign {
   badges: string[];
   season?: number;
   frame?: string;
+  glow?: string;
+  hideEmblem?: boolean;
   lighting?: string;
   motion?: string;
 }
@@ -35,7 +47,7 @@ export interface SeasonGrants {
 }
 export interface CardLedger {
   seasons?: Record<number, SeasonGrants>;
-  picked?: string[];
+  archives?: Record<number, ArchivedCard>;
 }
 export interface SeasonProgress {
   id: number;
@@ -54,8 +66,7 @@ export interface Progress {
   nights: number;
   season?: SeasonProgress;
   grants?: Record<number, SeasonGrants>;
-  picked?: string[];
-  choices?: number;
+  archives?: Record<number, ArchivedCard>;
 }
 export interface CardProgress extends Progress {
   accepting: boolean;

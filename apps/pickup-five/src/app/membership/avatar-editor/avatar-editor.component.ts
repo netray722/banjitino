@@ -16,7 +16,11 @@ import { PORTRAITS } from '../../player-face/portraits.constants';
 import { PlayerFace } from '../../player-face/player-face.component';
 import { CATALOG, STARTER, PARTS } from '../../../../domain/player-face/catalog.constants';
 import { BackStack } from '../../navigation/back-stack';
-import type { Appearance, Character, Avatar } from '../../../../domain/player-face/appearance.types';
+import type {
+  Appearance,
+  Character,
+  Avatar,
+} from '../../../../domain/player-face/appearance.types';
 
 @Component({
   selector: 'pf-avatar-editor',
@@ -26,6 +30,7 @@ import type { Appearance, Character, Avatar } from '../../../../domain/player-fa
 })
 export class AvatarEditor {
   readonly value = input.required<Appearance>();
+  readonly jersey = input<number>();
   readonly initials = input.required<string>();
   readonly use = output<Appearance>();
   readonly dismiss = output<void>();
@@ -34,12 +39,16 @@ export class AvatarEditor {
   private release?: () => void;
   protected readonly draft = linkedSignal(() => this.value());
   protected readonly creating = linkedSignal(() => this.value().key === 'custom');
-  protected readonly character = computed(() => this.draft().character ?? STARTER);
+  protected readonly character = computed(() => ({
+    ...(this.draft().character ?? STARTER),
+    number: this.jersey() ?? this.draft().character?.number ?? STARTER.number,
+  }));
   protected readonly selectedStar = computed(() => PORTRAITS[this.draft().key]);
   protected readonly preview = computed<Avatar>(() => ({
     key: this.creating() ? 'custom' : this.draft().key,
     character: this.creating() || this.draft().key === 'custom' ? this.character() : undefined,
     initials: this.initials(),
+    jersey: this.jersey(),
   }));
   protected readonly labels = {
     skin: 'Skin tone',
@@ -139,7 +148,7 @@ export class AvatarEditor {
   protected part(k: keyof Character, v: number) {
     this.edit({
       ...this.character(),
-      [k]: k === 'number' ? Math.min(999, Math.max(0, Math.trunc(v))) : v,
+      [k]: v,
     });
   }
   protected undo() {
@@ -158,7 +167,7 @@ export class AvatarEditor {
       if (pool.length) this.choose(pool[Math.floor(Math.random() * pool.length)].key);
       return;
     }
-    const c = { ...this.character(), number: Math.floor(Math.random() * 100) };
+    const c = { ...this.character(), number: this.character().number };
     for (const k of this.fields) c[k] = Math.floor(Math.random() * PARTS[k].length);
     this.edit(c);
   }

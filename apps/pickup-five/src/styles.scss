@@ -491,3 +491,28 @@ main > app-court {
     font-weight: 600;
   }
 }
+
+.shell {
+  --common: #c3cad6;
+  --rare: #73beff;
+  --epic: #cf9aff;
+  --legendary: #ffd064;
+  &.light {
+    --common: #505967;
+    --rare: #0059ad;
+    --epic: #7523ab;
+    --legendary: #865500;
+  }
+  [data-rarity='Common'] {
+    color: var(--common);
+  }
+  [data-rarity='Rare'] {
+    color: var(--rare);
+  }
+  [data-rarity='Epic'] {
+    color: var(--epic);
+  }
+  [data-rarity='Legendary'] {
+    color: var(--legendary);
+  }
+}

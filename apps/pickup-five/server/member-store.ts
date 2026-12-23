@@ -1,5 +1,5 @@
 import { cardHistory } from '../domain/player-face/card-history';
-import { visibleAvatar, readAppearance, removeExpiredEffects } from './appearance';
+import { publishedCard, readAppearance, removeExpiredEffects } from './appearance';
 import type { CardProgress } from '../domain/player-face/card.types';
 import { assignLegacyNumbers } from '../domain/jersey-numbers';
 import type { League } from '../domain/pickup.types';
@@ -201,14 +201,17 @@ export async function snapshot(c: Context, league: League) {
       delete player.card;
       delete player.design;
       delete player.acceptsReactions;
+      const season = league.seasons.at(-1);
+      player.edition = { layout: season?.layout ?? 'Arena', season: season?.id };
       const row = avatars.get(player.id);
       if (row) {
         const progress = history(player.id, JSON.parse(row.card_rewards));
         const look = removeExpiredEffects(readAppearance(row.appearance), progress.season?.id);
-        player.design = look.design;
+        Object.assign(
+          player,
+          publishedCard(player, look, season, season && progress.grants?.[season.id]),
+        );
         player.acceptsReactions = row.status === 'claimed' && !!row.reactions_enabled;
-        player.avatar = visibleAvatar(look, player.nickname || player.name);
-        player.card = look.card;
         if (
           membership &&
           player.id === subject &&

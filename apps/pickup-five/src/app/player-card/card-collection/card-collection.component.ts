@@ -1,123 +1,126 @@
-import { Component, computed, inject, input, output, viewChild, ElementRef } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import {
-  REWARDS,
+  badgeReward,
+  ALL_REWARDS,
+  BASE,
+  FREE_BADGES,
   GOALS,
-  PICKS,
-  SEASON_REWARDS,
-  offers,
-  seasonGrant,
+  OPTIONS,
+  requirement,
   seasonBadges,
-  tier,
+  seasonGrant,
   unlocked,
-  type Reward,
   type Progress,
+  type Reward,
 } from '../../../../domain/player-face/card';
+import type { CardDesign } from '../../../../domain/player-face/card.types';
 import { Pickup } from '../../pickup.service';
+const order = ['Legendary', 'Epic', 'Rare', 'Common'];
 @Component({
   selector: 'pf-card-collection',
   templateUrl: './card-collection.component.html',
   styleUrl: './card-collection.component.scss',
 })
 export class CardCollection {
+  readonly field = input.required<string>();
   readonly progress = input.required<Progress>();
+  readonly design = input<CardDesign>(BASE);
   readonly selected = input<Reward>();
-  readonly preview = output<Reward>();
-  readonly equip = output<Reward>();
-  protected readonly p = inject(Pickup);
-  private readonly selection = viewChild<ElementRef<HTMLElement>>('selection');
-  protected tryOn(item: Reward) {
-    this.preview.emit(item);
-    requestAnimationFrame(() => {
-      const panel = this.selection()?.nativeElement;
-      panel?.focus({ preventScroll: true });
-      panel?.scrollIntoView?.({ block: 'center' });
-    });
-  }
+  readonly tryOn = output<Reward>();
+  readonly wear = output<Reward>();
+  private readonly p = inject(Pickup);
+  protected readonly unlocked = unlocked;
   protected readonly grant = computed(() => seasonGrant(this.progress()));
-  protected readonly pending = computed(() =>
-    Math.min(this.progress().choices ?? 0, PICKS.length - (this.progress().picked?.length ?? 0)),
-  );
-  protected readonly offers = computed(() => offers(this.progress()));
-  protected readonly archive = computed(() =>
-    Object.entries(this.progress().grants ?? {}).flatMap(([id, g]) => {
-      const reward = SEASON_REWARDS.find((r) => r[1] === 'motion' && r[2] === g.animation);
-      return reward && Number(id) !== this.progress().season?.id
-        ? [{ name: g.name, reward, id }]
-        : [];
-    }),
-  );
-  protected readonly goals = GOALS;
-  protected readonly rewards = computed<Reward[]>(() => {
-    const state = this.progress(),
-      season = state.season;
-    const badges = seasonBadges(state);
-    if (!season?.ended) badges.push('Perfect Attendance · ' + (season?.name ?? 'Next season'));
-    badges.push(tier(this.grant()?.nights ?? 0) + ' · ' + (season?.name ?? 'Next season'));
-    return [
-      ...REWARDS,
-      ...SEASON_REWARDS,
-      ...PICKS,
-      ...Array.from(new Set(badges), (b): Reward => [b, 'badges', b, 'badge', 1, 'Epic']),
-    ];
+  protected readonly collection = computed(() => {
+    const f = this.field(),
+      p = this.progress();
+    const items: Reward[] = ALL_REWARDS.filter(
+      (r) =>
+        r[1] === f || (f === 'border' && r[1] === 'frame') || (f === 'lighting' && r[1] === 'glow'),
+    );
+    const free = f === 'badges' ? FREE_BADGES : (OPTIONS[f as keyof typeof OPTIONS] ?? []);
+    for (const v of free)
+      if (!items.some((r) => r[2] === v))
+        items.push([v, f as keyof CardDesign, v, 'free', 0, 'Common']);
+    if (f === 'badges') {
+      for (const badge of seasonBadges(p)) {
+        items.push(badgeReward(badge));
+      }
+      const perfect = 'Perfect Attendance · ' + p.season?.name;
+      if (p.season && !p.season.ended && !items.some((r) => r[2] === perfect))
+        items.push(badgeReward(perfect));
+    }
+    return items.sort(
+      (a, b) =>
+        Number(unlocked(b, p)) - Number(unlocked(a, p)) ||
+        order.indexOf(a[5]) - order.indexOf(b[5]),
+    );
   });
-  protected readonly owned = computed(() =>
-    this.rewards().filter(
-      (r) => unlocked(r, this.progress()) || this.archive().some((item) => item.reward === r),
-    ),
+  protected readonly owned = computed(
+    () => this.collection().filter((r) => unlocked(r, this.progress())).length,
   );
-  protected readonly percentage = computed(() =>
-    Math.round((this.owned().length / this.rewards().length) * 100),
-  );
-  protected canPick(r: Reward) {
-    if (r[3] === 'choice') return !!this.progress().choices && this.offers().includes(r);
-    const grant = this.grant();
-    return r[1] === 'motion' && grant && grant.nights >= 9 && !grant.animation;
+  protected equipped([, field, value]: Reward) {
+    const d = this.design();
+    if (field === 'badges') return d.badges.includes(value);
+    if ((field === 'border' && d.frame) || (field === 'glow' && d.lighting)) return false;
+    return d[field] === value;
   }
-  protected async pick(r: Reward) {
-    if (!this.canPick(r) || this.p.busy()) return;
-    const animation = r[1] === 'motion';
+  protected canClaim(r: Reward) {
+    const g = this.grant();
+    return r[1] === 'motion' && g && g.nights >= 9 && !g.animation;
+  }
+  protected async claim(r: Reward) {
     if (
-      !confirm(
-        'Choose ' +
-          r[0] +
-          (animation
-            ? ' for this season? You can choose one animation.'
-            : ' permanently? This uses one reward choice.'),
-      )
+      !this.canClaim(r) ||
+      this.p.busy() ||
+      !confirm('Choose ' + r[2] + ' for this season? You can choose one animation.')
     )
       return;
-    await this.p.send(
-      animation
-        ? { type: 'pickAnimation', season: this.progress().season?.id, value: r[2] }
-        : { type: 'pickCosmetic', value: r[2] },
-      'Reward added to Collection',
-    );
+    if (
+      await this.p.send(
+        { type: 'pickAnimation', season: this.progress().season?.id, value: r[2] },
+        'Animation unlocked',
+      )
+    )
+      this.wear.emit(r);
   }
   protected hint(r: Reward) {
-    const state = this.progress();
-    if (r[3] === 'nights') return state.nights + ' / ' + r[4] + ' career nights';
-    if (r[3] === 'choice') {
-      if (unlocked(r, state)) return 'Permanent reward';
-      if (this.canPick(r)) return 'Available to choose';
-      return this.offers().includes(r)
-        ? 'Complete a season goal to choose this reward'
-        : 'Choose from the current offers to reveal more options';
+    const p = this.progress();
+    if (r[3] === 'goal') {
+      const goal = GOALS.find((g) => g[0] === r[6])!;
+      const earned = Object.values(p.grants ?? {}).find((g) => g.earned.includes(goal[0]));
+      if (earned) return goal[1] + ' · ' + earned.name + ' · ' + requirement(r);
+      return (
+        (p.season?.[goal[2]] ?? 0) +
+        ' / ' +
+        goal[3] +
+        ' ' +
+        goal[4] +
+        (goal[3] === 50 ? ' + attend 1 night' : '')
+      );
     }
-    if (r[3] === 'badge') {
-      if (unlocked(r, state)) return 'Permanent badge';
-      if (r[2].startsWith('Perfect Attendance ·')) {
-        return (
-          (state.season?.attended ?? 0) +
-          ' / ' +
-          (state.season?.total ?? 0) +
-          ' completed · Attend every Season Night by season end'
-        );
-      }
-      return 'Attend at least once. Keep your highest border as a badge next season';
+    if (r[3] === 'nights') return Math.min(p.nights, r[4]) + ' / ' + requirement(r);
+    if (r[3] === 'season') {
+      if (unlocked(r, p)) return r[4] + ' Season Nights · ' + (p.season?.name ?? 'This season');
+      if (r[1] === 'motion' && this.grant()?.animation && !unlocked(r, p))
+        return 'Choose again next season';
+      return Math.min(this.grant()?.nights ?? 0, r[4]) + ' / ' + r[4] + ' Season Nights';
     }
-    if (r[1] === 'motion' && this.grant()?.animation && !unlocked(r, state))
-      return 'One animation per season · Choose again next season';
-    return (this.grant()?.nights ?? 0) + ' / ' + r[4] + ' Season Nights';
+    return r[3] === 'free' ? '' : requirement(r);
   }
-  protected readonly unlocked = unlocked;
+  protected readonly symbol = computed(
+    () =>
+      (
+        ({
+          border: '▣',
+          finish: '✦',
+          lighting: '☼',
+          motion: '✧',
+          badges: '★',
+          lettering: 'Aa',
+          celebration: '✶',
+          style: '5',
+        }) as Record<string, string>
+      )[this.field()],
+  );
 }

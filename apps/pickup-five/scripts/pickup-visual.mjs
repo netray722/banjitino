@@ -700,14 +700,47 @@ async function review(browser, theme, role) {
         'hustler',
       ];
       state.league.players.forEach((v, i) => {
+        v.edition = { layout: 'Arena', season: 1, emblem: i === 0 ? 'Gold' : undefined };
         v.design = {
           ...BASE,
           style: styles[i % 4],
+          badges: ['Hooper', 'Team first', 'Hustle'],
           frame: i === 0 ? 'Gold' : undefined,
           motion: i === 0 ? 'Aurora' : undefined,
         };
         v.avatar = { key: faces[i % faces.length] };
       });
+      const snapshot = (layout, season) => ({
+        ...state.league.players[0],
+        edition: { layout, season, emblem: 'Prismatic' },
+        nickname: 'Flash',
+        jersey: 27,
+        design: { ...BASE, frame: 'Prismatic', badges: ['Hooper', 'Hustle', 'Rookie'] },
+      });
+      state.membership.cardProgress = {
+        feed: [],
+        accepting: true,
+        nights: 1,
+        season: {
+          id: 1,
+          name: 'Winter',
+          attended: 9,
+          streak: 1,
+          best: 3,
+          teammates: 0,
+          checkIns: 10,
+          games: 2,
+          pairs: 3,
+          total: 9,
+        },
+        grants: {
+          1: { name: 'Winter', nights: 9, animation: 'Aurora', earned: ['streak-3'] },
+          22: { name: 'Summer', nights: 10, animation: 'Galaxy', earned: [] },
+          23: { name: 'Autumn', nights: 10, earned: [] },
+          21: { name: 'Spring', nights: 2, earned: [] },
+        },
+        archives: { 22: snapshot('Ticket', 22), 23: snapshot('Blacktop', 23) },
+      };
       state.membership.appearance = {
         key: 'default',
         favorites: [],
@@ -742,7 +775,7 @@ async function review(browser, theme, role) {
               await page
                 .locator('app-players .roster')
                 .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length),
-              width === 375 ? 2 : 4,
+              width === 375 ? 1 : 3,
             );
         },
         [1280, 768, 390, 375, 320],
@@ -764,18 +797,60 @@ async function review(browser, theme, role) {
       assert.equal(await page.locator('.player-card[data-style=Classic]').count(), 1);
       const cardWidths = [1280, 862, 768, 390, 320, 375];
       await measure('my-card', () => targets('.launch button'), cardWidths);
+      const seasons = page.getByLabel('Card season');
+      for (const [id, layout] of [
+        ['22', 'Ticket'],
+        ['23', 'Blacktop'],
+      ]) {
+        await seasons.selectOption(id);
+        await page.locator('.player-card[data-layout="' + layout + '"]').waitFor();
+        assert.equal(await button('Customize').count(), 0);
+        await capture('archive-' + layout);
+        if (id === '22') {
+          await button('Galaxy motion').tap();
+          await page.locator('.player-card[data-motion=Galaxy]').waitFor();
+          await button('Restore archived view').tap();
+          await page.locator('.player-card[data-motion=Galaxy]').waitFor({ state: 'detached' });
+        }
+      }
+      await seasons.selectOption('21');
+      await page.getByText('Recreated from season history').waitFor();
+      await button('Back to current card').tap();
+      await button('Customize').waitFor();
+      await page.locator('.player-card[data-layout=Arena]').waitFor();
+      assert.equal(await seasons.inputValue(), '0');
       await button('Play basketball animation').tap();
       await page.locator('.player-card:is([data-action="Spin"],[data-action="Bounce"])').waitFor();
-      await button('Flip card').tap();
-      await capture('card-back');
-      await button('Show front').tap();
+      await button('Card rewards +').tap();
+      await page.locator('.awards').getByText('Gold border').waitFor();
+      await capture('card-details');
+      await button('Card rewards −').tap();
       await button('Customize').tap();
-      await button('Collection').tap();
-      await measure('collection', undefined, cardWidths);
+      await button('Border').tap();
+      await measure(
+        'collection',
+        async (width) => {
+          const card = await page.locator('.player-card').boundingBox();
+          const tools = await page.locator('app-member-profile .tools').boundingBox();
+          assert.ok(card.width > card.height);
+          if (width === 1280) assert.ok(card.x > tools.x + tools.width);
+        },
+        cardWidths,
+      );
       await page.locator('.album button').filter({ hasText: 'Neon border' }).tap();
       await page.locator('.player-card[data-edge="Neon"]').waitFor();
       assert.equal(await button('Equip in Studio').count(), 0);
-      await button('← Card Studio').tap();
+      const lastItem = page.locator('.album button').last();
+      await lastItem.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(350);
+      const y = await page.evaluate(() => window.scrollY);
+      await lastItem.tap();
+      await page.waitForTimeout(250);
+      assert.ok(
+        Math.abs(y - (await page.evaluate(() => window.scrollY))) < 3,
+        'Card previews keep scroll position',
+      );
+      await button('Avatar').tap();
       await button('Cancel').tap();
       assert.equal(await button('Play').count(), 0);
       assert.equal(await page.locator('.launch button').count(), 1);
@@ -787,10 +862,10 @@ async function review(browser, theme, role) {
       await button('Customize').tap();
       await page.evaluate(() => window.scrollTo(0, 0));
       await measure('studio', undefined, cardWidths);
-      await button('Design').tap();
-      await page.locator('pf-card-studio select').first().selectOption('Arcade');
+      await button('Style').tap();
+      await page.locator('.album button').filter({ hasText: 'Arcade' }).tap();
       await page.locator('.player-card[data-style="Arcade"]').waitFor();
-      await button('Character').tap();
+      await button('Avatar').tap();
       await page.getByText('Saved looks', { exact: false }).first().tap();
       await button('Duplicate look').tap();
       await button('Randomize').tap();

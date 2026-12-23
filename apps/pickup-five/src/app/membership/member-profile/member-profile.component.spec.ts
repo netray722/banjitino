@@ -66,12 +66,12 @@ it('opens in viewing mode, keeps a failed draft and retries without editing the 
   const nickname = root.querySelector<HTMLInputElement>('[name=nickname]')!;
   nickname.value = 'Flash';
   nickname.dispatchEvent(new Event('input'));
-  await click('Design');
+  await click('Background');
   const background = root.querySelector<HTMLSelectElement>('[aria-label="Card background"]')!;
   background.value = 'Blacktop';
   background.dispatchEvent(new Event('change'));
   await fixture.whenStable();
-  expect(root.querySelector('.player-card h2')?.textContent).toBe('Flash');
+  expect(root.querySelector('.player-card h2')?.textContent?.trim()).toBe('Flash');
   await click('Save profile');
   expect(root.querySelector('[name=nickname]')).toBe(nickname);
   expect(root.querySelector('[role=alert]')?.textContent).toContain('Could not save your profile');
@@ -98,10 +98,8 @@ it('keeps an inactive look private in the draft and preserves both looks after a
   const { fixture, root, click, saveProfile } = await profile();
   await click('Customize');
   await click('Duplicate look');
-  await click('Design');
-  const style = root.querySelector<HTMLSelectElement>('pf-card-studio select')!;
-  style.value = 'Classic';
-  style.dispatchEvent(new Event('change'));
+  await click('Style');
+  root.querySelector<HTMLButtonElement>('.reward:has([data-value="Classic"])')!.click();
   await fixture.whenStable();
   await click('Use My look');
   expect(root.querySelector('.player-card')?.getAttribute('data-style')).toBe('Premium');
@@ -119,17 +117,43 @@ it('preserves a nickname draft across private Collection previews without publis
   const input = root.querySelector<HTMLInputElement>('[name=nickname]')!;
   input.value = 'Sky';
   input.dispatchEvent(new Event('input'));
-  await click('Collection');
+  await click('Border');
   const neon = Array.from(root.querySelectorAll<HTMLButtonElement>('.album button')).find((b) =>
     b.textContent.includes('Neon border'),
   )!;
 
+  neon.focus();
   neon.click();
   await fixture.whenStable();
   expect(root.querySelector('.player-card')?.getAttribute('data-edge')).toBe('Neon');
+  expect(document.activeElement).toBe(neon);
   expect(root.textContent).not.toContain('Equip in Studio');
-  await click('← Card Studio');
+  await click('Avatar');
   expect(root.querySelector<HTMLInputElement>('[name=nickname]')!.value).toBe('Sky');
   expect(root.querySelector('.player-card')?.getAttribute('data-edge')).toBe('Steel');
   expect(saveProfile).not.toHaveBeenCalled();
+});
+
+it('mixes unlocked elements into the draft without changing identity or shifting rarity order', async () => {
+  const { root, click, fixture, saveProfile } = await profile();
+  await click('Customize');
+  await click('Randomize');
+  await click('Border');
+  const items = Array.from(root.querySelectorAll<HTMLButtonElement>('.reward'));
+  expect(
+    items.slice(0, 2).map((x) => x.querySelector('.sample')?.getAttribute('data-value')),
+  ).toEqual(['Steel', 'Copper']);
+  expect(items[2].textContent).toContain('Prismatic');
+  items[1].click();
+  await fixture.whenStable();
+  expect(root.querySelector('.player-card')?.getAttribute('data-edge')).toBe('Copper');
+  items.at(-1)!.click();
+  await fixture.whenStable();
+  await click('Save profile');
+  expect(saveProfile.mock.calls[0][0].appearance.design).toMatchObject({
+    border: 'Copper',
+    playstyle: 'All-around',
+    move: 'Crossover',
+  });
+  expect(saveProfile.mock.calls[0][0].appearance.character.number).toBe(12);
 });

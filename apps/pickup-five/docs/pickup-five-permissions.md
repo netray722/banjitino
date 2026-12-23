@@ -98,8 +98,9 @@ Default signed-in access. Enforce these boundaries before returning data, includ
 | Information                                                                 | Self | Other players | Admin                                  |
 | --------------------------------------------------------------------------- | ---- | ------------- | -------------------------------------- |
 | Active avatar, card background, display name, jersey, positions                                     | Yes  | Yes           | Yes                                    |
-| Active look, chosen badges and shared details on the card back              | Yes  | Yes           | Yes                                    |
-| Other saved looks, drafts and collection details                            | Yes  | No            | No                                     |
+| Active look, chosen badges and shared basketball interests                  | Yes  | Yes           | Yes                                    |
+| Equipped reward names, rarity and general earning requirements              | Yes  | Yes           | Yes                                    |
+| Other saved looks, archived cards, drafts, collection and unlock progress  | Yes  | No            | No                                     |
 | Received card reactions, sender history and totals                          | Yes  | No            | No                                     |
 | Seasons, nights and games played (totals)                                   | Yes  | Yes           | Yes                                    |
 | Historical lineups and results                                              | Yes  | Yes           | Yes                                    |

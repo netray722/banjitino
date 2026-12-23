@@ -1,108 +1,112 @@
 <div class="stack">
-  <div class="actions">
-    <button type="button" (click)="choose.emit()">Choose avatar</button
-    ><button type="button" (click)="shuffle()">Randomize</button>
-  </div>
-  <div class="actions tabs">
-    @for (g of groups; track g) {
-      <button
-        type="button"
-        [attr.aria-pressed]="active() === $index"
-        (click)="active.set($index); showReverse.emit($index === 4)"
-      >
-        {{ g }}
+  <div class="tabs" role="group" aria-label="Customize card">
+    @for (tab of tabs; track tab[0]) {
+      <button type="button" [attr.aria-pressed]="active() === tab[0]" (click)="tabTo(tab[0])">
+        {{ tab[1] }}
       </button>
     }
   </div>
-  <div class="picks">
-    @for (k of characterFields[active()] ?? []; track k) {
-      <label
-        >{{ k
-        }}<select #partField (change)="part(k, +partField.value)">
-          @for (v of parts[k]; track v) {
-            <option [value]="$index" [selected]="c()[k] === $index">{{ v }}</option>
-          }
-        </select></label
-      >
-    }
-    @for (k of fields[active()]; track k) {
-      <label
-        >{{ k
-        }}<select #field (change)="design(k, field.value)">
-          @for (v of options[k]; track v) {
-            <option [value]="v" [selected]="d()[k] === v" [disabled]="!enabled(k, v)">
-              {{ v }}{{ enabled(k, v) ? '' : ' · Locked' }}
-            </option>
-          }
-        </select></label
-      >
-    }
-  </div>
-  @if (active() === 0) {
-    <p>
-      Choose avatar opens the full face editor. Editing body or outfit creates a custom character.
-    </p>
-  }
-  @if (active() === 2) {
-    <label
-      >Card background
-      <select aria-label="Card background" #bg (change)="update({ card: bg.value })">
-        @for (option of backgrounds; track option) {
-          <option [selected]="look().card === option">{{ option }}</option>
+  @switch (active()) {
+    @case ('avatar') {
+      <div class="picks">
+        @for (field of characterFields; track field[0]) {
+          <label
+            >{{ field[1]
+            }}<select #sel (change)="part(field[0], +sel.value)">
+              @for (option of parts[field[0]]; track $index) {
+                <option [value]="$index" [selected]="c()[field[0]] === $index">{{ option }}</option>
+              }
+            </select></label
+          >
         }
-      </select>
-    </label>
-  }
-  @if (active() === 3) {
-    @for (e of effects(); track e.key) {
-      <label
-        >{{ e.name }}
-        <select #effectField (change)="effect(e.key, effectField.value)">
-          <option value="" [selected]="!d()[e.key]">
-            {{ e.key === 'frame' ? 'Use saved border' : 'Off' }}
-          </option>
-          @for (option of e.options; track option) {
-            <option
-              [value]="option"
-              [selected]="d()[e.key] === option"
-              [disabled]="!enabled(e.key, option)"
+      </div>
+      <div class="actions">
+        <button type="button" (click)="choose.emit()">Choose avatar</button
+        ><small>Roster jersey #{{ jersey() }}</small>
+      </div>
+      <details>
+        <summary>Pose and more</summary>
+        <div class="picks">
+          @for (k of features; track k) {
+            <label
+              >{{ k
+              }}<select #feature (change)="design(k, feature.value)">
+                @for (option of options[k]; track option) {
+                  <option [selected]="d()[k] === option">{{ option }}</option>
+                }
+              </select></label
             >
-              {{ option }}{{ enabled(e.key, option) ? '' : ' · Locked' }}
-            </option>
           }
-        </select>
-      </label>
+        </div>
+      </details>
     }
-    <small
-      >Season effects last until next season. Choose your animation in Collection after nine
-      nights.</small
-    >
-  }
-  @if (active() === 4) {
-    <label
-      >Favorite player<input
-        #favorite
-        maxlength="48"
-        [value]="d().favorite"
-        (input)="design('favorite', favorite.value)"
-        placeholder="Optional · shared on your card"
-    /></label>
-  }
-  @if (active() === 4) {
-    <p>Choose up to three badges for the back of your card.</p>
-    <div class="actions">
-      @for (b of badges(); track b) {
-        <button
-          type="button"
-          [attr.aria-pressed]="d().badges.includes(b)"
-          [disabled]="!enabled('badges', b) || (!d().badges.includes(b) && d().badges.length >= 3)"
-          (click)="badge(b)"
+    @case ('background') {
+      <label
+        >Card background<select
+          aria-label="Card background"
+          #bg
+          (change)="update({ card: bg.value })"
         >
-          {{ b }}{{ enabled('badges', b) ? '' : ' · Locked' }}
-        </button>
+          @for (option of backgrounds; track option) {
+            <option [selected]="look().card === option">{{ option }}</option>
+          }
+        </select></label
+      >
+    }
+    @case ('personality') {
+      @for (k of personality; track k) {
+        <label
+          >{{ k === 'move' ? 'Signature move' : 'Playstyle'
+          }}<select #identity (change)="design(k, identity.value)">
+            @for (option of options[k]; track option) {
+              <option [selected]="d()[k] === option">{{ option }}</option>
+            }
+          </select></label
+        >
       }
-    </div>
+      <label
+        >Favorite player<input
+          #favorite
+          maxlength="48"
+          [value]="d().favorite"
+          (input)="design('favorite', favorite.value)"
+      /></label>
+    }
+    @case ('emblem') {
+      @let n = grant()?.nights ?? 0;
+      <h3>
+        {{ progress().season?.name || 'Season' }} · {{ n }} {{ n === 1 ? 'night' : 'nights' }}
+      </h3>
+      <p>Upgrades automatically. Your highest emblem becomes a permanent badge next season.</p>
+      <div class="levels">
+        @for (nights of [1, 2, 3, 5, 8, 10]; track nights) {
+          <span [class.met]="n >= nights"
+            >{{ n >= nights ? '✓ ' : '' }}{{ tier(nights) }} · {{ nights }}</span
+          >
+        }
+      </div>
+      <button type="button" [disabled]="!n" (click)="toggleEmblem()">
+        {{
+          !n
+            ? 'Attend 1 Season Night'
+            : d().hideEmblem
+              ? 'Show season emblem'
+              : 'Hide season emblem'
+        }}
+      </button>
+    }
+    @default {
+      <pf-card-collection
+        [field]="active()"
+        [design]="d()"
+        [selected]="trial()"
+        [progress]="progress()"
+        (tryOn)="preview.emit($event)"
+        (wear)="wear.emit($event)"
+      />
+    }
   }
+  <button type="button" (click)="shuffle()">Randomize</button>
   <details>
     <summary>Saved looks · {{ 1 + (look().saved?.length ?? 0) }} / 5</summary>
     <div class="stack">

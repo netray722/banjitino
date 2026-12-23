@@ -10,13 +10,12 @@ import type { ChangeDetails } from '../domain/membership/membership.types';
 import { personalGames, participation } from './member-privacy';
 import { cardHistory } from '../domain/player-face/card-history';
 import type { CardLedger } from '../domain/player-face/card.types';
-import { hasAccess, MOTIONS, offers, seasonGrant, REACTIONS } from '../domain/player-face/card';
+import { hasAccess, MOTIONS, seasonGrant, REACTIONS } from '../domain/player-face/card';
 import { isAssignableRole } from '../domain/organizer/authorize';
 
 const id = z.int().positive();
 const reason = z.string().trim().min(1).max(400);
 const operations = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('pickCosmetic'), value: z.string().max(48) }),
   z.object({ type: z.literal('pickAnimation'), season: id, value: z.enum(MOTIONS) }),
   z.object({ type: z.literal('cardReaction'), recipient: id, kind: z.enum(REACTIONS) }),
   z.object({ type: z.literal('allowReactions'), enabled: z.boolean() }),
@@ -219,31 +218,24 @@ export async function memberAction(t: Transaction, raw: unknown) {
     guarded(t, 'DELETE FROM member_sessions WHERE player IN (?,?,0) AND ', player, subject);
   } else {
     permit(subject > 0 && self && m?.status === 'claimed' && player === subject);
-    if (a.type === 'pickCosmetic' || a.type === 'pickAnimation') {
+    if (a.type === 'pickAnimation') {
       permit(can('ownProfile'));
       const ledger: CardLedger = JSON.parse(m.card_rewards);
       const progress = cardHistory(league)(subject, ledger);
-      if (a.type === 'pickAnimation') {
-        const grant = seasonGrant(progress);
-        requireRule(
-          grant && progress.season?.id === a.season && grant.nights >= 9 && !grant.animation,
-          'Seasonal animation is unavailable.',
-        );
-        grant.animation = a.value;
-      } else {
-        requireRule(
-          (progress.choices ?? 0) > 0 && offers(progress).some((r) => r[2] === a.value),
-          'Choose an available reward.',
-        );
-        (ledger.picked ??= []).push(a.value);
-      }
+      const grant = seasonGrant(progress);
+      requireRule(
+        grant && progress.season?.id === a.season && grant.nights >= 9 && !grant.animation,
+        'Seasonal animation is unavailable.',
+      );
+      grant.animation = a.value;
+
       guarded(
         t,
         'UPDATE members SET card_rewards=? WHERE player=? AND ',
         JSON.stringify(ledger),
         subject,
       );
-      return 'Chose a card reward';
+      return 'Chose a seasonal animation';
     }
     if (a.type === 'cardReaction' || a.type === 'allowReactions') {
       permit(can('ownProfile'));

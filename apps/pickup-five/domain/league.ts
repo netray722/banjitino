@@ -278,7 +278,12 @@ export function apply(
         l.seasons.every((s) => s.end),
         'Close the current season first.',
       );
-      l.seasons.push({ id: ++l.serial, name: a.name, start: a.date });
+      l.seasons.push({
+        id: ++l.serial,
+        name: a.name,
+        start: a.date,
+        ...(a.layout ? { layout: a.layout } : {}),
+      });
       return l;
     case 'closeSeason':
     case 'archive': {

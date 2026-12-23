@@ -2,7 +2,15 @@ import { EMPTY } from '../pickup.constants';
 import { apply } from '../league';
 import { cardHistory } from './card-history';
 import type { CardLedger } from './card.types';
-import { seasonBadges, seasonGrant, unlocked, SEASON_REWARDS } from './card';
+import {
+  BASE,
+  hasAccess,
+  seasonBadges,
+  seasonGrant,
+  GOAL_REWARDS,
+  unlocked,
+  SEASON_REWARDS,
+} from './card';
 
 function sample() {
   const league = structuredClone(EMPTY);
@@ -25,14 +33,14 @@ it('counts once per closed night, skips open nights, and preserves earned goals 
   night(0, true);
   const p = cardHistory(league)(2, ledger);
   expect(p.season).toMatchObject({ attended: 8, streak: 8, checkIns: 56 });
-  expect(p.choices).toBe(4);
+  expect(GOAL_REWARDS.filter((r) => unlocked(r, p))).toHaveLength(4);
   expect(seasonGrant(p)?.perfect).toBeFalsy();
   send('closeSeason', { id: 1, date: '2026-01-10' });
   expect(seasonBadges(cardHistory(league)(2, ledger))).toContain('Perfect Attendance · Fall');
   league.nights[3].attendance.shift();
   const revised = cardHistory(league)(2, ledger);
   expect(revised.season?.streak).toBe(4);
-  expect(revised.choices).toBe(4);
+  expect(GOAL_REWARDS.filter((r) => unlocked(r, revised))).toHaveLength(4);
   expect(seasonGrant(revised)?.perfect).toBe(true);
   expect(SEASON_REWARDS.filter((r) => unlocked(r, revised)).at(-1)?.[2]).toBe('Diamond');
 });
@@ -50,9 +58,9 @@ it('counts each teammate pair once and gives late arrivals community grants', ()
       winner: 0,
     });
   expect(cardHistory(league)(3, {}).season).toMatchObject({ pairs: 2, teammates: 1, games: 2 });
-  expect(cardHistory(league)(2, {}).choices).toBe(0);
+  expect(seasonGrant(cardHistory(league)(2, {}))).toBeUndefined();
   night();
-  expect(cardHistory(league)(2, {}).choices).toBe(1);
+  expect(seasonGrant(cardHistory(league)(2, {}))?.earned).toEqual(['attendance']);
 });
 
 it('keeps nine and ten night rewards fixed in longer seasons without granting perfect attendance', () => {
@@ -76,4 +84,22 @@ it('excludes unfinished nights, empty seasons and a newer historical import from
   send('checkIn', { id: 2 });
   league.seasons.unshift({ id: 90, name: 'Older', start: '2025-01-01', end: '2025-03-01' });
   expect(cardHistory(league)(2, {}).season).toMatchObject({ id, attended: 0, total: 0 });
+});
+
+it('maps each recorded milestone to one distinct permanent unlock without leaking seasonal access', () => {
+  const { league, send, night } = sample();
+  night();
+  send('closeSeason', { id: 1, date: '2026-01-10' });
+  send('season', { name: 'Spring', date: '2026-02-01', layout: 'Blacktop' });
+  expect(league.seasons.at(-1)?.layout).toBe('Blacktop');
+  for (const reward of GOAL_REWARDS) {
+    const p = cardHistory(league)(2, {
+      seasons: { 1: { name: 'Fall', nights: 1, earned: [reward[6]!] } },
+    });
+    expect(GOAL_REWARDS.filter((r) => unlocked(r, p))).toEqual([reward]);
+    const design = { ...BASE, [reward[1]]: reward[1] === 'badges' ? [reward[2]] : reward[2] };
+    expect(hasAccess({ card: 'Blacktop', design }, p)).toBe(true);
+    expect(hasAccess({ card: 'Blacktop', design }, { nights: 200 })).toBe(false);
+    expect(SEASON_REWARDS.some((r) => unlocked(r, p))).toBe(false);
+  }
 });

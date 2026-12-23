@@ -6,6 +6,7 @@ export type Teams = [number[], number[]];
 export type Score = [number, number];
 export type Role = 'public' | 'player' | 'kiosk' | 'admin';
 export interface Player {
+  edition?: import('./player-face/card.types').Edition;
   design?: import('./player-face/card.types').CardDesign;
   acceptsReactions?: boolean;
   jersey?: number;
@@ -161,6 +162,7 @@ export interface Awards {
   win: number;
 }
 export interface Season {
+  layout?: import('./player-face/card.types').CardLayout;
   id: number;
   name: string;
   start: string;

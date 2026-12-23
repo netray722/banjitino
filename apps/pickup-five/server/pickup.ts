@@ -1,3 +1,4 @@
+import { publishedCard, readAppearance, removeExpiredEffects } from './appearance';
 import { cardHistory } from '../domain/player-face/card-history';
 import type { CardLedger } from '../domain/player-face/card.types';
 import { playerStatistics } from './player-statistics';
@@ -161,6 +162,7 @@ async function handle(request: Request, env: Env) {
           (role === 'kiosk' ? ' · kiosk' : '');
   let summary: string, reply: unknown;
   const prior = new Map(league.players.map((p) => [p.id, p.photo]));
+  const outgoing = action === 'season' ? league.seasons.at(-1) : undefined;
   const priorHistory = cardHistory(league);
   const previousParticipation = participation(league, -1).directory;
   if (auth) {
@@ -213,15 +215,31 @@ async function handle(request: Request, env: Env) {
       JSON.stringify(peaks),
     );
     // Keep grants from both sides of a correction, including the first write
-    // after upgrade. The same revision guard protects choices and history.
+    // after upgrade. The same revision guard protects snapshots and history.
     const nextHistory = cardHistory(t.league);
     const rows = await db
-      .prepare('SELECT player,card_rewards FROM members')
-      .all<{ player: number; card_rewards: string }>();
+      .prepare(
+        outgoing
+          ? 'SELECT player,card_rewards,appearance FROM members'
+          : 'SELECT player,card_rewards FROM members',
+      )
+      .all<{ player: number; card_rewards: string; appearance?: string | null }>();
     const changed: Record<number, CardLedger> = {};
     for (const row of rows.results) {
       const ledger: CardLedger = JSON.parse(row.card_rewards);
       priorHistory(row.player, ledger);
+      if (outgoing && !ledger.archives?.[outgoing.id]) {
+        const player = league.players.find((p) => p.id === row.player);
+        if (player && (!player.archived || ledger.seasons?.[outgoing.id])) {
+          const look = removeExpiredEffects(readAppearance(row.appearance ?? null), outgoing.id);
+          (ledger.archives ??= {})[outgoing.id] = publishedCard(
+            player,
+            look,
+            outgoing,
+            ledger.seasons?.[outgoing.id],
+          );
+        }
+      }
       nextHistory(row.player, ledger);
       if (JSON.stringify(ledger) !== row.card_rewards) changed[row.player] = ledger;
     }

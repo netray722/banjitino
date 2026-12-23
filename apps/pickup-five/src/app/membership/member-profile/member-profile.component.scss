@@ -1,6 +1,6 @@
 :host {
   display: block;
-  max-width: 64rem;
+  max-width: 76rem;
   margin: auto;
 }
 fieldset {
@@ -33,7 +33,7 @@ details strong {
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   gap: clamp(18px, 4vw, 56px);
   align-items: start;
 }
@@ -143,7 +143,7 @@ dialog::backdrop {
   }
   .showcase {
     position: static;
-    max-width: min(100%, 46svh);
+    max-width: min(100%, 96svh);
     width: 100%;
     margin: auto;
   }
@@ -156,7 +156,7 @@ dialog::backdrop {
     box-shadow: 0 4px 0 var(--bg);
   }
   .editor .showcase pf-player-card {
-    max-width: min(100%, 25svh);
+    max-width: min(100%, 49svh);
     margin: auto;
   }
   .editor .tools :is(input, select, button, summary) {
@@ -184,5 +184,43 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .tools .reveal {
     animation: none;
+  }
+}
+
+@media (min-width: 741px) {
+  .showcase {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .tools {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+.trial {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.trial button.link {
+  min-height: 40px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor .showcase {
+  z-index: 3;
+}
+
+@media (max-width: 740px) and (min-height: 720px) {
+  .archive .showcase {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg);
+    max-width: min(100%, 52svh);
   }
 }
