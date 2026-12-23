@@ -1,80 +1,143 @@
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+.panel.stack {
+  padding: min(var(--card-padding), 16px);
+  gap: min(14px, var(--section-gap));
+}
+.views {
+  flex: 0 1 250px;
+  max-width: 100%;
+  padding: 2px;
+}
+.views button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+}
 article {
   display: grid;
-  gap: 12px;
-  padding-block: var(--row-padding);
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: calc(var(--row-padding) * 0.3);
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-small {
-  text-transform: capitalize;
+.claim,
+.expanded {
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.claim {
+  padding-top: 12px;
 }
 img {
   max-width: 100%;
   border-radius: 10px;
 }
-input {
-  width: 100%;
-  min-width: 0;
-}
-:host,
-.members {
-  display: block;
-  min-width: 0;
-}
-.members {
-  margin-top: 4px;
-}
 .filters {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
-.filters input {
+.filters input[type='search'] {
   flex: 1 1 180px;
 }
-select {
+.filters select {
   width: auto;
-  max-width: 100%;
-  text-transform: capitalize;
+  max-width: 38%;
 }
 .member {
   display: grid;
-  gap: 10px;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 94px;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(100px, 0.8fr) 86px;
   align-items: center;
   font-size: 0.91rem;
+  min-height: 44px;
 }
-.member strong {
+.identity {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 }
-.member span small {
+.identity small,
+.role small {
   display: block;
   font-size: 0.78rem;
+  font-weight: 450;
+}
+.role .role-toggle {
+  font-size: inherit;
+  text-align: left;
+  color: inherit;
+  gap: 8px;
+}
+.role-toggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid var(--soft);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  flex: none;
+}
+.member button[aria-expanded='true'],
+.member button.link:hover {
+  color: var(--accent);
+}
+.tools,
+.headings small:last-child {
+  justify-self: end;
+  text-align: right;
 }
 .headings {
-  padding-bottom: 10px;
+  min-height: 28px;
   color: var(--soft);
 }
 .state {
-  width: fit-content;
+  display: inline-block;
   padding: 4px 9px;
   border-radius: 20px;
   background: var(--raised);
+  text-transform: capitalize;
 }
 .claimed {
   background: var(--live);
   color: var(--green);
 }
+.more {
+  justify-content: end;
+}
+.assignment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.assignment label {
+  flex: 1 1 140px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.assignment label[hidden] {
+  display: none;
+}
+.assignment label:has(input) {
+  flex-basis: 230px;
+}
+.assignment button {
+  min-height: 48px;
+}
+.assignment small {
+  width: 100%;
+  color: var(--accent);
+}
 fieldset {
   container-type: inline-size;
-  padding: 14px;
+  padding: 6px 0 0;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  display: grid;
-  gap: 12px;
+  margin: 0;
+  border: 0;
 }
 fieldset .actions {
   align-items: end;
@@ -123,32 +186,78 @@ fieldset label {
   background: var(--raised);
   border-radius: 4px;
 }
-@media (max-width: 670px) {
+
+@container (max-width: 580px) {
   .member {
-    grid-template-columns: minmax(0, 1fr) auto;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34%) minmax(44px, auto);
+    gap: 2px 6px;
+    padding-left: 40px;
+  }
+  .identity pf-face {
+    --face: 32px;
+    position: absolute;
+    left: 0;
+    top: calc(50% - 16px);
   }
   .headings {
     display: none;
   }
-  .filters input {
+  .filters input[type='search'] {
     flex-basis: 100%;
   }
   .filters select {
     flex: 1;
-    min-width: 0;
-    padding-inline: 8px;
+    max-width: 100%;
+    padding-inline-start: 8px;
   }
-  .member strong {
-    grid-column: 1/3;
+  .filters label {
+    flex-basis: 100%;
   }
-  .member span:nth-child(3) {
+  .status {
     grid-row: 2;
+    grid-column: 1;
+  }
+  .role,
+  .tools {
+    grid-row: 1 / 3;
+  }
+  .tools {
+    grid-column: 3;
+    max-width: 86px;
+  }
+  .role {
     grid-column: 2;
   }
-  .member div {
-    grid-column: 1/3;
+  .member:has(.tools button:not(.icon)) .role {
+    grid-column: 2;
+    font-size: 0.81rem;
   }
-  .member button {
-    width: 100%;
+  .assignment {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .assignment label:has(input),
+  .assignment small {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 390px) {
+  .panel.stack {
+    padding: 12px;
+  }
+  .views {
+    flex: 1 1 100%;
+  }
+}
+@container (max-width: 335px) {
+  .identity pf-face {
+    display: none;
+  }
+  .member {
+    padding-left: 0;
+  }
+  .assignment {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

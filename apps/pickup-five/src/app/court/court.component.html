@@ -368,7 +368,7 @@
                 }
               }
               @if (p.can('openNight', 'closeNight', 'result')) {
-                <a class="btn" href="#settings/games" (click)="close()">Seasons & games</a>
+                <a class="btn" href="#settings/games" (click)="close()">Seasons</a>
               }
               @if (night.games.length) {
                 <button class="btn" (click)="close(); p.showNight(night.id)">View history</button>

@@ -1,91 +1,7 @@
 <div class="stack">
   <section class="panel stack">
-    <h2>Player access</h2>
-    @if (p.settings()?.prior?.length) {
-      <details>
-        <summary>Previous assignments · review only</summary>
-        @for (old of p.settings()?.prior; track old.player) {
-          <p>{{ p.label(old.player) }} · {{ old.role }}</p>
-        }
-      </details>
-    }
-    @for (a of assignments(); track a.player) {
-      <div class="item stack">
-        <strong>{{ p.label(a.player) }} · {{ name(a.role) }}</strong>
-        @if (a.temporary) {
-          <p>
-            Temporary role · {{ name(a.temporary) }} ·
-            {{
-              a.until_ms
-                ? (a.until_ms | date: 'medium')
-                : a.night
-                  ? 'Tonight'
-                  : 'Through season end'
-            }}
-          </p>
-        }
-        @if (a.role !== 'owner') {
-          <form
-            class="actions"
-            pfDraft
-            #assignment="pfDraft"
-            (discarded)="until.hidden = duration.value !== 'date'"
-            (submit)="
-              $event.preventDefault();
-              assign(a.player, choice.value, duration.value, until.value, assignment)
-            "
-          >
-            <select
-              #pfChoice1
-              #choice
-              name="role"
-              [attr.aria-label]="'Role for ' + p.label(a.player)"
-            >
-              @for (r of assignable(); track r.id) {
-                <option [value]="r.id" [selected]="a.role === r.id">{{ r.name }}</option>
-              }</select
-            ><pf-segments [field]="pfChoice1" />
-            <select
-              #pfChoice2
-              #duration
-              name="duration"
-              aria-label="Duration"
-              (change)="until.hidden = duration.value !== 'date'"
-            >
-              <option value="permanent">Permanent</option>
-              <option value="tonight">Tonight</option>
-              <option value="day">24 hours</option>
-              <option value="season">End of season</option>
-              <option value="date">Until date</option>
-              @if (a.temporary) {
-                <option value="cancel">End temporary access</option>
-              }</select
-            ><pf-segments [field]="pfChoice2" /><input
-              hidden
-              #until
-              name="until"
-              type="datetime-local"
-              aria-label="End time"
-            />
-            <button type="submit" [disabled]="p.busy()">Apply role</button>
-          </form>
-          <details>
-            <summary>Ownership</summary>
-            <button class="danger" (click)="transfer(a.player)">Transfer ownership</button>
-          </details>
-        }
-      </div>
-    } @empty {
-      <p>No player assignments yet.</p>
-    }
-  </section>
-  <section class="panel stack">
-    <div class="row">
-      <h2>Roles & permissions</h2>
-      <button (click)="chooseRole('')">＋ New role</button>
-    </div>
-    <label
-      >Role
+    <h2>Roles</h2>
+    <div class="picker">
       <select
         #rolePicker
         aria-label="Role to edit"
@@ -96,9 +12,10 @@
         }
         @for (r of roles(); track r.id) {
           <option [value]="r.id" [selected]="r.id === current().id">{{ r.name }}</option>
-        }</select
-      ><pf-segments [field]="rolePicker"
-    /></label>
+        }
+      </select>
+      <button (click)="chooseRole('')" [disabled]="!selected()">＋ New role</button>
+    </div>
     @for (r of [current()]; track r.id) {
       @if (r.id === 'owner') {
         <p>
@@ -131,11 +48,7 @@
               device.
             </p>
           }
-          <p>
-            Scorekeepers who review past games need shared results and historical lineups. Grant
-            individual statistics separately. Permission changes apply immediately to signed-in
-            members.
-          </p>
+          <small>Changes apply to everyone with this role as soon as you save.</small>
           <div class="groups">
             @for (group of groups; track group.name) {
               @if (r.id !== 'kiosk' || group.name === 'Players' || group.name === 'Attendance') {
@@ -190,4 +103,33 @@
       }
     }
   </section>
+  <details>
+    <summary>Transfer ownership</summary>
+    @if (successors().length) {
+      <form class="pair" (submit)="$event.preventDefault(); transfer(+successor.value)">
+        <label
+          >New owner
+          <select required #successor>
+            <option value="">Choose a member</option>
+            @for (a of successors(); track a.player) {
+              <option [value]="a.player">
+                {{ p.label(a.player) }}{{ p.player(a.player)?.archived ? ' (archived)' : '' }}
+              </option>
+            }
+          </select>
+        </label>
+        <button class="danger" [disabled]="p.busy()">Transfer ownership</button>
+      </form>
+    } @else {
+      <p>No other claimed members are eligible.</p>
+    }
+  </details>
+  @if (p.settings()?.prior?.length) {
+    <details>
+      <summary>Previous assignments · review only</summary>
+      @for (old of p.settings()?.prior; track old.player) {
+        <p>{{ p.label(old.player) }} · {{ old.role }}</p>
+      }
+    </details>
+  }
 </div>

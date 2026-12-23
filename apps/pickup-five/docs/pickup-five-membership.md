@@ -146,7 +146,7 @@ Use Court, Players and History as the main destinations. Show Settings only when
 
 Players brings together Roster, My Progress and authorized league analysis. My Progress opens the member’s own player profile. My Profile supports nickname, preferred positions, a shared card background, avatar selection, verified email and password changes. Only the member with `ownProfile` can save their appearance. Validate the key, character parts, card style, favorites and recent choices together. Send private preferences only to that editor. [Player preview](adr/0017-player-preview.md) is read-only. The decorative character number is independent of the roster. Registered name and jersey changes require approval. The Player role cannot directly change statistics, roles or ability ratings.
 
-Under [Membership & reviews](pickup-five-experience.md#settings-and-membership), the owner and authorized invitation managers can see preset or effective role names and temporary expiry alongside claim status. Only the owner can change assignments. Keep sign-in details private and limit email disclosure to authorized account tasks.
+Under [Members](pickup-five-experience.md#settings-and-membership), the owner and authorized invitation managers can see preset or effective role names and temporary expiry alongside claim status. Only the owner can change assignments. Keep sign-in details private and limit email disclosure to authorized account tasks.
 
 ### Statistical corrections
 

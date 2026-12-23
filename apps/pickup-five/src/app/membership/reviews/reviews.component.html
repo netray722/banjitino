@@ -1,6 +1,8 @@
 @if (items().length) {
-  <section class="panel stack">
-    <h2>{{ manage() ? 'Awaiting review' : 'My requests' }}</h2>
+  <section class="stack" [class.panel]="!manage()">
+    @if (!manage()) {
+      <h2>My requests</h2>
+    }
     @for (item of items(); track item.id) {
       @let d = item.details;
       <article class="stack">

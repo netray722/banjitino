@@ -1,10 +1,23 @@
-.groups {
+:host {
+  display: block;
+  container-type: inline-size;
+}
+.panel.stack,
+form.stack {
+  gap: min(14px, var(--section-gap));
+}
+.picker {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(222px, 100%), 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.groups {
+  columns: 2;
+  column-gap: 12px;
 }
 fieldset {
-  margin: 0;
+  break-inside: avoid;
+  margin: 0 0 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   min-width: 0;
@@ -18,12 +31,14 @@ fieldset label {
   min-height: 44px;
   cursor: pointer;
 }
-.item.stack {
-  display: grid;
-  align-items: stretch;
-  justify-content: stretch;
-  gap: var(--row-padding);
-  overflow-wrap: anywhere;
+@container (max-width: 570px) {
+  .groups {
+    columns: 1;
+  }
+  .pair > * {
+    width: 100%;
+    flex-basis: 100%;
+  }
 }
 .actions {
   gap: 8px;

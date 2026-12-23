@@ -1,285 +1,377 @@
-<div class="stack">
-  <app-reviews [manage]="true" />
-  @if (p.can('invite')) {
-    <section class="panel stack">
-      <h2>Membership</h2>
-      <div class="filters">
-        <input
-          #search
-          type="search"
-          placeholder="Search name or jersey"
-          aria-label="Search members"
-          (input)="filter(query, search)"
-        />
-        <select #pfChoice1 aria-label="Filter by role" (change)="filter(role, pfChoice1)">
-          <option value="">All roles</option>
-          @for (r of roles(); track r) {
-            <option>{{ r }}</option>
-          }</select
-        ><pf-segments [field]="pfChoice1" />
-        <select #pfChoice2 aria-label="Filter by status" (change)="filter(status, pfChoice2)">
-          <option value="">All statuses</option>
-          @for (v of ['claimed', 'unclaimed', 'invited', 'pending', 'suspended']; track v) {
-            <option [value]="v">{{ v }}</option>
-          }</select
-        ><pf-segments [field]="pfChoice2" />
+<section class="panel stack">
+  <header class="row">
+    <h2>Members</h2>
+    @if (p.can('invite') && p.can('review', 'profile')) {
+      <div class="views segments" role="group" aria-label="Member views">
+        <button [attr.aria-pressed]="!showReviews()" (click)="reviewTab(false)">All members</button>
+        <button [attr.aria-pressed]="showReviews()" (click)="reviewTab(true)">
+          Reviews ({{ reviewCount() }})
+        </button>
       </div>
-      <div class="members" role="table" aria-label="League membership">
-        <div class="member headings" role="row">
-          @for (h of ['Player', 'Role', 'Status', 'Actions']; track h) {
-            <small role="columnheader">{{ h }}</small>
-          }
+    }
+  </header>
+  @if (showReviews()) {
+    @if (!p.can('invite')) {
+      <h3>Reviews ({{ reviewCount() }})</h3>
+    }
+    @for (m of claims(); track m.player) {
+      <article class="claim">
+        <strong>{{ p.label(m.player) }} · {{ m.reclaim ? 'Reclaim' : 'Account claim' }}</strong>
+        <p>Confirm the identity of {{ m.email }} before granting the {{ m.roleName }} role.</p>
+        <div class="actions">
+          <button
+            class="primary"
+            [disabled]="p.busy() || p.preview()"
+            (click)="act('approve', m.player)"
+          >
+            Approve claim
+          </button>
+          <button [disabled]="p.busy() || p.preview()" (click)="act('reject', m.player)">
+            Reject
+          </button>
         </div>
-        @for (m of members(); track m.player) {
-          @let restricted =
-            !p.owner() && (m.reclaim || (m.presetRole && m.presetRole !== 'player'));
-          <article role="rowgroup">
-            <div class="member" role="row">
-              <strong role="cell"
-                ><pf-face [id]="m.player" [avatar]="p.player(m.player)?.avatar" /><span
-                  >{{ p.label(m.player) }}
-                  @if (p.player(m.player)?.nickname) {
-                    <small>{{ p.player(m.player)?.name }}</small>
-                  }
-                </span></strong
-              >
-              <span role="cell"
-                >{{ m.roleName ?? 'Unassigned' }}
+      </article>
+    }
+    @if (requests().length) {
+      <app-reviews [queue]="requests()" />
+    }
+    @if (!reviewCount()) {
+      <p role="status">Nothing awaiting review.</p>
+    }
+  } @else {
+    <div class="filters">
+      <input
+        #search
+        [value]="query()"
+        type="search"
+        placeholder="Search name or jersey"
+        aria-label="Search members"
+        (input)="filter(query, search)"
+      />
+      <select #pfChoice1 aria-label="Filter by role" (change)="filter(role, pfChoice1)">
+        <option value="">All roles</option>
+        @for (r of roles(); track r) {
+          <option [selected]="role() === r">{{ r }}</option>
+        }
+      </select>
+      <select #pfChoice2 aria-label="Filter by status" (change)="filter(status, pfChoice2)">
+        <option value="">All statuses</option>
+        @for (v of ['claimed', 'unclaimed', 'invited', 'pending', 'suspended']; track v) {
+          <option [value]="v" [selected]="status() === v">{{ v }}</option>
+        }
+      </select>
+      @if (hasArchived()) {
+        <label
+          ><input
+            type="checkbox"
+            #showArchived
+            [checked]="archived()"
+            (change)="toggleArchived(showArchived)"
+          />Show archived</label
+        >
+      }
+    </div>
+    <div class="members" role="table" aria-label="League membership">
+      <div class="member headings" role="row">
+        @for (h of ['Player', 'Role', 'Status', 'Actions']; track h) {
+          <small role="columnheader">{{ h }}</small>
+        }
+      </div>
+      @for (m of members(); track m.player) {
+        @let restricted = !p.owner() && (m.reclaim || (m.presetRole && m.presetRole !== 'player'));
+        @let current = p.owner() ? assignments().get(m.player) : undefined;
+        @let editable = current && current.role !== 'owner' && m.player !== p.subject();
+        @let expanded = open() === m.player;
+        <article role="rowgroup" [class.expanded]="expanded">
+          <div class="member" role="row">
+            <strong class="identity" role="cell"
+              ><pf-face [id]="m.player" [avatar]="p.player(m.player)?.avatar" /><span
+                >{{ p.label(m.player) }}
+                @if (p.player(m.player)?.archived) {
+                  <small>Archived</small>
+                }
+                @if (p.player(m.player)?.nickname) {
+                  <small>{{ p.player(m.player)?.name }}</small>
+                }
+              </span></strong
+            >
+
+            <span class="role" role="cell">
+              @if (editable) {
+                <button
+                  class="link role-toggle"
+                  [attr.aria-label]="'Edit role for ' + p.label(m.player) + ', ' + m.roleName"
+                  [attr.aria-expanded]="expanded && editor() === 'role'"
+                  (click)="toggle(m, 'role')"
+                >
+                  {{ m.roleName }}
+                </button>
+              } @else {
+                {{ m.roleName ?? 'Unassigned' }}
                 @if (m.presetRole) {
                   (preset)
                 }
-                @if (m.temporary) {
-                  <small>Temporary · {{ expiry(m.expires ?? '') }}</small>
+              }
+              @if (m.temporary) {
+                <small
+                  >Temporary · {{ expiry(m.expires ?? '') }}
+                  @if (current) {
+                    · Normally {{ permanentName(current.role) }}
+                  }
+                </small>
+              }
+            </span>
+            <span class="status" role="cell">
+              <small class="state" [class.claimed]="m.status === 'claimed'">{{ m.status }}</small>
+            </span>
+            <div class="tools" role="cell">
+              @if (editable) {
+                <button
+                  class="icon"
+                  [attr.aria-label]="'More actions for ' + p.label(m.player)"
+                  [attr.aria-expanded]="expanded && editor() === 'actions'"
+                  (click)="toggle(m, 'actions')"
+                >
+                  •••
+                </button>
+              } @else if (m.status === 'pending') {
+                @if (p.owner()) {
+                  <button class="text" (click)="reviewTab(true)">Review</button>
                 }
-              </span>
-              <span role="cell"
-                ><small class="state" [class.claimed]="m.status === 'claimed'">{{
-                  m.status
-                }}</small></span
-              >
-              <div role="cell">
-                @if (restricted && m.status !== 'claimed' && m.status !== 'suspended') {
+              } @else if (m.status === 'unclaimed' || m.status === 'invited') {
+                @if (restricted) {
                   <small>{{
                     m.reclaim ? 'The owner handles returning accounts.' : 'Owner managed'
                   }}</small>
-                } @else if (m.status !== 'claimed' || (p.owner() && m.player !== p.subject())) {
-                  <button [attr.aria-expanded]="open() === m.player" (click)="toggle(m)">
-                    {{
-                      open() === m.player ? 'Close' : m.status === 'unclaimed' ? 'Invite' : 'Manage'
-                    }}
+                } @else {
+                  <button [attr.aria-expanded]="expanded" (click)="toggle(m)">
+                    {{ expanded ? 'Close' : m.status === 'unclaimed' ? 'Invite' : 'Manage' }}
+                  </button>
+                }
+              }
+            </div>
+          </div>
+          @if (expanded && editable && current && editor() === 'role') {
+            <form
+              class="assignment"
+              pfDraft
+              (discarded)="duration.set('permanent'); dateError.set('')"
+              #draft="pfDraft"
+              (submit)="$event.preventDefault(); assign(m.player, choice.value, until, draft)"
+            >
+              <label
+                >Role
+                <select #choice name="role">
+                  @for (r of assignable(); track r.id) {
+                    <option [value]="r.id" [selected]="current.role === r.id">{{ r.name }}</option>
+                  }
+                </select>
+              </label>
+              <label
+                >Duration
+                <select
+                  #term
+                  name="duration"
+                  (change)="duration.set(term.value); dateError.set('')"
+                >
+                  <option value="permanent">Permanent</option>
+                  <option value="tonight" [disabled]="!p.night()">Tonight</option>
+                  <option value="day">24 hours</option>
+                  <option value="season" [disabled]="!activeSeason()">End of season</option>
+                  <option value="date">Until date</option>
+                </select>
+              </label>
+              <label [hidden]="duration() !== 'date'"
+                >End time
+                <input
+                  #until
+                  type="datetime-local"
+                  name="until"
+                  [disabled]="duration() !== 'date'"
+                  [attr.aria-invalid]="dateError() ? 'true' : null"
+                  [attr.aria-describedby]="dateError() ? 'end-error' : null"
+                  (input)="dateError.set('')"
+                />
+              </label>
+              <button type="button" (click)="open.set(0)">Cancel</button>
+              <button class="primary" [disabled]="p.busy() || p.preview()">Save</button>
+              @if (dateError()) {
+                <small id="end-error" role="alert">{{ dateError() }}</small>
+              }
+              @if (m.temporary && duration() === 'permanent') {
+                <small>Saving a permanent role ends temporary access immediately.</small>
+              }
+            </form>
+          } @else if (expanded && editable && current && editor() === 'actions') {
+            <div class="actions more">
+              @if (m.temporary) {
+                <button
+                  [disabled]="p.busy() || p.preview()"
+                  (click)="endTemporary(m.player, current.role)"
+                >
+                  End temporary access
+                </button>
+              }
+              @if (m.status === 'claimed') {
+                <button
+                  class="danger"
+                  [disabled]="p.busy() || p.preview()"
+                  (click)="act('suspend', m.player)"
+                >
+                  Suspend
+                </button>
+              } @else if (m.status === 'suspended') {
+                <button [disabled]="p.busy() || p.preview()" (click)="act('reinstate', m.player)">
+                  Reinstate
+                </button>
+              }
+            </div>
+          } @else if (
+            expanded &&
+            editor() === 'invite' &&
+            !restricted &&
+            (m.status === 'unclaimed' || m.status === 'invited')
+          ) {
+            <fieldset [disabled]="p.preview()">
+              <div class="actions">
+                @if (link() && m.status === 'invited') {
+                  <section class="invitation-result" aria-label="Invitation created">
+                    <div class="stack">
+                      <strong role="status">Invitation ready for {{ p.label(m.player) }}</strong>
+                      <p>
+                        Share privately. Copy or scan before hiding. You can’t display this link
+                        again.
+                      </p>
+                      <div class="actions">
+                        <button
+                          #copyButton
+                          type="button"
+                          class="primary"
+                          (click)="copy()"
+                          aria-live="polite"
+                        >
+                          {{ copied() ? 'Copied' : 'Copy invitation' }}
+                        </button>
+                        <button type="button" (click)="hide()">Hide</button>
+                      </div>
+                      <input
+                        #privateLink
+                        aria-label="Private invitation"
+                        readonly
+                        [value]="link()"
+                        (focus)="privateLink.select()"
+                      />
+                      @if (copyHint()) {
+                        <p role="status">{{ copyHint() }}</p>
+                      }
+                    </div>
+                    @if (qr()) {
+                      <img [src]="qr()" width="240" height="240" alt="Scan to claim this profile" />
+                    }
+                  </section>
+                } @else {
+                  @if (editingPreset()) {
+                    <p>
+                      The same link and QR code will grant the new role. The email restriction and
+                      original expiry stay the same.
+                    </p>
+                  } @else {
+                    <p>
+                      Share the single-use link privately. It expires in 48 hours. An optional email
+                      restricts who can claim it. No email is sent.
+                    </p>
+                  }
+                  <form
+                    pfDraft
+                    #inviteForm
+                    #inviteDraft="pfDraft"
+                    (discarded)="resetInvite(m, editingPreset())"
+                    class="actions field-actions"
+                    (submit)="$event.preventDefault(); saveInvite(m, inviteDraft, inviteForm)"
+                  >
+                    @if (canPreset()) {
+                      <label
+                        >Role
+                        <select
+                          #roleChoice
+                          name="presetRole"
+                          [disabled]="p.busy()"
+                          (change)="preset.set(roleChoice.value)"
+                        >
+                          @for (r of assignable(); track r.id) {
+                            <option [value]="r.id" [selected]="preset() === r.id">
+                              {{ r.name }}
+                            </option>
+                          }
+                        </select>
+                        <pf-segments [field]="roleChoice" />
+                      </label>
+                    } @else {
+                      <span>Role · {{ p.member()?.playerRoleName ?? 'Player' }}</span>
+                    }
+                    @if (!editingPreset()) {
+                      <label
+                        >Verified email (optional)
+                        <input
+                          #address
+                          name="email"
+                          type="email"
+                          (input)="hasEmail.set(!!address.value.trim())"
+                          autocomplete="off"
+                          [readOnly]="creating()"
+                          maxlength="254"
+                          placeholder="Email address"
+                        />
+                      </label>
+                    }
+                    <button
+                      class="primary"
+                      type="submit"
+                      [disabled]="p.busy() || (editingPreset() && m.presetRole === preset())"
+                      aria-live="polite"
+                    >
+                      {{
+                        editingPreset()
+                          ? 'Save preset role'
+                          : creating()
+                            ? 'Creating invitation…'
+                            : m.status === 'invited'
+                              ? 'Replace invitation'
+                              : 'Create invitation link'
+                      }}
+                    </button>
+                    @if (canPreset() && preset() !== 'player' && !hasEmail()) {
+                      <p class="invite-warning" role="status">
+                        Anyone with this invitation can claim the {{ presetName() }} role. Share it
+                        privately.
+                      </p>
+                    }
+                  </form>
+                  @if (canPreset() && m.status === 'invited') {
+                    <button type="button" [disabled]="p.busy()" (click)="switchEditor(m)">
+                      {{ editingPreset() ? 'Cancel' : 'Edit preset role' }}
+                    </button>
+                  }
+                }
+                @if (issueError()) {
+                  <p role="alert">{{ issueError() }}</p>
+                }
+                @if (m.status === 'invited') {
+                  <button
+                    class="danger"
+                    [disabled]="p.busy()"
+                    (click)="act('cancelInvite', m.player)"
+                  >
+                    Revoke invitation
                   </button>
                 }
               </div>
-            </div>
-            @if (open() === m.player) {
-              <fieldset [disabled]="p.preview()">
-                @if (p.owner() && m.status === 'claimed' && m.player !== p.subject()) {
-                  <form
-                    class="actions field-actions"
-                    pfDraft
-                    #assignment="pfDraft"
-                    (submit)="
-                      $event.preventDefault();
-                      assign(m.player, choice.value, duration.value, assignment)
-                    "
-                  >
-                    <label
-                      >Role<select #pfChoice3 #choice name="role">
-                        @for (r of assignable(); track r.id) {
-                          <option [value]="r.id" [selected]="r.name === m.roleName">
-                            {{ r.name }}
-                          </option>
-                        }</select
-                      ><pf-segments [field]="pfChoice3"
-                    /></label>
-                    <label
-                      >Duration<select #pfChoice4 #duration name="duration">
-                        <option value="permanent">Permanent</option>
-                        <option value="tonight">Tonight</option>
-                        <option value="day">24 hours</option>
-                        <option value="season">End of season</option>
-                        @if (m.temporary) {
-                          <option value="cancel">End temporary access</option>
-                        }</select
-                      ><pf-segments [field]="pfChoice4"
-                    /></label>
-                    <button type="submit">Apply role</button>
-                  </form>
-                }
-
-                @if (m.email) {
-                  <p>
-                    Confirm the player’s identity before approving {{ m.email }} for the
-                    {{ m.roleName }} role.
-                  </p>
-                }
-                <div class="actions">
-                  @if (
-                    !restricted &&
-                    p.can('invite') &&
-                    (m.status === 'unclaimed' || m.status === 'invited')
-                  ) {
-                    @if (link() && m.status === 'invited') {
-                      <section class="invitation-result" aria-label="Invitation created">
-                        <div class="stack">
-                          <strong role="status"
-                            >Invitation ready for {{ p.label(m.player) }}</strong
-                          >
-                          <p>
-                            Share privately. Copy or scan before hiding. You can’t display this link
-                            again.
-                          </p>
-                          <div class="actions">
-                            <button
-                              #copyButton
-                              type="button"
-                              class="primary"
-                              (click)="copy()"
-                              aria-live="polite"
-                            >
-                              {{ copied() ? 'Copied' : 'Copy invitation' }}
-                            </button>
-                            <button type="button" (click)="hide()">Hide</button>
-                          </div>
-                          <input
-                            #privateLink
-                            aria-label="Private invitation"
-                            readonly
-                            [value]="link()"
-                            (focus)="privateLink.select()"
-                          />
-                          @if (copyHint()) {
-                            <p role="status">{{ copyHint() }}</p>
-                          }
-                        </div>
-                        @if (qr()) {
-                          <img
-                            [src]="qr()"
-                            width="240"
-                            height="240"
-                            alt="Scan to claim this profile"
-                          />
-                        }
-                      </section>
-                    } @else {
-                      @if (editingPreset()) {
-                        <p>
-                          The same link and QR code will grant the new role. The email restriction
-                          and original expiry stay the same.
-                        </p>
-                      } @else {
-                        <p>
-                          Share the single-use link privately. It expires in 48 hours. An optional
-                          email restricts who can claim it. No email is sent.
-                        </p>
-                      }
-                      <form
-                        pfDraft
-                        #inviteForm
-                        #inviteDraft="pfDraft"
-                        (discarded)="resetInvite(m, editingPreset())"
-                        class="actions field-actions"
-                        (submit)="$event.preventDefault(); saveInvite(m, inviteDraft, inviteForm)"
-                      >
-                        @if (canPreset()) {
-                          <label
-                            >Role
-                            <select
-                              #roleChoice
-                              name="presetRole"
-                              [disabled]="p.busy()"
-                              (change)="preset.set(roleChoice.value)"
-                            >
-                              @for (r of assignable(); track r.id) {
-                                <option [value]="r.id" [selected]="preset() === r.id">
-                                  {{ r.name }}
-                                </option>
-                              }
-                            </select>
-                            <pf-segments [field]="roleChoice" />
-                          </label>
-                        } @else {
-                          <span>Role · {{ p.member()?.playerRoleName ?? 'Player' }}</span>
-                        }
-                        @if (!editingPreset()) {
-                          <label
-                            >Verified email (optional)
-                            <input
-                              #address
-                              name="email"
-                              type="email"
-                              (input)="hasEmail.set(!!address.value.trim())"
-                              autocomplete="off"
-                              [readOnly]="creating()"
-                              maxlength="254"
-                              placeholder="Email address"
-                            />
-                          </label>
-                        }
-                        <button
-                          class="primary"
-                          type="submit"
-                          [disabled]="p.busy() || (editingPreset() && m.presetRole === preset())"
-                          aria-live="polite"
-                        >
-                          {{
-                            editingPreset()
-                              ? 'Save preset role'
-                              : creating()
-                                ? 'Creating invitation…'
-                                : m.status === 'invited'
-                                  ? 'Replace invitation'
-                                  : 'Create invitation link'
-                          }}
-                        </button>
-                        @if (canPreset() && preset() !== 'player' && !hasEmail()) {
-                          <p class="invite-warning" role="status">
-                            Anyone with this invitation can claim the {{ presetName() }} role. Share
-                            it privately.
-                          </p>
-                        }
-                      </form>
-                      @if (canPreset() && m.status === 'invited') {
-                        <button type="button" [disabled]="p.busy()" (click)="switchEditor(m)">
-                          {{ editingPreset() ? 'Cancel' : 'Edit preset role' }}
-                        </button>
-                      }
-                    }
-                    @if (issueError()) {
-                      <p role="alert">{{ issueError() }}</p>
-                    }
-                    @if (m.status === 'invited') {
-                      <button
-                        class="danger"
-                        [disabled]="p.busy()"
-                        (click)="act('cancelInvite', m.player)"
-                      >
-                        Revoke invitation
-                      </button>
-                    }
-                  }
-                  @if (p.owner() && m.status === 'pending') {
-                    <button class="primary" (click)="act('approve', m.player)">
-                      Approve claim
-                    </button>
-                    <button (click)="act('reject', m.player)">Reject</button>
-                  }
-                  @if (p.owner() && m.player !== p.subject()) {
-                    @if (m.status === 'claimed') {
-                      <button (click)="act('suspend', m.player)">Suspend</button>
-                    }
-                    @if (m.status === 'suspended') {
-                      <button (click)="act('reinstate', m.player)">Reinstate</button>
-                    }
-                  }
-                </div>
-              </fieldset>
-            }
-          </article>
-        } @empty {
-          <p>No matching members.</p>
-        }
-      </div>
-    </section>
+            </fieldset>
+          }
+        </article>
+      } @empty {
+        <p>No matching members.</p>
+      }
+    </div>
   }
-</div>
+</section>
