@@ -1057,3 +1057,82 @@ test('adopt recorded totals only after review and retain official score on ackno
   sheet.totals[3] = { ...line, fgm: 6 };
   await owner.post('sheet', { ...args, useRecorded: true }, 400);
 });
+
+test('qualify from check-ins, keep choices private and expire active and saved seasonal effects', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const me = client(),
+    other = client();
+  await claim(owner, me, 3, 'seasons@example.test');
+  await claim(owner, other, 4, 'viewer@example.test');
+  const appearance = (await me.get()).membership.appearance;
+  const design = {
+    style: 'Elite',
+    body: 'Strong',
+    pose: 'Standing',
+    shorts: 'Matching',
+    shoes: 'Ivory',
+    ball: 'Gold',
+    border: 'Steel',
+    finish: 'Satin',
+    lettering: 'Sport',
+    playstyle: 'Defender',
+    move: 'Hook shot',
+    celebration: 'Bounce',
+    favorite: '',
+    badges: [],
+  };
+  const publish = (look, status = 200) =>
+    me.post(
+      'editSelf',
+      {
+        nickname: '',
+        positions: [],
+        appearance: {
+          ...appearance,
+          design: look,
+          saved: [{ name: 'Spare', key: 'default', card: appearance.card, design: look }],
+        },
+      },
+      status,
+    );
+  const choose = { season: 1, value: 'Galaxy' };
+  await me.post('pickAnimation', choose, 400);
+  await me.post('pickCosmetic', { value: 'Lagoon' }, 400);
+  await publish({ ...design, badges: ['Perfect Attendance · Winter'] }, 400);
+  for (let i = 2; i <= 9; i++) {
+    await owner.post('night', {
+      season: 1,
+      date: '2026-01-0' + i,
+      name: 'Game night',
+      historical: false,
+      free: true,
+    });
+    await me.post('selfCheckIn');
+    await owner.post('closeNight');
+  }
+  const progress = (await me.get()).membership.cardProgress;
+  assert.equal(progress.choices, 3);
+  await me.post('pickCosmetic', { value: 'Sunset' }, 400);
+  await me.post('pickCosmetic', { value: 'Lagoon' });
+  await me.post('pickCosmetic', { value: 'Lagoon' }, 400);
+  await publish({ ...design, season: 1, motion: 'Galaxy' }, 400);
+  await me.post('pickAnimation', choose);
+  await me.post('pickAnimation', { ...choose, value: 'Royal' }, 400);
+  const earned = { ...design, border: 'Lagoon', season: 1, motion: 'Galaxy', frame: 'Diamond' };
+  await publish({ ...earned, frame: 'Prismatic' }, 400);
+  await publish(earned);
+  await owner.post('closeSeason', { id: 1, date: '2026-01-10' });
+  const saved = { ...earned, badges: ['Perfect Attendance · Winter'] };
+  await publish(saved);
+  const getCard = async () => (await other.get()).league.players.find((p) => p.id === 3).design;
+  assert.deepEqual(await getCard(), saved);
+  assert.deepEqual((await other.get()).membership.cardProgress.picked, []);
+  await owner.post('season', { name: 'Spring', date: '2026-02-01' });
+  const { membership } = await me.get();
+  assert.equal(membership.cardProgress.grants[1].animation, 'Galaxy');
+  assert.equal(membership.cardProgress.choices, 2);
+  assert.equal(membership.appearance.saved[0].design.frame, undefined);
+  assert.deepEqual(await getCard(), { ...design, border: 'Lagoon', badges: saved.badges });
+  await publish(saved, 400);
+});

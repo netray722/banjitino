@@ -1,18 +1,24 @@
 import { Component, input, computed, signal, DestroyRef, inject } from '@angular/core';
 import type { Player } from '../../../domain/pickup.types';
 import type { Participation } from '../../../domain/membership/membership.types';
-import { PlayerFace } from '../player-face/player-face.component';
 import { CardFigure } from './card-figure/card-figure.component';
 import { BASE } from '../../../domain/player-face/card';
 import { DevicePreferences } from '../device-preferences';
 @Component({
   selector: 'pf-player-card',
-  imports: [PlayerFace, CardFigure],
+  imports: [CardFigure],
   templateUrl: './player-card.component.html',
-  styleUrls: ['./player-card.component.scss', './card-surface.scss'],
+  styleUrls: [
+    './player-card.component.scss',
+    './card-surface.scss',
+    './card-effects.scss',
+    './card-grid.scss',
+  ],
 })
 export class PlayerCard {
   readonly player = input.required<Player>();
+  readonly roster = input(false);
+  readonly self = input(false);
   readonly compact = input(false);
   readonly showcase = input(false);
   readonly totals = input<Participation>();

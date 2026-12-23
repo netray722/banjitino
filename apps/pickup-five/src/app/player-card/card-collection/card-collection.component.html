@@ -2,24 +2,89 @@
   <h2>Collection</h2>
   <strong>{{ percentage() }}% complete</strong>
 </div>
-<p>Starter set included · {{ owned().length }} of {{ rewards.length }} rewards</p>
-@if (selected(); as item) {
-  <div class="row">
-    <strong>Preview · {{ item[0] }}</strong>
-    @if (owned().includes(item)) {
-      <button class="primary" (click)="equip.emit(item)">Equip in Studio</button>
-    } @else {
-      <small>Locked</small>
-    }
-  </div>
+@let state = progress();
+@if (pending()) {
+  <section class="panel stack">
+    <b>{{ pending() }} {{ pending() === 1 ? 'choice' : 'choices' }} available</b>
+    <small>Preview a reward to choose it now or come back later.</small>
+    <div class="actions">
+      @for (item of offers(); track item[2]) {
+        <button type="button" (click)="tryOn(item)">{{ item[0] }}</button>
+      }
+    </div>
+  </section>
 }
+@if ((grant()?.nights ?? 0) >= 9 && !grant()?.animation) {
+  <section class="panel stack">
+    <b>Choose one seasonal animation</b>
+    <div class="actions">
+      @for (r of rewards(); track r[0]) {
+        @if (r[1] === 'motion') {
+          <button type="button" (click)="tryOn(r)">{{ r[2] }}</button>
+        }
+      }
+    </div>
+  </section>
+}
+@if (state.season; as s) {
+  <details>
+    <summary>{{ s.name }} · {{ s.attended }} nights · Goals</summary>
+    <p>
+      Each completed goal earns a permanent choice. Check in for one completed Season Night to join
+      league goals.
+    </p>
+    <p>Current streak · {{ s.streak }} nights</p>
+    @for (g of goals; track g[0]) {
+      <div class="goal">
+        <b>{{ g[1] }}</b>
+        @if (grant()?.earned?.includes(g[0])) {
+          <span>Earned</span>
+        }
+        <small>{{ s[g[2]] }} / {{ g[3] }} {{ g[4] }}</small>
+      </div>
+    }
+  </details>
+} @else {
+  <details>
+    <summary>Season goals</summary>
+    @for (g of goals; track g[0]) {
+      <p>{{ g[1] }} · {{ g[3] }} {{ g[4] }}</p>
+    }
+  </details>
+}
+@if (archive().length) {
+  <details>
+    <summary>Past animations · Private previews</summary>
+    @for (item of archive(); track item.id) {
+      <button type="button" (click)="tryOn(item.reward)">
+        {{ item.name }} · {{ item.reward[2] }}
+      </button>
+    }
+  </details>
+}
+@if (selected(); as item) {
+  <section class="selection stack" tabindex="-1" #selection aria-live="polite">
+    <b>Preview · {{ item[0] }}</b>
+    <small>{{ hint(item) }}</small>
+    @if (unlocked(item, state)) {
+      <button type="button" class="primary" (click)="equip.emit(item)">Equip in Studio</button>
+    } @else if (canPick(item)) {
+      <button type="button" class="primary" [disabled]="p.busy()" (click)="pick(item)">
+        Choose {{ item[2] }}
+      </button>
+    } @else {
+      <small>Preview only</small>
+    }
+  </section>
+}
+<p>Permanent rewards stay with you. Season effects reset when the next season starts.</p>
 <div class="album">
-  @for (r of rewards; track r[0]) {
+  @for (r of rewards(); track r[0]) {
     <button
       type="button"
       [attr.data-tier]="r[5]"
-      [attr.aria-pressed]="selected() === r"
-      (click)="preview.emit(r)"
+      [attr.aria-pressed]="selected()?.[0] === r[0]"
+      (click)="tryOn(r)"
     >
       <span>{{ r[5] }}</span>
       <svg
@@ -58,9 +123,7 @@
           }
         }
       </svg>
-      <b>{{ r[0] }}</b><small>{{
-        owned().includes(r) ? 'Owned · Try on' : progress().nights + ' / ' + r[4] + ' nights'
-      }}</small>
+      <b>{{ r[0] }}</b><small>{{ unlocked(r, state) ? 'Unlocked · Try on' : hint(r) }}</small>
     </button>
   }
 </div>

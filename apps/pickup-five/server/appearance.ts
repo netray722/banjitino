@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OPTIONS } from '../domain/player-face/card';
+import { FRAMES, LIGHTS, MOTIONS, OPTIONS } from '../domain/player-face/card';
 import type { CardDesign } from '../domain/player-face/card.types';
 import { CATALOG, CARD_STYLES, PARTS, DEFAULT_LOOK } from '../domain/player-face/catalog.constants';
 import type { Appearance, Character, Avatar } from '../domain/player-face/appearance.types';
@@ -34,9 +34,13 @@ const choices = {
 };
 const design: z.ZodType<CardDesign> = z.strictObject({
   ...choices,
+  season: z.int().positive().optional(),
+  frame: z.enum(FRAMES).optional(),
+  lighting: z.enum(LIGHTS).optional(),
+  motion: z.enum(MOTIONS).optional(),
   favorite: z.string().trim().max(48),
   badges: z
-    .array(z.enum(['Rookie', 'Hooper', 'Team first', 'Hustle']))
+    .array(z.string().min(1).max(180))
     .max(3)
     .refine((a) => new Set(a).size === a.length),
 });
@@ -79,4 +83,17 @@ export function visibleAvatar(look: Appearance, name: string): Avatar {
         .toUpperCase(),
     };
   return { key: look.key };
+}
+
+export function removeExpiredEffects(look: Appearance, season?: number) {
+  for (const item of [look, ...(look.saved ?? [])]) {
+    const d = item.design;
+    if (d && (!season || d.season !== season)) {
+      delete d.season;
+      delete d.frame;
+      delete d.lighting;
+      delete d.motion;
+    }
+  }
+  return look;
 }
