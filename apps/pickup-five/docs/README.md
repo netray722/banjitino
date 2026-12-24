@@ -17,6 +17,7 @@ The [UI and interaction QA report](pickup-five-ux-qa.md) compares before-and-aft
 
 The [unified Players page](pickup-five-experience.md#navigation), [membership table](pickup-five-experience.md#settings-and-membership), [statistics and rankings](pickup-five-experience.md#statistics-and-rankings) and [box score rules](pickup-five-experience.md#zeros-and-missing-statistics) define the current design. Check the [visibility matrix](pickup-five-permissions.md#visibility) alongside the acceptance criteria. Release and rollout guides describe the existing system.
 
+- [0027 · One avatar, a season border and a career level](adr/0027-simple-player-card.md)
 - [0024 · Card achievements based on recorded participation](adr/0024-participation-only-achievements.md)
 - [0023 · Seasonal card effects and permanent season badges](adr/0023-seasonal-card-effects.md)
 - [0022 · Earned cosmetics and corrections to league history](adr/0022-earned-cosmetics.md)

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="light" cx=".55" cy=".21" r=".6">
+      <stop stop-color="#5e624a"/><stop offset=".5" stop-color="#212329"/><stop offset="1" stop-color="#0e1014"/>
+    </radialGradient>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-27)">
+      <circle r="3" cx="7" cy="7" fill="#daff23"/>
+    </pattern>
+    <filter id="grit"><feTurbulence type="fractalNoise" baseFrequency=".41" numOctaves="3" stitchTiles="stitch"/></filter>
+    <g id="corner">
+      <path fill="url(#dots)" d="M0 0H193L0 94Z"/>
+      <path fill="#c8fb1a" d="M0 0H163L0 17Z M0 0H86L0 57Z"/>
+    </g>
+  </defs>
+  <path fill="url(#light)" d="M0 0H1000V480H0Z"/>
+  <g stroke="#eeefdf" fill="none" opacity=".32" stroke-width="5">
+    <ellipse cx="550" cy="433" rx="236" ry="35"/>
+    <path d="M171 480Q189 352 550 352T929 480M550 351V480"/>
+  </g>
+  <path d="M0 0H1000V480H0Z" filter="url(#grit)" opacity=".18"/>
+  <use href="#corner"/><use href="#corner" transform="translate(1000 480) scale(-1 -1)"/>
+  <path d="M0 466L122 373H149L0 480ZM28 480L165 373H174L42 480ZM74 480L197 383L96 480ZM881 0L1000 0V9L974 9L890 74H864L950 9H926L850 67H841L918 9Z" fill="#cbff25"/>
+</svg>

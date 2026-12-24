@@ -1,25 +1,29 @@
-import { BASE, REWARDS, hasAccess, unlocked } from './card';
-it('keeps saved studio choices available without mini-game progress', () => {
-  expect(
-    hasAccess(
-      {
-        card: 'Arcade',
-        design: { ...BASE, ball: 'Gold', shoes: 'Electric', celebration: 'Flame' },
-      },
-      { nights: 0 },
-    ),
-  ).toBe(true);
-});
-it('checks every cosmetic on the active card and unlocks at the exact milestone', () => {
-  const p = { nights: 0 };
-  for (const r of REWARDS) {
-    const [, key, value, metric, threshold] = r;
-    const look = {
-      card: 'Blacktop',
-      design: { ...BASE, [key]: key === 'badges' ? [value] : value },
-    };
-    expect(hasAccess(look, p)).toBe(false);
-    expect(unlocked(r, { ...p, [metric]: threshold - 1 })).toBe(false);
-    expect(hasAccess(look, { ...p, [metric]: threshold })).toBe(true);
+import { seasonBorder, startingAvatar } from './card';
+import { PARTS } from './catalog.constants';
+
+it('assigns one repeatable avatar per roster ID from the free choices', () => {
+  const players = Array.from({ length: 100 }, (_, i) => startingAvatar(i + 1));
+  expect(startingAvatar(1)).toEqual(players[0]);
+  for (const key of Object.keys(PARTS) as (keyof typeof PARTS)[]) {
+    const picks = players.map((player) => player[key]);
+    expect(Math.min(...picks)).toBe(0);
+    expect(Math.max(...picks)).toBe(PARTS[key].length - 1);
   }
+});
+
+it('applies the highest qualifying tier without a separate ninth night effect', () => {
+  expect(Array.from({ length: 12 }, (_, i) => seasonBorder(i))).toEqual([
+    'Standard',
+    'Standard',
+    'Bronze',
+    'Silver',
+    'Silver',
+    'Gold',
+    'Gold',
+    'Gold',
+    'Diamond',
+    'Diamond',
+    'Prismatic',
+    'Prismatic',
+  ]);
 });

@@ -57,19 +57,19 @@ Keep test and production values separate. Store secrets in the Pages environment
 
 ## Interactive player cards
 
-For the seasonal card redesign, apply [0012](../migrations/0012_retire_card_picks.sql) to PICKUP after 0011 with the updated Worker. Back up the database first. This migration removes pick history and replaces the six retired designs in active and saved looks. Preserve season grants and verify an account with saved looks. Restoring old pick selections requires the backup. See [fixed rewards](adr/0026-fixed-achievement-rewards.md).
+The [single player card](adr/0027-simple-player-card.md) uses the existing schema. On older installations, back up PICKUP first and apply the pending migrations in order, including [0010](../migrations/0010_player_cards.sql), [0011](../migrations/0011_card_rewards.sql) and [0012](../migrations/0012_retire_card_picks.sql). Migration 0012 removes the former pick history. Keep existing snapshots and reward records in place. The current Worker no longer creates or serves them.
 
-Apply [0010](../migrations/0010_player_cards.sql) and then [0011](../migrations/0011_card_rewards.sql) to PICKUP after 0009 before deploying the updated Worker. The second migration adds an empty reward history to each account. The Worker computes eligibility from existing check-ins and lineups on read, and retains earned milestones on league changes. Existing appearance JSON and league records stay in place.
+Deploy the frontend and Worker together. Legacy appearances and unclaimed records start with a repeatable random character based on the permanent player ID. Existing positions stay on the roster. Saving the new choices replaces the account’s old appearance. Reverting to the old app requires both builds and may require recovery of previous appearance data from backup.
 
-Rehearse on a local copy. Check that eight of eight nights earns Perfect Attendance when the season closes. Check nine of ten for animation, then start a new season. The equipped effect should disappear from both views and remain in private previews. Verify a permanent cosmetic still works. If reverting, retain the added column and roll back the frontend and Worker together. Older versions cannot display new designs.
+Check the [season design](adr/0027-simple-player-card.md#seasonal-designs) before starting each new season. Editions 1–3 have dedicated artwork. Add the next design before edition 4 or the latest artwork will remain visible.
 
-Verify with two test members. Check that historical nights unlock cosmetics, switching looks preserves the original character, and saved looks follow the account. Confirm only the active look is shared, a second reaction within 24 hours fails and deleting a test account clears its reactions without changing league history.
+Rehearse with a guest and a member. Check that the circular avatar matches the saved character and that claiming the guest preserves the character and level. Verify an Open Night increases level without changing the border. Verify correcting a Season Night to Open changes seasonal credit alone. Start a new season and confirm the border resets while level and appearance persist.
 
 ## Appearance migration 0008
 
 1. Rehearse [0008](../migrations/0008_member_appearance.sql) on an isolated copy after 0007. Include claimed, suspended and pending records, both ends of the old ID range and a guest. Record the account and basketball counts first.
-2. Apply the pending migration through D1. Confirm the migration ledger records 0008. The new nullable `members.appearance` holds validated JSON. A null value renders branded initials. The conversion clears legacy numeric IDs only where appearance is still null.
-3. Verify the active name supplies the initials and a new member starts with the same default. A guest keeps the original illustration. Save a custom character, switch to the last preset and check the retained character is private. Run the migration runner again and confirm nothing is pending and the choice survives. Never replay the column addition by hand.
+2. Apply the pending migration through D1. Confirm the migration ledger records 0008. The new nullable `members.appearance` holds validated JSON. A null value uses the player’s starting avatar. The conversion clears legacy numeric IDs only where appearance is still null.
+3. Verify a guest and a member each have a stable starting character. Save a new character and check the circular portrait on another device. Run the migration runner again and confirm nothing is pending and the choice survives. Never replay the column addition by hand.
 4. Check a rejected edit leaves the previous card intact. Delete a synthetic account, verify the preferences are gone and compare roster and game counts. Keep legacy photo cleanup separate. Reconcile appearance changes and deletions before restoring any database.
 
 ## Production change order

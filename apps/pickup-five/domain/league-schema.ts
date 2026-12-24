@@ -180,6 +180,7 @@ const archived = z.object({
 });
 const layout = z.enum(['Arena', 'Ticket', 'Blacktop']).optional();
 const season = z.object({
+  cardEdition: z.int().positive().optional(),
   layout,
   id,
   name,
@@ -211,7 +212,7 @@ export const action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('restorePlayer'), id, jersey: jersey.optional() }),
   z.object({ type: z.literal('profile'), id, player }),
   z.object({ type: z.literal('merge'), id, duplicate: id }),
-  z.object({ type: z.literal('season'), name, date, layout }),
+  z.object({ type: z.literal('season'), name, date }),
   z.object({ type: z.literal('closeSeason'), id, date }),
   z.object({ type: z.literal('archive'), id }),
   z.object({

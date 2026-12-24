@@ -32,21 +32,11 @@
   @if (!managing() && profile(); as v) {
     @let d = p.member()?.directory?.[v.id];
     @defer (on immediate) {
-      <pf-player-card [player]="v" [totals]="d">
+      <pf-player-card [edition]="p.season()?.cardEdition" [player]="v" [totals]="d">
         @if (v.id === p.subject()) {
           <a href="#profile" class="btn">My Profile</a>
         } @else if (canManage()) {
           <button (click)="manage(true)">Manage</button>
-        }
-        @if (
-          v.id !== p.subject() &&
-          v.acceptsReactions &&
-          !v.archived &&
-          p.subject() &&
-          p.can('ownProfile') &&
-          !p.preview()
-        ) {
-          <pf-card-reactions [recipient]="v.id" />
         }
       </pf-player-card>
     }
@@ -119,18 +109,30 @@
             (click)="p.visit(v.id)"
             [attr.aria-label]="
               'Open ' +
-              p.name(v.id) +
+              v.name +
               ' #' +
               (v.jersey ?? v.id) +
               ' ' +
               v.positions.join(', ') +
+              ' · ' +
+              (v.playstyle ?? 'All-around') +
+              ' · Level ' +
+              (v.level ?? 0) +
+              ' · ' +
+              (v.border ?? 'Standard') +
+              ' border' +
               (v.id === p.subject() ? ' · You' : '')
             "
           >
             @defer (on viewport) {
-              <pf-player-card [player]="v" [roster]="true" [self]="v.id === p.subject()" />
+              <pf-player-card
+                [edition]="p.season()?.cardEdition"
+                [player]="v"
+                [roster]="true"
+                [self]="v.id === p.subject()"
+              />
             } @placeholder {
-              <span class="loading-card">{{ p.name(v.id) }}</span>
+              <span class="loading-card">{{ v.name }}</span>
             }
           </button>
         } @empty {

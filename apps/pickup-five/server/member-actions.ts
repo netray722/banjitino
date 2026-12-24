@@ -1,4 +1,4 @@
-import { appearanceSchema, readAppearance } from './appearance';
+import { appearanceSchema } from './appearance';
 import { z } from 'zod';
 import { accessDigest } from './organizer-access';
 import { guarded } from './member-store';
@@ -7,18 +7,12 @@ import { box, requireRule } from '../domain/scorebook/box-score';
 import { apply } from '../domain/league';
 import { KEYS, POSITIONS } from '../domain/pickup.constants';
 import type { ChangeDetails } from '../domain/membership/membership.types';
-import { personalGames, participation } from './member-privacy';
-import { cardHistory } from '../domain/player-face/card-history';
-import type { CardLedger } from '../domain/player-face/card.types';
-import { hasAccess, MOTIONS, seasonGrant, REACTIONS } from '../domain/player-face/card';
+import { personalGames } from './member-privacy';
 import { isAssignableRole } from '../domain/organizer/authorize';
 
 const id = z.int().positive();
 const reason = z.string().trim().min(1).max(400);
 const operations = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('pickAnimation'), season: id, value: z.enum(MOTIONS) }),
-  z.object({ type: z.literal('cardReaction'), recipient: id, kind: z.enum(REACTIONS) }),
-  z.object({ type: z.literal('allowReactions'), enabled: z.boolean() }),
   z.object({
     type: z.literal('invite'),
     id,
@@ -34,10 +28,12 @@ const operations = z.discriminatedUnion('type', [
   z.object({ type: z.enum(['deleteAccount', 'selfCheckIn']) }),
   z.object({
     type: z.literal('editSelf'),
-    nickname: z.string().trim().max(40),
-    positions: z.array(z.enum(POSITIONS)).max(3),
+    positions: z
+      .array(z.enum(POSITIONS))
+      .max(3)
+      .refine((items) => new Set(items).size === items.length),
     avatar: z.never().optional(),
-    appearance: appearanceSchema.optional(),
+    appearance: appearanceSchema,
   }),
   z.object({
     type: z.literal('requestProfile'),
@@ -218,67 +214,7 @@ export async function memberAction(t: Transaction, raw: unknown) {
     guarded(t, 'DELETE FROM member_sessions WHERE player IN (?,?,0) AND ', player, subject);
   } else {
     permit(subject > 0 && self && m?.status === 'claimed' && player === subject);
-    if (a.type === 'pickAnimation') {
-      permit(can('ownProfile'));
-      const ledger: CardLedger = JSON.parse(m.card_rewards);
-      const progress = cardHistory(league)(subject, ledger);
-      const grant = seasonGrant(progress);
-      requireRule(
-        grant && progress.season?.id === a.season && grant.nights >= 9 && !grant.animation,
-        'Seasonal animation is unavailable.',
-      );
-      grant.animation = a.value;
-
-      guarded(
-        t,
-        'UPDATE members SET card_rewards=? WHERE player=? AND ',
-        JSON.stringify(ledger),
-        subject,
-      );
-      return 'Chose a seasonal animation';
-    }
-    if (a.type === 'cardReaction' || a.type === 'allowReactions') {
-      permit(can('ownProfile'));
-      if (a.type === 'allowReactions') {
-        guarded(
-          t,
-          'UPDATE members SET reactions_enabled=? WHERE player=? AND ',
-          Number(a.enabled),
-          subject,
-        );
-      } else {
-        permit(
-          a.recipient !== subject &&
-            league.players.some((p) => p.id === a.recipient && !p.archived),
-        );
-        permit(
-          await db
-            .prepare(
-              "SELECT 1 FROM members WHERE player=? AND status='claimed' AND reactions_enabled=1",
-            )
-            .bind(a.recipient)
-            .first(),
-        );
-        const prior = await db
-          .prepare('SELECT sent,total FROM card_reactions WHERE recipient=? AND sender=?')
-          .bind(a.recipient, subject)
-          .first<{ sent: number; total: number }>();
-        requireRule(
-          !prior || t.now - prior.sent >= 86400000,
-          'You can react to this teammate once every 24 hours.',
-        );
-        guarded(
-          t,
-          'INSERT OR REPLACE INTO card_reactions(recipient,sender,kind,sent,total) SELECT ?,?,?,?,? WHERE ',
-          a.recipient,
-          subject,
-          a.kind,
-          t.now,
-          (prior?.total ?? 0) + 1,
-        );
-      }
-      return 'Player card updated';
-    } else if (a.type === 'deleteAccount') {
+    if (a.type === 'deleteAccount') {
       requireRule(m.role !== 'owner', 'Transfer ownership before deleting this account.');
       for (const table of [
         'members',
@@ -305,26 +241,12 @@ export async function memberAction(t: Transaction, raw: unknown) {
       t.saveLeague = true;
     } else if (a.type === 'editSelf') {
       permit(can('ownProfile'));
-      if (a.appearance) {
-        const progress = {
-          ...cardHistory(league)(subject, JSON.parse(m.card_rewards)),
-          nights: Math.max(
-            m.card_nights,
-            participation(league, -1).directory[subject]?.nights ?? 0,
-          ),
-        };
-        requireRule(
-          [a.appearance, ...(a.appearance.saved ?? [])].every((look) => hasAccess(look, progress)),
-          'Unlock this cosmetic before saving.',
-        );
-        const character = a.appearance.character ?? readAppearance(m.appearance).character;
-        guarded(
-          t,
-          'UPDATE members SET appearance=? WHERE player=? AND ',
-          JSON.stringify({ ...a.appearance, character }),
-          subject,
-        );
-      }
+      guarded(
+        t,
+        'UPDATE members SET appearance=? WHERE player=? AND ',
+        JSON.stringify(a.appearance),
+        subject,
+      );
       apply(
         league,
         {
@@ -332,7 +254,6 @@ export async function memberAction(t: Transaction, raw: unknown) {
           id: subject,
           player: {
             ...self,
-            nickname: a.nickname,
             positions: a.positions,
             photo: self.photo,
           },

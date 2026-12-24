@@ -50,11 +50,11 @@ Explain what stays under the registered name before confirming deletion. The pro
 | Remove                                                                        | Preserve                                                             |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Email, login credentials, Google association and recovery codes               | Permanent player ID and registered name                              |
-| Avatar, retained character, [saved looks](adr/0021-saved-card-looks.md), favorites, recents, card background, nickname and account preferences | Jersey assignment, basketball positions and internal rating          |
-| Collection, unlocked cosmetics and card reactions | Official basketball history and shared artwork |
+| Avatar, playstyle, nickname and account preferences | Jersey assignment, basketball positions and internal rating          |
+| Legacy saved looks, favorites, recents, backgrounds, archived cards, rewards and reactions | Official basketball history and shared artwork |
 | All sessions, pending invitations and role assignments including overrides    | Attendance, seasons, team participation, game results and statistics |
 
-Shared artwork remains available to everyone who can use the catalog. Handle any legacy photo bytes under the existing private photo removal process. The history remains identifiable. A new invitation and approval are required to reclaim it. Restoring a backup must not restore deleted account information, photos or permissions. Keep independent owner recovery available and protect the league from losing its sole owner.
+Shared artwork remains available after account deletion. Handle any legacy photo bytes under the existing private photo removal process. The history remains identifiable. A new invitation and approval are required to reclaim it. Restoring a backup must not restore deleted account information, photos or permissions. Keep independent owner recovery available and protect the league from losing its sole owner.
 
 ## Sign-in and sessions
 
@@ -145,7 +145,7 @@ These powers cannot be delegated by creating or renaming a role. A data export c
 
 Use Court, Players and History as the main destinations. Show Settings only when the effective role permits a settings task. Keep the avatar menu available for account settings and a shortcut to My Progress. See [navigation and default views](pickup-five-experience.md#navigation).
 
-Players brings together Roster, My Progress and authorized league analysis. My Progress opens the member’s own player profile. My Profile supports nickname, preferred positions, a shared card background, avatar selection, verified email and password changes. Only the member with `ownProfile` can save their appearance. Validate the key, character parts, card style, favorites and recent choices together. Send private preferences only to that editor. [Player preview](adr/0017-player-preview.md) is read-only. The avatar displays the player’s approved roster number. Appearance edits cannot change it. Registered name and jersey changes require approval. The Player role cannot directly change statistics, roles or ability ratings.
+Players brings together Roster, My Progress and authorized league analysis. My Progress opens the member’s own player profile. My Profile supports [avatar, playstyle and preferred position choices](pickup-five-experience.md#player-card), verified email and password changes. Only the member with `ownProfile` can save their appearance. Validate the choices and keep drafts private. [Player preview](adr/0017-player-preview.md) is read-only. Cards use the registered name and approved jersey number. Both require approval to change. Derive the level and border from league participation. The Player role cannot directly change statistics, roles or ability ratings.
 
 Under [Members](pickup-five-experience.md#settings-and-membership), the owner and authorized invitation managers can see preset or effective role names and temporary expiry alongside claim status. Only the owner can change assignments. Keep sign-in details private and limit email disclosure to authorized account tasks.
 

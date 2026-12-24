@@ -282,7 +282,8 @@ export function apply(
         id: ++l.serial,
         name: a.name,
         start: a.date,
-        ...(a.layout ? { layout: a.layout } : {}),
+        // The season already in play at rollout starts the new series at edition 1.
+        cardEdition: l.seasons.length ? (l.seasons.at(-1)?.cardEdition ?? 1) + 1 : 1,
       });
       return l;
     case 'closeSeason':

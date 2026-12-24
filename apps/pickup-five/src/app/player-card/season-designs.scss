@@ -1,0 +1,151 @@
+[data-design='ticket'] {
+  border-radius: 0;
+  // Punch through the entire stock and attendance rim at both ends of the stub.
+  mask:
+    radial-gradient(circle at 82% 0, transparent 2.4cqw, #000 2.55cqw),
+    radial-gradient(circle at 82% 100%, transparent 2.4cqw, #000 2.55cqw),
+    radial-gradient(circle at 0 0, transparent 3.45cqw, #000 3.6cqw),
+    radial-gradient(circle at 100% 0, transparent 3.45cqw, #000 3.6cqw),
+    radial-gradient(circle at 0 100%, transparent 3.45cqw, #000 3.6cqw),
+    radial-gradient(circle at 100% 100%, transparent 3.45cqw, #000 3.6cqw);
+  mask-composite: intersect;
+  .surface {
+    border-radius: 0;
+    background: #ffebca url('./ticket.svg') center / 100% 100%;
+    color: #181e30;
+    --highlight: #ffc895;
+    grid-template-columns: 45% 38% 17%;
+  }
+  .art {
+    grid-column: 2;
+  }
+  pf-card-figure {
+    height: 90%;
+    left: 46%;
+  }
+  .identity {
+    grid-column: 1;
+    padding: 11cqw 0 4cqw 5.5cqw;
+  }
+  .imprint {
+    font-size: max(11px, 3.5cqw);
+    color: #131b32;
+  }
+  .imprint::after {
+    content: '';
+    flex: 1;
+    height: 2.4cqw;
+    border-block: 0.65cqw solid #bc4120;
+    transform: skew(-23deg);
+  }
+  strong {
+    font-family: Graduate, Rockwell, serif;
+    -webkit-text-stroke: 0.05em;
+    line-height: 0.97;
+    transform: none;
+  }
+  .positions {
+    color: inherit;
+    letter-spacing: 0.045em;
+  }
+  .style {
+    background: #a53018;
+    color: #fff2d4;
+  }
+  .level {
+    padding-left: 3.75cqw;
+  }
+  .number {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+    margin-right: 1.55cqw;
+    color: #fff0ce;
+    font-size: 8.6cqw;
+    letter-spacing: -0.025em;
+  }
+  .number.double {
+    font-size: 6.6cqw;
+  }
+  .number.triple {
+    font-size: 5cqw;
+  }
+}
+[data-design='ticket'],
+[data-design='blacktop'] {
+  .style {
+    padding: 0.9cqw 1.8cqw;
+    transform: skew(-17deg);
+    width: fit-content;
+    margin-left: 0.4cqw;
+    font-size: max(10px, 3.1cqw);
+  }
+  .style span {
+    transform: skew(7deg);
+  }
+}
+[data-design='blacktop'] {
+  .surface {
+    background: #171819 url('./blacktop.svg') center / 100% 100%;
+    grid-template-columns: 39% 36% 25%;
+    --highlight: #ceff25;
+  }
+  .back-number {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    fill: none;
+    stroke: var(--highlight);
+    stroke-width: 0.8;
+    font:
+      400 41px Anton,
+      sans-serif;
+  }
+  .art {
+    grid-column: 2;
+  }
+  pf-card-figure {
+    left: 46%;
+  }
+  .identity {
+    grid-column: 1;
+    padding: 11cqw 0 6cqw 3.6cqw;
+  }
+  .imprint::after {
+    content: '';
+    width: 7.5cqw;
+    height: 2cqw;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--highlight) 0 1.8cqw,
+      transparent 1.8cqw 2.7cqw
+    );
+    transform: skew(-38deg);
+  }
+  .positions {
+    color: #fff6df;
+  }
+  .style {
+    color: #101314;
+    background: var(--highlight);
+  }
+  .number {
+    grid-column: 3;
+    grid-row: 1;
+    margin-right: 3cqw;
+    align-self: center;
+    text-align: center;
+    font-size: 14cqw;
+    color: var(--highlight);
+    -webkit-text-stroke: 0.2cqw;
+  }
+  .number.double {
+    font-size: 11cqw;
+  }
+  .number.triple {
+    font-size: 8.1cqw;
+  }
+}
