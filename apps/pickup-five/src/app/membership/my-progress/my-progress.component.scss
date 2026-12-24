@@ -61,68 +61,6 @@ article h2 {
     border-radius: 12px;
   }
 }
-.lineups {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 12px;
-}
-.teammate {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-wrap: anywhere;
-}
-.you {
-  color: var(--accent);
-  font-weight: 700;
-}
-.lineups + .game-stats {
-  margin-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.game-stats {
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    color: var(--accent);
-    font-size: 0.9em;
-    font-weight: 650;
-    &:hover,
-    &:active {
-      text-decoration: underline;
-    }
-    &::after {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border: solid currentColor;
-      border-width: 2px 2px 0 0;
-      transform: rotate(45deg);
-    }
-  }
-  dl {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    text-align: center;
-    margin: 4px 0 0;
-  }
-  dl > div + div {
-    border-inline-start: 1px solid var(--line);
-  }
-  dt {
-    color: var(--soft);
-    font-size: 0.8em;
-    font-weight: 650;
-  }
-  dd {
-    margin: 2px 0 0;
-    font-size: 1.3em;
-    font-weight: 750;
-  }
-}
 label {
   display: grid;
   gap: 0.5rem;

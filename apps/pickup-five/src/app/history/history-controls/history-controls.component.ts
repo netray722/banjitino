@@ -1,5 +1,5 @@
 import { ChoiceSegments } from '../../navigation/choice-segments.component';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal, viewChild, ElementRef } from '@angular/core';
 import { Pickup, readScore } from '../../pickup.service';
 import { BLANK, SIDES } from '../../../../domain/pickup.constants';
 import type {
@@ -25,6 +25,11 @@ export class HistoryControls {
   readonly night = input<Night>();
   readonly game = input<Game>();
   protected readonly form = signal('');
+  private readonly menu = viewChild.required<ElementRef<HTMLDialogElement>>('menu');
+  protected readonly title = computed(() =>
+    this.game() ? 'Game ' + (this.position() + 1) : (this.night()?.name ?? 'History'),
+  );
+  protected readonly dragged = signal<Game | undefined>(undefined);
   protected readonly destination = signal(0);
   protected readonly sides = SIDES;
   protected readonly sheet = signal<Sheet>(this.emptySheet());
@@ -43,18 +48,39 @@ export class HistoryControls {
   private emptySheet(): Sheet {
     return { ...BLANK, roster: { starters: [[], []], subs: [[], []] } };
   }
+  protected open() {
+    this.form.set('menu');
+    this.menu().nativeElement.showModal();
+  }
+  protected reorder(game: Game, index: number) {
+    const night = this.night();
+    if (!night?.closed || night.games[index] === game) return;
+    void this.save({ type: 'editGame', id: game.id, name: game.name, night: night.id, index });
+  }
+  protected async correct(game: Game, winner: string, a: string, b: string) {
+    if (
+      confirm('Update the official result? Published stats return to draft for review.') &&
+      (await this.p.send(
+        { type: 'result', id: game.id, winner: +winner, score: readScore(a, b) },
+        'Updated',
+      ))
+    ) {
+      this.menu().nativeElement.close();
+    }
+  }
   protected toggle(action: string) {
     if (action === 'game') this.sheet.set(this.emptySheet());
     this.destination.set(this.night()?.id ?? 0);
-    this.form.set(this.form() === action ? '' : action);
+    this.form.set(action);
   }
   protected async save(command: Command) {
+    const menu = this.menu().nativeElement;
     if (!(await this.p.send(command, 'History updated'))) return;
+    menu.close();
     const league = this.p.league();
     switch (command.type) {
       case 'pastSeason':
-        this.p.selectedSeason.set(league.serial);
-        this.p.selectedNight.set(0);
+        this.p.feed.reset(league.serial);
         break;
       case 'night':
         this.p.showNight(league.serial);
@@ -63,15 +89,15 @@ export class HistoryControls {
         this.p.showNight(Number(command['id']));
         break;
       case 'editGame':
-        this.p.showNight(Number(command['night']));
+        if (Number(command['night']) !== this.night()?.id)
+          this.p.showNight(Number(command['night']));
         break;
       case 'restoreHistory': {
         const id = command['id'];
         const night = league.nights.find((n) => n.id === id || n.games.some((g) => g.id === id));
         if (night) this.p.showNight(night.id);
         else if (league.seasons.some((s) => s.id === id)) {
-          this.p.selectedSeason.set(Number(id));
-          this.p.selectedNight.set(0);
+          this.p.feed.reset(Number(id));
         }
         break;
       }

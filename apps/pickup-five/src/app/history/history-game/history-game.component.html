@@ -1,0 +1,173 @@
+@let g = game();
+@let personal = me();
+<article class="game">
+  <button
+    class="link scorecard"
+    [id]="'history-game-' + g.id"
+    [attr.aria-expanded]="open()"
+    (click)="toggle()"
+  >
+    <span class="game-meta">
+      <span class="game-title"
+        >Game {{ number() }}
+        @if (g.name) {
+          · {{ g.name }}
+        }
+      </span>
+      @if (staff()) {
+        <span class="status" [attr.data-status]="status()">{{ status() }}</span>
+      }
+      @if (personal) {
+        <b class="result" [class.win]="personal.won">{{ personal.won ? 'Win' : 'Loss' }}</b>
+      }
+    </span>
+    <span class="score">
+      <span [class.winner]="g.winner === 0">White</span>
+      <strong>{{ g.score?.join(' – ') ?? 'VS' }}</strong>
+      <span [class.winner]="g.winner === 1">Black</span>
+    </span>
+    <span class="outcome"
+      >{{ sides[g.winner] }} won
+      @if (!g.score) {
+        · Score not recorded
+      }
+    </span>
+    <span class="disclosure">
+      {{ open() ? 'Hide details' : lineups() ? 'View lineups' : 'View result' }}
+      <pf-icon name="down" [class.up]="open()" />
+    </span>
+  </button>
+  @if (open()) {
+    <div class="stack body">
+      @if (staff() || manage()) {
+        <div class="actions">
+          @if (lineups() && p.canRecord(g)) {
+            <button class="primary" (click)="edit.emit(g.id)">
+              {{ g.published || g.draft ? 'Edit stats' : 'Record stats' }}
+            </button>
+          } @else if (lineups() && g.draft && p.can('publishStats')) {
+            <button class="primary" (click)="edit.emit(g.id)">Review draft</button>
+          }
+          @if (manage()) {
+            <app-history-controls [game]="g" [night]="night()" />
+          }
+        </div>
+      }
+      @if (showBox()) {
+        <div class="switch">
+          @for (view of ['Lineups', 'Box Score']; track view; let last = $last) {
+            <button
+              [class.selected]="last === scores()"
+              [attr.aria-pressed]="last === scores()"
+              [disabled]="p.busy()"
+              (click)="switchView(last)"
+            >
+              {{ view }}
+            </button>
+          }
+        </div>
+      }
+      @if (scores() && showBox()) {
+        @let item = details();
+        @for (team of item.all; track $index; let i = $index) {
+          <section>
+            <h3>{{ sides[i] }}</h3>
+            <div
+              class="scroll"
+              tabindex="0"
+              role="region"
+              [attr.aria-label]="sides[i] + ' box score'"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th>Player</th>
+                    @for (k of keys; track k) {
+                      <th>{{ labels[k] }}</th>
+                    }
+                    <th>FG%</th>
+                    <th>3P%</th>
+                    <th>FT%</th>
+                    <th>eFG%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (id of team; track id) {
+                    <tr>
+                      <th scope="row">{{ p.player(id)?.name ?? p.name(id) }}</th>
+                      @for (k of keys; track k) {
+                        <td>{{ item.lines[id][k] ?? '—' }}</td>
+                      }
+                      @for (v of shooting(item.lines[id]); track $index) {
+                        <td>{{ display(v, true) }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+                <tfoot
+                  appTeamTotal
+                  [team]="team"
+                  [lines]="item.lines"
+                  [keys]="keys"
+                  [side]="i"
+                  [score]="g.score"
+                ></tfoot>
+              </table>
+            </div>
+          </section>
+        }
+      } @else if (lineups()) {
+        <div class="lineups">
+          @for (team of teams(); track $index; let i = $index) {
+            <section>
+              <h3>{{ sides[i] }}</h3>
+              @for (group of [team.starters, team.subs]; track $index; let sub = $last) {
+                @if (sub && group.length) {
+                  <h4>Subs</h4>
+                }
+                @for (id of group; track id) {
+                  @let player = p.player(id);
+                  <div class="teammate" [class.you]="id === p.subject()">
+                    <pf-face [id]="id" [avatar]="player?.avatar" />
+                    <span>
+                      @if (player?.jersey != null) {
+                        <small>#{{ player?.jersey }}</small>
+                      }
+                      {{ player?.name ?? p.name(id) }}
+                      @if (id === p.subject()) {
+                        · You
+                      }
+                    </span>
+                  </div>
+                }
+              }
+            </section>
+          }
+        </div>
+      } @else {
+        <p>Lineups are unavailable.</p>
+      }
+      @if (personal?.published && p.can('ownStats')) {
+        <section class="personal">
+          <div class="row">
+            <h3>Your stats</h3>
+            <a
+              class="link"
+              [href]="'#progress/' + g.id"
+              [attr.aria-label]="'View details for Game ' + number()"
+              >View details <pf-icon name="right"
+            /></a>
+          </div>
+          <dl>
+            @for (k of keys.slice(0, 5); track k) {
+              <div>
+                <dt>{{ labels[k] }}</dt>
+                <dd>{{ personal!.stats[k] ?? '—' }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+    </div>
+  }
+</article>

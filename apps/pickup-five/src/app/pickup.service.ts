@@ -1,3 +1,4 @@
+import { HistoryState } from './history/history-state';
 import { BackStack } from './navigation/back-stack';
 import type { AdvancedReport } from '../../domain/advanced/advanced.types';
 import type { Activity, Permission } from '../../domain/organizer/access.types';
@@ -64,9 +65,8 @@ export class Pickup {
   readonly reviewedGames = signal<PersonalGame[]>([]);
   readonly editing = signal(0);
   readonly focusPlayer = signal(0);
-  // History uses -1 for all nights, 0 for Open Nights and a positive season ID.
-  readonly selectedSeason = signal(-1);
-  readonly selectedNight = signal(0);
+  readonly feed = new HistoryState();
+  private openingNight = false;
   // Keep a failed edit in this tab only while reconnecting to the same account.
   private interrupted?: { subject: number; draft: ProfileDraft };
   private request = 0;
@@ -91,6 +91,8 @@ export class Pickup {
       this.closeVisit = undefined;
       this.reviewedGames.set([]);
       this.interrupted = undefined;
+      if (location.hash === '#history' && !returning && !this.openingNight) this.feed.reset();
+      this.openingNight = false;
       this.route.set(location.hash.slice(1) || 'court');
       this.editing.set(0);
       if (from && from.toLowerCase() === this.page()) void this.restorePosition();
@@ -118,6 +120,8 @@ export class Pickup {
     return this.online() && actions.some((a) => this.state().access?.permissions.includes(a));
   }
   canRecord(game: Game) {
+    // A redacted sheet cannot safely seed an edit.
+    if (game.recordingStatus && !game.draft && !game.published) return false;
     return this.can(game.published || game.draft ? 'editStats' : 'recordStats');
   }
   player(id: number) {
@@ -212,11 +216,11 @@ export class Pickup {
       window.scrollTo(0, 0);
     });
   }
-  showNight(id: number) {
+  showNight(id: number, game = 0) {
     const n = this.league().nights.find((x) => x.id === id);
     if (n) {
-      this.selectedSeason.set(n.season);
-      this.selectedNight.set(n.id);
+      this.feed.reset(n.season, n.id, game);
+      this.openingNight = this.page() !== 'history';
       void this.stack.navigate('history');
     }
   }
@@ -272,8 +276,7 @@ export class Pickup {
       this.lastSettingsSection = undefined;
       this.routeScroll.clear();
       this.scrollRequest++;
-      this.selectedSeason.set(-1);
-      this.selectedNight.set(0);
+      this.feed.reset();
       this.origin.set('');
       this.closeVisit = undefined;
       this.trigger = undefined;

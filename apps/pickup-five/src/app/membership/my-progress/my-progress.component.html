@@ -1,202 +1,114 @@
-@if (history()) {
-  <div class="stack">
-    <h1>History</h1>
-    <label
-      >Show
-      <select aria-label="Filter nights" #nightType (change)="nightFilter.set(+nightType.value)">
-        <option value="-1">All Nights</option>
-        <option value="0">Open Nights</option>
-        @for (s of p.league().seasons; track s.id) {
-          <option [value]="s.id">Season Nights · {{ s.name }}</option>
-        }
-      </select>
-    </label>
-    <div class="actions">
-      @for (filter of [false, true]; track filter) {
-        <button
-          [class.selected]="mine() === filter"
-          [attr.aria-pressed]="mine() === filter"
-          (click)="mine.set(filter)"
-        >
-          {{ filter ? 'My games' : 'All games' }}
-        </button>
+<div class="stack">
+  @let views = ['Overview', 'Progress', 'Game Log', 'Personal Bests'];
+  <div class="view-options">
+    <select #view aria-label="Profile section" (change)="section.set(view.value)">
+      @for (item of views; track item) {
+        <option [selected]="section() === item">{{ item }}</option>
       }
+    </select>
+    @for (item of views; track item) {
+      <button
+        [class.selected]="section() === item"
+        [attr.aria-pressed]="section() === item"
+        (click)="section.set(item)"
+      >
+        {{ item }}
+      </button>
+    }
+  </div>
+  @if (section() === 'Overview' || section() === 'Personal Bests') {
+    @let card = section() === 'Overview' ? overviewPlayer() : undefined;
+    <div class="highlights" [class.with-card]="!!card">
+      @if (card) {
+        @defer (on immediate) {
+          <pf-player-card [player]="card" [edition]="p.season()?.cardEdition" />
+        } @placeholder {
+          <div class="card-placeholder" role="status" aria-label="Loading player"></div>
+        }
+      }
+      <div class="metrics">
+        @for (m of metrics(); track m.key) {
+          <article class="card">
+            <small>{{ labels[m.key] }} / game</small>
+            <h2>{{ display(m.average) }}</h2>
+            <div class="metric-detail">
+              <span>Best {{ m.best ?? '—' }}</span>
+              <small>{{ m.count }} recorded</small>
+            </div>
+          </article>
+        }
+      </div>
     </div>
-    @for (n of nights(); track n.id) {
+    @if (!other() && insights().length) {
       <section class="panel stack">
-        <div class="row">
-          <h2>{{ n.date }}</h2>
-          <small>{{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}</small>
-        </div>
-        <small
-          >{{ n.name }} ·
-          {{ n.season ? 'Season Night · ' + seasonNames().get(n.season) : 'Open Night' }}</small
-        >
-        @for (g of n.games; track g.id) {
-          @let me = byGame().get(g.id);
-          <details pfRemember="my-progress-1" [attr.data-section]="'result-' + g.id">
-            <summary>
-              Game {{ g.number }} · {{ g.score?.join(' – ') ?? 'Final' }} ·
-              {{ sides[g.winner] }}&nbsp;won
-              @if (me) {
-                <b class="tag">You · {{ me.won ? 'W' : 'L' }}</b>
-              }
-            </summary>
-            @if (p.can('lineups')) {
-              <div class="lineups">
-                @for (team of g.roster?.starters ?? g.teams; track $index; let side = $index) {
-                  <div class="stack">
-                    <strong>{{ sides[side] }}</strong>
-                    @for (id of team.concat(g.roster?.subs?.[side] ?? []); track id) {
-                      <div class="teammate" [class.you]="id === p.subject()">
-                        <pf-face [id]="id" [avatar]="p.player(id)?.avatar" />
-                        <span>{{ p.name(id) }}{{ id === p.subject() ? ' · You' : '' }}</span>
-                      </div>
-                    }
-                  </div>
-                }
-              </div>
-            }
-            @if (me?.published) {
-              <section class="game-stats">
-                <div class="row">
-                  <h3>Your stats</h3>
-                  <a href="#progress/{{ g.id }}" aria-label="View details for Game {{ g.number }}">
-                    View details
-                  </a>
-                </div>
-                <dl>
-                  @for (k of keys.slice(0, 5); track k) {
-                    <div>
-                      <dt>{{ labels[k] }}</dt>
-                      <dd>{{ me.stats[k] ?? '—' }}</dd>
-                    </div>
-                  }
-                </dl>
-              </section>
-            }
-          </details>
+        <h2>Personal notes</h2>
+        @for (message of insights(); track message) {
+          <p>{{ message }}</p>
         }
       </section>
-    } @empty {
-      <p>No results yet.</p>
     }
-  </div>
-} @else {
-  <div class="stack">
-    @let views = ['Overview', 'Progress', 'Game Log', 'Personal Bests'];
-    <div class="view-options">
-      <select #view aria-label="Profile section" (change)="section.set(view.value)">
-        @for (item of views; track item) {
-          <option [selected]="section() === item">{{ item }}</option>
-        }
-      </select>
-      @for (item of views; track item) {
-        <button
-          [class.selected]="section() === item"
-          [attr.aria-pressed]="section() === item"
-          (click)="section.set(item)"
-        >
-          {{ item }}
-        </button>
-      }
-    </div>
-    @if (section() === 'Overview' || section() === 'Personal Bests') {
-      @let card = section() === 'Overview' ? overviewPlayer() : undefined;
-      <div class="highlights" [class.with-card]="!!card">
-        @if (card) {
-          @defer (on immediate) {
-            <pf-player-card [player]="card" [edition]="p.season()?.cardEdition" />
-          } @placeholder {
-            <div class="card-placeholder" role="status" aria-label="Loading player"></div>
-          }
-        }
-        <div class="metrics">
-          @for (m of metrics(); track m.key) {
-            <article class="card">
-              <small>{{ labels[m.key] }} / game</small>
-              <h2>{{ display(m.average) }}</h2>
-              <div class="metric-detail">
-                <span>Best {{ m.best ?? '—' }}</span>
-                <small>{{ m.count }} recorded</small>
-              </div>
-            </article>
-          }
-        </div>
-      </div>
-      @if (!other() && insights().length) {
-        <section class="panel stack">
-          <h2>Personal notes</h2>
-          @for (message of insights(); track message) {
-            <p>{{ message }}</p>
-          }
-        </section>
-      }
+  }
+  @if (section() === 'Progress' || section() === 'Overview') {
+    <app-progress-chart [games]="games()" />
+  }
+  @if (section() === 'Overview') {
+    @if (overviewPlayer(); as player) {
+      <app-player-attendance [playerId]="player.id" [personal]="!other()" />
+      <app-player-matchups [playerId]="player.id" />
     }
-    @if (section() === 'Progress' || section() === 'Overview') {
-      <app-progress-chart [games]="games()" />
+    @if (!other()) {
+      <app-reviews />
     }
-    @if (section() === 'Overview') {
-      @if (overviewPlayer(); as player) {
-        <app-player-attendance [playerId]="player.id" [personal]="!other()" />
-        <app-player-matchups [playerId]="player.id" />
-      }
-      @if (!other()) {
-        <app-reviews />
-      }
-    }
-    @if (section() === 'Game Log') {
-      <h2>Game log</h2>
-      @for (g of games(); track g.id) {
-        <details
-          pfRemember="my-progress-3"
-          [attr.data-section]="'progress-' + g.id"
-          [open]="p.section() === g.id.toString()"
-        >
-          <summary>
-            {{ g.date }} · Game {{ g.id }} · {{ g.won ? 'Win' : 'Loss' }} {{ g.score?.join(' – ') }}
-          </summary>
-          <div class="stack">
-            <div class="actions">
-              @if (!g.published) {
-                <p>{{ g.pending ? 'Pending' : 'No stats recorded' }}</p>
-              } @else {
-                @for (k of keys; track k) {
-                  <span class="tag">{{ labels[k] }} {{ g.stats[k] ?? '—' }}</span>
-                }
+  }
+  @if (section() === 'Game Log') {
+    <h2>Game log</h2>
+    @for (g of games(); track g.id) {
+      <details
+        pfRemember="my-progress-3"
+        [attr.data-section]="'progress-' + g.id"
+        [open]="p.section() === g.id.toString()"
+      >
+        <summary>
+          {{ g.date }} · Game {{ g.id }} · {{ g.won ? 'Win' : 'Loss' }} {{ g.score?.join(' – ') }}
+        </summary>
+        <div class="stack">
+          <div class="actions">
+            @if (!g.published) {
+              <p>{{ g.pending ? 'Pending' : 'No stats recorded' }}</p>
+            } @else {
+              @for (k of keys; track k) {
+                <span class="tag">{{ labels[k] }} {{ g.stats[k] ?? '—' }}</span>
               }
-            </div>
-            @if (!other() && p.can('request') && g.published) {
-              <form
-                class="stack"
-                (submit)="
-                  $event.preventDefault(); request(g.id, stat.value, value.value, note.value)
-                "
-              >
-                <h3>Request a correction</h3>
-                <div class="pair">
-                  <label
-                    >Statistic<select #pfChoice1 #stat aria-label="Statistic">
-                      @for (k of keys; track k) {
-                        @if (k !== 'pm') {
-                          <option [value]="k">{{ labels[k] }}</option>
-                        }
-                      }</select
-                    ><pf-segments [field]="pfChoice1"
-                  /></label>
-                  <label
-                    >Correct value<input required #value type="number" min="0" max="999"
-                  /></label>
-                </div>
-                <label>Reason<input required #note maxlength="400" /></label>
-                <button [disabled]="p.busy() || p.preview()">Send for review</button>
-              </form>
             }
           </div>
-        </details>
-      } @empty {
-        <p>No appearances yet.</p>
-      }
+          @if (!other() && p.can('request') && g.published) {
+            <form
+              class="stack"
+              (submit)="$event.preventDefault(); request(g.id, stat.value, value.value, note.value)"
+            >
+              <h3>Request a correction</h3>
+              <div class="pair">
+                <label
+                  >Statistic<select #pfChoice1 #stat aria-label="Statistic">
+                    @for (k of keys; track k) {
+                      @if (k !== 'pm') {
+                        <option [value]="k">{{ labels[k] }}</option>
+                      }
+                    }</select
+                  ><pf-segments [field]="pfChoice1"
+                /></label>
+                <label
+                  >Correct value<input required #value type="number" min="0" max="999"
+                /></label>
+              </div>
+              <label>Reason<input required #note maxlength="400" /></label>
+              <button [disabled]="p.busy() || p.preview()">Send for review</button>
+            </form>
+          }
+        </div>
+      </details>
+    } @empty {
+      <p>No appearances yet.</p>
     }
-  </div>
-}
+  }
+</div>

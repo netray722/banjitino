@@ -14,7 +14,6 @@ import { History } from './history/history.component';
 import { Players } from './players/players.component';
 import { MyAccount } from './membership/my-account/my-account.component';
 import { MemberProfile } from './membership/member-profile/member-profile.component';
-import { MyProgress } from './membership/my-progress/my-progress.component';
 import { CheckIn } from './check-in/check-in.component';
 @Component({
   selector: 'app-root',
@@ -31,7 +30,6 @@ import { CheckIn } from './check-in/check-in.component';
     Players,
     MemberProfile,
     MyAccount,
-    MyProgress,
     CheckIn,
   ],
   templateUrl: './app.component.html',
