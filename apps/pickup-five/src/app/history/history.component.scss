@@ -20,12 +20,13 @@ header {
   gap: 10px;
   align-items: center;
 }
-.filters > button {
-  min-width: 48px;
+.filters > button,
+.date-field {
   min-height: 48px;
   align-self: stretch;
 }
 .calendar {
+  min-width: 48px;
   --icon: 21px;
 }
 .filters > label {
@@ -34,10 +35,11 @@ header {
   font-size: 0.875em;
   font-weight: 650;
 }
-// Keep padding outside the native date control so WebKit cannot add it to the field width.
+// Let the border size itself with Clear even when iOS gives the native picker a shorter height.
 .date-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: center;
   padding-inline: 14px;
   background: var(--bg);
   border: 1px solid var(--line);
@@ -48,7 +50,9 @@ header {
     outline-offset: 2px;
   }
   input[type='date'] {
-    min-height: 46px;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
     padding: 0;
     border: 0;
     width: 100%;

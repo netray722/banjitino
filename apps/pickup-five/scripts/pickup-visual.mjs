@@ -1293,6 +1293,10 @@ async function review(browser, theme, role) {
           const calendar = await button('Filter by date').boundingBox();
           const nights = await page.getByLabel('Filter nights').boundingBox();
           assert.ok(input.x >= field.x && input.x + input.width <= field.x + field.width, stage);
+          assert.ok(
+            Math.abs(input.y + input.height / 2 - (field.y + field.height / 2)) < 1,
+            stage + ' date value vertically centered',
+          );
           assert.ok(clear.x - field.x - field.width >= 8, stage + ' date and Clear gap');
           assert.ok(
             field.height >= 48 && field.height === clear.height && field.y === clear.y,
@@ -1305,11 +1309,17 @@ async function review(browser, theme, role) {
             stage + ' filter columns ' + JSON.stringify({ field, nights, calendar, clear }),
           );
         };
-        const dateWidths = [320, 375, 428, 960, 1280];
+        const dateWidths = [320, 375, 428, 440, 960, 1280];
         await measure('history-date-empty', checkDateRow, dateWidths);
         await page.getByLabel('Night date').fill('2026-12-21');
         await button('Show all nights').waitFor();
         await measure('history-date-selected', checkDateRow, dateWidths);
+        // Desktop browsers honor the input minimum. Simulate a shorter native iOS picker.
+        const shortPicker = await page.addStyleTag({
+          content: '#history-date { min-height: 0 !important; height: 29px !important; }',
+        });
+        await measure('history-date-short-picker', checkDateRow, [320, 375, 440, 1280]);
+        await shortPicker.evaluate((style) => style.remove());
         await button('Clear date').tap();
         await page.getByLabel('Filter nights').selectOption('0');
         await button('My games').tap();
