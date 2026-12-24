@@ -94,6 +94,22 @@ function fixture(role) {
         }))
       : [],
   };
+  if (role === 'player') {
+    state.membership.attendance = ['2026-12-20'];
+    state.membership.games = [true, true, false, true, false, true].map((won, i) => ({
+      night: 1,
+      season: 1,
+      date: '2026-12-20',
+      id: i + 1,
+      won,
+      published: i !== 5,
+      stats:
+        i === 5
+          ? {}
+          : { pts: 2 * i, reb: 3, ast: 2, stl: 0, blk: 1, tov: 1, fgm: i, fga: 5, ftm: 0, fta: 0 },
+    }));
+    state.membership.directory[state.subject].games = state.membership.games.length;
+  }
   if (owner) {
     const helper = state.membership.members[3];
     Object.assign(helper, { roleName: 'Admin', temporary: true, expires: 'End of night' });
@@ -901,7 +917,11 @@ async function review(browser, theme, role) {
       );
       assert.equal(await page.locator('.person .motion').count(), 0);
       await page.locator('.person').first().tap();
-      await page.locator('pf-player-card footer:visible').first().waitFor();
+      const facts = page.locator('pf-player-card .facts');
+      await facts.waitFor();
+      await page.locator('.view-options select').selectOption('Game Log');
+      await page.locator('app-my-progress h2').filter({ hasText: 'Game log' }).waitFor();
+      assert.ok(await facts.isVisible(), 'Roster profile keeps its card and totals');
       await openAccount();
       await button('My Profile').tap();
       await page.locator('pf-avatar-editor').waitFor();
@@ -972,11 +992,75 @@ async function review(browser, theme, role) {
         role === 'player' ? 'progress' : 'statistics',
         page.locator('.view-options button'),
       );
+      const bar = page.locator('.view-options');
+      async function alignedWithBar(selector) {
+        const row = await bar.boundingBox();
+        const content = await page.locator(selector).boundingBox();
+        assert.ok(
+          Math.abs(content.x - row.x) < 1 && Math.abs(content.width - row.width) < 1,
+          selector + ' aligned with section controls',
+        );
+      }
+      if (role === 'player') {
+        // Start a direct visit without carrying over the editor's success message.
+        await page.reload();
+        const card = page.locator('.highlights .player-card');
+        await card.waitFor();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        assert.equal(
+          await page.locator('app-players a[href="#profile"], pf-player-card .facts').count(),
+          0,
+        );
+        await measure(
+          'overview',
+          async (width) => {
+            await alignedWithBar('.highlights');
+            await alignedWithBar('app-progress-chart .panel');
+            const art = await card.boundingBox();
+            const stats = await page.locator('.metrics').boundingBox();
+            if (width >= 896) {
+              assert.ok(
+                art.x + art.width <= stats.x &&
+                  Math.abs(art.y - stats.y) < 2 &&
+                  Math.abs(art.height - stats.height) < 2,
+                JSON.stringify({ art, stats }),
+              );
+            } else assert.ok(art.y + art.height <= stats.y);
+            const fields = await page
+              .locator('.metrics article')
+              .evaluateAll((cards) =>
+                cards.map((c) => [c.offsetTop, c.offsetHeight, c.querySelector('h2').offsetTop]),
+              );
+            assert.equal(fields.length, 3);
+            assert.deepEqual(fields[0], fields[1]);
+            assert.deepEqual(fields[0], fields[2]);
+          },
+          [1280, 900, 768, 320, 375],
+        );
+        const attendance = page.locator('details:has(> summary.attendance)');
+        for (const expanded of [false, true, false]) {
+          if ((await attendance.locator('.tag').isVisible()) !== expanded)
+            await attendance.locator('summary').tap();
+          assert.equal(await attendance.locator('.tag').isVisible(), expanded);
+          assert.equal(
+            await page.getByText('1 night · 6 games · 1 season', { exact: true }).count(),
+            1,
+          );
+        }
+      }
       const choice = page.locator('.view-options button').nth(1);
       stage = 'select-player-view';
       await choice.tap();
       // Let Angular render the selection before changing the control at the breakpoint.
       await page.locator('.view-options button:nth-of-type(2)[aria-pressed="true"]').waitFor();
+      if (role === 'player') {
+        await page
+          .locator('app-progress-chart select[aria-label="Statistic"]')
+          .selectOption('Win%', { force: true });
+        await page.locator('.readout button').tap();
+        await page.getByText('Cumulative win rate 66.7%', { exact: true }).waitFor();
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
       stage = 'retain-player-view-320';
       await page.setViewportSize({ width: 320, height: 844 });
       await page.locator('.view-options select:visible').waitFor();
@@ -991,27 +1075,38 @@ async function review(browser, theme, role) {
         assert.equal(rows[0], rows[1]);
         assert.equal(rows[2], rows[3]);
         if (role === 'player') {
-          const contrast = await page.locator('pf-player-card a.btn').evaluate((link) => {
-            const css = getComputedStyle(link);
-            const luminance = (rgb) =>
-              rgb
-                .match(/\d+/g)
-                .slice(0, 3)
-                .reduce((total, c, i) => {
-                  const x = Number(c) / 255;
-                  return (
-                    total +
-                    [0.2126, 0.7152, 0.0722][i] *
-                      (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
-                  );
-                }, 0);
-            const a = luminance(css.color),
-              b = luminance(css.backgroundColor);
-            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-          });
-          assert.ok(contrast >= 4.5, 'My Profile contrast');
-        }
+          assert.equal(await page.locator('app-players pf-player-card').count(), 0);
+          await alignedWithBar('app-progress-chart .panel');
+        } else await alignedWithBar('app-players .listing');
       });
+      if (role === 'player') {
+        for (const section of ['Personal Bests', 'Game Log']) {
+          await button(section).tap();
+          await page
+            .locator('.view-options button[aria-pressed="true"]')
+            .filter({ hasText: section })
+            .waitFor();
+          assert.equal(await page.locator('app-players pf-player-card').count(), 0);
+        }
+        state.membership.directory[state.subject] = { nights: 1, games: 1, seasons: 0 };
+        state.membership.games = [{ ...state.membership.games[0], season: 0 }];
+        await page.reload();
+        const summary = page.locator('summary.attendance');
+        await summary.waitFor();
+        const total = page.getByText('1 night · 1 game · 0 seasons', { exact: true });
+        assert.equal(await total.count(), 1);
+        assert.equal(await page.getByText('Personal notes', { exact: true }).count(), 0);
+        await summary.tap();
+        await page.locator('details:has(> summary.attendance) .tag').waitFor();
+        assert.equal(await total.count(), 1);
+        await capture('attendance');
+        await open(
+          'history',
+          page.locator('app-my-progress').filter({ hasNot: page.locator('.view-options') }),
+        );
+        await open('progress/1', page.locator('details[data-section="progress-1"][open]'));
+        assert.equal(await page.locator('app-players pf-player-card').count(), 0);
+      }
     }
     if (role === 'owner') {
       stage = 'leaderboards';

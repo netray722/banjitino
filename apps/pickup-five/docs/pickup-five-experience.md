@@ -141,7 +141,7 @@ Show **Manage roster** only on Roster and only to members with a permitted manag
 
 Use one card per row on phones, two on tablets and three on wide desktops when space permits. Preserve the landscape proportions and keep player names legible at every size.
 
-Statistics rows and leaderboard entries lead to the same player profile as Roster. My Progress opens the signed-in member’s own player profile. Keep the card above the available sections and the shortcut to My Profile on the member’s own card. Show additional participation totals only to viewers with access.
+Statistics rows and leaderboard entries lead to the same player profile as Roster. My Progress opens the signed-in member’s own basketball results. Remove the **My Profile** button from Players. Members can edit their card from the [avatar menu](#navigation). Show participation totals only to viewers with access.
 
 | Viewer                                  | What the profile shows                                                                                                                 |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,7 +149,7 @@ Statistics rows and leaderboard entries lead to the same player profile as Roste
 | Self with personal access               | Overview, Progress, Game Log, Personal Bests, private Chemistry and Rivals, and permitted correction and profile actions               |
 | Owner or another viewer with `allStats` | Overview, Progress, Game Log and Personal Bests. Check management actions separately. Never show another player’s Chemistry or Rivals. |
 
-Use the Overview for per-game highlights, shooting, participation and a trend preview. Keep account credentials and sign-in settings in [My Account](#my-account).
+Keep the player card visible on individual profiles opened from Roster, Statistics and Leaderboards so the viewer can identify the selected player. The [My Progress layout](#overview-layout) applies when a member opens their own progress directly. Keep account credentials and sign-in settings in [My Account](#my-account).
 
 ### Statistics and rankings
 
@@ -247,7 +247,9 @@ Give buttons, links, icon actions and checkbox labels a touch area of at least 4
 
 For all forms, show field errors next to their inputs and associate them with the relevant field. Focus the first invalid field on submission. Preserve entered values for correction and clear stale errors when changing modes. Keep service errors separate from field validation.
 
-Use segments for two to four short choices where they fit. For four short view choices such as the Statistics modes and My Progress sections, prefer one row, then a balanced two-by-two grid on phones. Switch to a labeled dropdown when labels no longer fit. Preserve the current selection on resize. Keep the separate Players view selector on narrow screens when multiple views are available.
+Across Pickup Five, align section selectors, filter bars, content grids and panels to both edges of their parent’s content area. Nested controls follow the panel’s inner edges. Give section and mode options equal widths across the available row, including My Progress and Statistics on wide screens. Remove fixed width caps that leave a selector narrower than the content it controls.
+
+Use segments for two to four short choices where they fit. For four choices, prefer one row, then a balanced two-by-two grid on phones. Switch to a labeled dropdown when labels no longer fit. Preserve the current selection on resize. Keep the separate Players view selector on narrow screens when multiple views are available.
 
 Use a simple dropdown for 5–15 choices. At 16 or more, add one search field with a label that names the choices, such as **Search metrics**. Keep the current value on the trigger. Mark the selected row with a subtle highlight and checkmark. Omit the redundant title and repeated value above the list. Align the field and rows with consistent spacing. Give keyboard focus a clear outline inside the menu.
 
@@ -327,13 +329,37 @@ Keep the [shared roster](#roster-and-player-profiles) free of individual matchup
 
 Keep My Progress in Players. Open `#progress` at that view. For `#progress/<gameId>`, open Game Log with the requested game expanded when authorized. Keep the originating History view available on Back.
 
-Use the same chart in My Progress and authorized individual player views. Default to current Season and Efficiency (EFF). Offer metric and period selectors, including past seasons, Career and Night. Allow selection of recorded box score metrics including shooting percentages. Keep recent games, personal bests, participation and correction requests accessible.
+### Overview layout
+
+Place the four section controls above the content. In My Progress, show the player card only on **Overview**. **Progress**, **Game Log** and **Personal Bests** start directly with their content. This includes links from History to a specific game.
+
+On wide screens, place the landscape player card in the left column, about 35% of the width. Align the three metrics in the remaining space on the right. Keep both columns on the same row without stretching the card. On phones, stack the card and metrics in normal reading order. Give the chart the full content width below.
+
+In My Progress, show career participation totals once in the **Attendance** header. Keep them visible when the panel is collapsed or expanded. Align “Attendance” on the left and “1 night · 6 games · 1 season” before the chevron on the right. On narrow screens, let the totals wrap below the label within the header. Keep the top row of Overview free of participation and performance badges.
+
+Expand the panel to show check-in dates. Use the existing career totals because a game appearance can count toward career nights even without a check-in. An Open Night adds no season. Preserve the separate permissions for totals and dates. A member with access to dates alone can still open Attendance. Keep permitted totals available on individual player profiles even when the viewer cannot see dates.
+
+Align the points, rebounds and assists cards along the same top and bottom edges. Use compact padding, line up the labels and averages, and put each personal best and recording count together in the footer when they fit. Let the footer wrap for large text. Place **Personal notes** after the metrics so a new milestone or streak leaves the averages in place.
+
+**Acceptance check.** At 1280 px, the section selector, combined card and metrics row, and chart share left and right edges. At 375 px, all four sections fit in two rows. At 320 px, verify the dropdown retains the selected section. Check the layout with and without notes. For a member who checked in and played once on a single Open Night, verify that “1 night · 1 game · 0 seasons” stays visible exactly once as Attendance opens and closes. Only the expanded panel shows the date.
+
+### Performance trends
+
+Use the same chart in My Progress and authorized individual player views. Default to current Season and Efficiency (EFF). Offer metric and period selectors, including past seasons, Career and Night. Include **Win rate** in the statistic dropdown alongside the existing metrics, including FG%, 3P% and FT%. Keep recent games, personal bests, participation and correction requests accessible.
+
+For **Win rate**, divide wins by completed games the player played with a known outcome. Include results without a published box score. Show a gap when there are no qualifying games and 0% when the player lost every game they played. Use total wins and games for the selected period. For example, one win from one game followed by one win from three games gives a period win rate of 50%.
+
+In Season and Career, each point shows that night’s win rate. Keep the existing rolling trend with equal weight per eligible night. Describe coverage using known results, for example “4 games with results”. Show differences in percentage points.
+
+In Night, show **Cumulative win rate**. After each game, divide the player’s wins so far that night by their games with known outcomes so far that night. Start fresh each night. Use the final win rate for the night as the reference line.
+
+**Acceptance check.** For W, W, L, W, L, W, the chart shows 100%, 100%, 66.7%, 75%, 60% and 66.7%. The last point matches the rate for that night in Career.
 
 | View   | Each point                              | Reference                             |
 | ------ | --------------------------------------- | ------------------------------------- |
 | Season | Nightly per-game average in that season | Rolling mean of three recorded nights |
 | Career | Nightly per-game average across Season Nights and Open Nights | Rolling mean of five recorded nights  |
-| Night  | One game in play order                  | Nightly average                       |
+| Night  | One point per game in play order, cumulative for Win rate | Nightly average or final win rate |
 
 Group by night ID and, where applicable, season ID. Display oldest first. Use a numbered, automatically scaled Y-axis with units and readable tick labels. Include negative values for metrics such as plus/minus. Keep the axis readable when the timeline scrolls. Distinguish actual values, averages and trends by labels and line style. Remove detached numbers above the plot. Separate seasons visually in Career and show each season’s average. Keep Open Nights in the Career timeline and exclude them from season averages.
 

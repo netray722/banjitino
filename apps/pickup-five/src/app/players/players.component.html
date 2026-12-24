@@ -30,18 +30,23 @@
   }
 
   @if (!managing() && profile(); as v) {
-    @let d = p.member()?.directory?.[v.id];
-    @defer (on immediate) {
-      <pf-player-card [edition]="p.season()?.cardEdition" [player]="v" [totals]="d">
-        @if (v.id === p.subject()) {
-          <a href="#profile" class="btn">My Profile</a>
-        }
-      </pf-player-card>
-    } @placeholder {
-      <div class="loading-card profile-placeholder" role="status" aria-label="Loading player"></div>
+    @if (p.focusPlayer()) {
+      @defer (on immediate) {
+        <pf-player-card
+          [edition]="p.season()?.cardEdition"
+          [player]="v"
+          [totals]="p.member()?.directory?.[v.id]"
+        />
+      } @placeholder {
+        <div
+          class="loading-card profile-placeholder"
+          role="status"
+          aria-label="Loading player"
+        ></div>
+      }
     }
     @if (personal() || p.can('allStats')) {
-      <app-my-progress [other]="!personal()" />
+      <app-my-progress [other]="!personal()" [overviewPlayer]="p.focusPlayer() ? undefined : v" />
     }
   }
   @if (managing() && canManage()) {

@@ -1,4 +1,8 @@
 @let c = chart();
+@let rate = winRate();
+@let statistic = rate ? (night() ? 'Cumulative win rate' : 'Win rate') : key().toUpperCase();
+@let reference =
+  night() ? (rate ? 'Final win rate' : 'Night average') : c.trendSize + '-night average';
 <section class="panel stack">
   <div class="row">
     <h2>Progress</h2>
@@ -23,14 +27,23 @@
   }
   <div class="row">
     <div>
-      <small>Average · {{ key().toUpperCase() }}</small>
+      <small>{{
+        rate ? (night() ? 'Final win rate' : 'Win rate') : 'Average · ' + statistic
+      }}</small>
       <h2>{{ format(c.average.value) }}</h2>
     </div>
     <div>
-      <small>Best {{ night() ? 'game' : 'night' }}</small>
+      <small>{{ night() ? (rate ? 'Peak win rate' : 'Best game') : 'Best night' }}</small>
       <h2>{{ format(c.best) }}</h2>
     </div>
-    <small>{{ c.recorded }} of {{ c.played }} {{ night() ? 'games' : 'nights' }} recorded</small>
+    @if (rate) {
+      <small
+        >{{ c.average.count }}
+        {{ c.average.count === 1 ? 'game with a result' : 'games with results' }}</small
+      >
+    } @else {
+      <small>{{ c.recorded }} of {{ c.played }} {{ night() ? 'games' : 'nights' }} recorded</small>
+    }
   </div>
   @if (c.points.length) {
     @if (current(); as point) {
@@ -39,12 +52,9 @@
           >{{ point.n.date }}{{ point.n.season ? '' : ' · Open Night' }}
           {{ night() ? '· Game ' + point.label.slice(1) : '' }}</strong
         >
-        <b>{{ key().toUpperCase() }} {{ format(point.value) }}</b>
+        <b>{{ statistic }} {{ format(point.value) }}</b>
         @if (point.mean != null) {
-          <span
-            >{{ night() ? 'Night average' : c.trendSize + '-night average' }}
-            {{ format(point.mean) }}</span
-          >
+          <span>{{ reference }} {{ format(point.mean) }}</span>
           @if (point.value != null) {
             @let diff = point.value - point.mean;
             <span
@@ -56,7 +66,14 @@
         @if (point.seasonAverage != null) {
           <span>Season average {{ format(point.seasonAverage) }}</span>
         }
-        <small>{{ point.count }} of {{ point.games.length }} recorded</small>
+        @if (rate && night() && point.count) {
+          <small>{{ point.games[0].won ? 'Win' : 'Loss' }}</small>
+        } @else {
+          <small
+            >{{ point.count }} of {{ point.games.length }}
+            {{ rate ? 'with results' : 'recorded' }}</small
+          >
+        }
         @if (!night() && point.games.length) {
           <button (click)="drill(point.n.id)">View games</button>
         }
@@ -130,34 +147,36 @@
           </svg>
           @for (pt of c.points; track $index) {
             <button
-              [attr.aria-label]="pt.n.date + ' ' + pt.label + ' ' + key() + ' ' + format(pt.value)"
+              [attr.aria-label]="
+                pt.n.date + ' ' + pt.label + ' ' + statistic + ' ' + format(pt.value)
+              "
               [attr.aria-pressed]="current() === pt"
               (pointerenter)="inspected.set($index)"
               (focus)="inspected.set($index)"
               (click)="inspected.set($index)"
             >
               <small>{{ pt.start ? pt.seasonName : ' ' }}</small><span></span
-              ><span>{{ pt.label }}</span
-              ><small>{{
-                pt.games.length === 0
-                  ? 'No game'
-                  : pt.count
-                    ? pt.count +
-                      '/' +
-                      pt.games.length +
-                      (pt.games.length === 1 ? ' game' : ' games')
-                    : pt.pending
-                      ? 'Pending'
-                      : 'No data'
-              }}</small>
+              ><span>{{ pt.label }}</span>
+              <small>
+                @if (!pt.games.length) {
+                  No game
+                } @else if (!pt.count) {
+                  {{ pt.pending ? 'Pending' : 'No data' }}
+                } @else if (rate && night()) {
+                  {{ pt.games[0].won ? 'Win' : 'Loss' }}
+                } @else {
+                  {{ pt.count }}/{{ pt.games.length }}
+                  {{ pt.games.length === 1 ? 'game' : 'games' }}
+                }
+              </small>
             </button>
           }
         </div>
       </div>
     </div>
     <small
-      >● {{ key().toUpperCase() }} · ┄
-      {{ night() ? 'Night average' : c.trendSize + '-night average' }}
+      >● {{ statistic }} · ┄
+      {{ reference }}
       @if (season() === -1 && !night()) {
         · Blue = season average
       }
@@ -168,14 +187,16 @@
     </small>
     @if (c.change != null) {
       <p>
-        {{ key().toUpperCase() }} {{ c.change > 0 ? '+' : '' }}{{ c.change.toFixed(2)
+        {{ statistic }} {{ c.change > 0 ? '+' : '' }}{{ c.change.toFixed(2)
         }}{{ key().endsWith('%') ? ' pp' : '' }}
         {{
           season() === -1
             ? 'this season vs previous season'
-            : 'over the last 3 recorded nights vs prior 3'
+            : rate
+              ? 'over the last 3 nights with results vs prior 3'
+              : 'over the last 3 recorded nights vs prior 3'
         }}
-        @if (c.prior != null && c.prior > 0) {
+        @if (!rate && c.prior != null && c.prior > 0) {
           ({{ ((100 * c.change) / c.prior).toFixed(1) }}%)
         }
       </p>

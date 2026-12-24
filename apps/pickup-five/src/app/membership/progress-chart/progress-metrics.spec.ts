@@ -14,6 +14,13 @@ it('keeps missed recordings out of nightly EFF and rolling averages', () => {
   ).toEqual({ value: 10, count: 2 });
   expect(rolling([10, undefined, 13, 16, 1], 3)).toEqual([undefined, undefined, undefined, 13, 10]);
 });
+it('counts results independently of box scores and distinguishes losses from missing games', () => {
+  const win = { ...game({}, false), pending: true };
+  const loss = { ...game({}, false), won: false };
+  expect(metric([], 'Win%')).toEqual({ value: undefined, count: 0 });
+  expect(metric([loss], 'Win%')).toEqual({ value: 0, count: 1 });
+  expect(metric([win, win, loss, loss], 'Win%')).toEqual({ value: 50, count: 4 });
+});
 it('weights makes by attempts and counts recorded zeros', () => {
   const games = [
     game({ fgm: 0, fga: 2, pf: 0 }),

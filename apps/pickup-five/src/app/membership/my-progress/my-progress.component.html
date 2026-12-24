@@ -101,16 +101,29 @@
         </button>
       }
     </div>
-    @if (section() === 'Overview') {
-      <div class="actions">
-        <span class="tag"
-          >Career · {{ games().length }} {{ games().length === 1 ? 'game' : 'games' }}</span
-        >
-        <span class="tag">{{ wins() }}W · {{ games().length - wins() }}L</span>
-        <span class="tag">FG {{ display(shooting(), true) }}</span>
-      </div>
-    }
     @if (section() === 'Overview' || section() === 'Personal Bests') {
+      @let card = section() === 'Overview' ? overviewPlayer() : undefined;
+      <div class="highlights" [class.with-card]="!!card">
+        @if (card) {
+          @defer (on immediate) {
+            <pf-player-card [player]="card" [edition]="p.season()?.cardEdition" />
+          } @placeholder {
+            <div class="card-placeholder" role="status" aria-label="Loading player"></div>
+          }
+        }
+        <div class="metrics">
+          @for (m of metrics(); track m.key) {
+            <article class="card">
+              <small>{{ labels[m.key] }} / game</small>
+              <h2>{{ display(m.average) }}</h2>
+              <div class="metric-detail">
+                <span>Best {{ m.best ?? '—' }}</span>
+                <small>{{ m.count }} recorded</small>
+              </div>
+            </article>
+          }
+        </div>
+      </div>
       @if (!other() && insights().length) {
         <section class="panel stack">
           <h2>Personal notes</h2>
@@ -119,24 +132,13 @@
           }
         </section>
       }
-
-      <div class="metrics">
-        @for (m of metrics(); track m.key) {
-          <article class="card pad stack">
-            <small>{{ labels[m.key] }} / game</small>
-            <h2>{{ display(m.average) }}</h2>
-            <span>Best {{ m.best ?? '—' }}</span>
-            <small>{{ m.count }} recorded</small>
-          </article>
-        }
-      </div>
     }
     @if (section() === 'Progress' || section() === 'Overview') {
       <app-progress-chart [games]="games()" />
     }
     @if (section() === 'Overview') {
       @if (!other()) {
-        <div class="pair">
+        <div class="matchups">
           @for (list of lists(); track list.name) {
             <section class="panel stack">
               <h2>{{ list.name }}</h2>
@@ -163,10 +165,21 @@
       }
       @if (!other() || p.can('attendance')) {
         <details pfRemember="my-progress-2">
-          <summary>Attendance</summary>
+          <summary class="attendance">
+            <span>Attendance</span>
+            @if (totals(); as t) {
+              <small
+                >{{ t.nights }} {{ t.nights === 1 ? 'night' : 'nights' }} · {{ t.games }}
+                {{ t.games === 1 ? 'game' : 'games' }} · {{ t.seasons }}
+                {{ t.seasons === 1 ? 'season' : 'seasons' }}</small
+              >
+            }
+          </summary>
           <div class="actions">
             @for (date of attendance(); track $index) {
               <span class="tag">{{ date }}</span>
+            } @empty {
+              <small>No check-ins yet.</small>
             }
           </div>
         </details>
