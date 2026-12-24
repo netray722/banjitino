@@ -31,20 +31,21 @@ header,
   flex-wrap: wrap;
   max-width: 100%;
 }
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
 .analysis header .actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  width: min(100%, 460px);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: min(100%, 380px);
   gap: 7px;
 }
 .analysis header .actions select {
   width: 100%;
-}
-.analysis header .actions button {
-  padding-inline: 10px;
-}
-.analysis header .actions:has(> button:nth-child(2)) {
-  grid-template-columns: 1fr auto;
 }
 .analysis .table details {
   border-radius: 0;
@@ -208,8 +209,9 @@ label input {
   details {
     padding-inline: 12px;
   }
-  .analysis header .actions {
-    font-size: 0.82rem;
+  .heading {
+    width: 100%;
+    justify-content: space-between;
   }
   .readiness summary {
     flex-wrap: wrap;

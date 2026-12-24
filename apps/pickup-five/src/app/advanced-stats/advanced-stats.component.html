@@ -1,8 +1,19 @@
 <div class="analysis">
   <header>
-    <div>
-      <small>{{ report()?.ranked ? 'League' : 'Personal' }} · Advanced Stats</small>
-      <h2>{{ tab() }}</h2>
+    <div class="heading">
+      <div>
+        <small>{{ report()?.ranked ? 'League' : 'Personal' }} · Advanced Stats</small>
+        <h2>{{ tab() }}</h2>
+      </div>
+      <button
+        class="icon"
+        aria-label="Refresh"
+        title="Refresh advanced stats"
+        [disabled]="p.busy()"
+        (click)="load()"
+      >
+        <pf-icon name="refresh" />
+      </button>
     </div>
     <div class="actions">
       <select
@@ -40,7 +51,6 @@
           }
         </select>
       }
-      <button [disabled]="p.busy()" (click)="load()">Refresh</button>
     </div>
   </header>
   <div class="modes">
@@ -209,12 +219,11 @@
             @if (tab() === 'Clutch') {
               <div class="grid">
                 <div>
-                  <strong>{{ number(v.total) }}</strong
-                  >Total credit
+                  <strong>{{ number(v.total) }}</strong>Total credit
                 </div>
                 <div>
-                  <strong>{{ v.shooting == null ? '—' : number(v.shooting) + '%' }}</strong
-                  >FG · {{ v.shots }} attempts
+                  <strong>{{ v.shooting == null ? '—' : number(v.shooting) + '%' }}</strong>FG ·
+                  {{ v.shots }} attempts
                 </div>
                 <div>
                   <strong>{{ v.steals }} / {{ v.blocks }}</strong
@@ -245,36 +254,29 @@
             } @else {
               <div class="grid">
                 <div>
-                  <strong>{{ number(v.efficiency) }}</strong
-                  >EFF · {{ v.effGames }} games
+                  <strong>{{ number(v.efficiency) }}</strong>EFF · {{ v.effGames }} games
                 </div>
                 <div>
-                  <strong>{{ number(v.consistency) }}</strong
-                  >EFF variation
+                  <strong>{{ number(v.consistency) }}</strong>EFF variation
                 </div>
                 <div>
-                  <strong>{{ v.pts == null ? '—' : number(v.pts) + '%' }}</strong
-                  >Scoring share
+                  <strong>{{ v.pts == null ? '—' : number(v.pts) + '%' }}</strong>Scoring share
                 </div>
                 <div>
-                  <strong>{{ v.ast == null ? '—' : number(v.ast) + '%' }}</strong
-                  >Assist share
+                  <strong>{{ v.ast == null ? '—' : number(v.ast) + '%' }}</strong>Assist share
                 </div>
                 <div>
-                  <strong>{{ v.reb == null ? '—' : number(v.reb) + '%' }}</strong
-                  >Rebound share
+                  <strong>{{ v.reb == null ? '—' : number(v.reb) + '%' }}</strong>Rebound share
                 </div>
               </div>
               @if (v.impact?.components?.length) {
                 @if (v.impact?.offense != null) {
                   <div class="grid">
                     <div>
-                      <strong>{{ number(v.impact?.offense, true) }}</strong
-                      >Offensive impact
+                      <strong>{{ number(v.impact?.offense, true) }}</strong>Offensive impact
                     </div>
                     <div>
-                      <strong>{{ number(v.impact?.defense, true) }}</strong
-                      >Defensive impact
+                      <strong>{{ number(v.impact?.defense, true) }}</strong>Defensive impact
                     </div>
                   </div>
                 }
@@ -376,8 +378,7 @@
                 <b class="rank">{{ g.rank || '–' }}</b>
               }
               <div class="identity">
-                <strong>{{ names(g.ids) }}</strong
-                ><small
+                <strong>{{ names(g.ids) }}</strong><small
                   >{{ g.wins }}–{{ g.games - g.wins }} · {{ g.games }} games ·
                   {{
                     g.qualified
@@ -392,16 +393,16 @@
             </summary>
             <div class="grid">
               <div>
-                <strong>{{ g.scored ? number(g.margin, true) : '—' }}</strong
-                >Avg. margin · {{ g.scored }} games
+                <strong>{{ g.scored ? number(g.margin, true) : '—' }}</strong>Avg. margin ·
+                {{ g.scored }} games
               </div>
               <div>
-                <strong>{{ g.intervalGames ? number(g.pm, true) : '—' }}</strong
-                >Plus/minus · {{ g.intervalGames }} games
+                <strong>{{ g.intervalGames ? number(g.pm, true) : '—' }}</strong>Plus/minus ·
+                {{ g.intervalGames }} games
               </div>
               <div>
-                <strong>{{ number(g.synergy, true) }}</strong
-                >Synergy · {{ g.expectedGames }} predictions
+                <strong>{{ number(g.synergy, true) }}</strong>Synergy ·
+                {{ g.expectedGames }} predictions
               </div>
             </div>
           </details>

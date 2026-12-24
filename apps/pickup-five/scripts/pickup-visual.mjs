@@ -299,6 +299,13 @@ async function review(browser, theme, role) {
       if (width === 375 || width === 1280) await capture(stage);
     }
   }
+  async function checkInlineRefresh() {
+    const refresh = button('Refresh');
+    const box = await refresh.boundingBox();
+    const heading = await refresh.locator('..').locator('h1,h2').boundingBox();
+    assert.ok(box.width >= 44 && box.width <= 48 && box.height >= 44);
+    assert.ok(box.y < heading.y + heading.height && box.y + box.height > heading.y, stage);
+  }
   async function capture(name) {
     await page.screenshot({
       path: output + role + '-' + theme + '-' + name + '.png',
@@ -655,7 +662,8 @@ async function review(browser, theme, role) {
       await page.getByText('No matching players.', { exact: true }).waitFor();
       assert.equal(await page.getByText('No games yet').count(), 0);
       await findPlayer.fill('');
-      await measure('statistics', undefined, [1280, 375]);
+      await measure('statistics', checkInlineRefresh, [1280, 375, 320]);
+      await page.setViewportSize({ width: 375, height: 844 });
       await page.getByLabel('Player view', { exact: true }).selectOption('Roster', { force: true });
       await button('Manage roster').waitFor();
       await button('Manage roster').tap();
@@ -1136,7 +1144,7 @@ async function review(browser, theme, role) {
       await analysis.locator('.readiness').waitFor();
       await analysis.getByRole('button', { name: 'Lineups', exact: true }).click();
       await analysis.getByText('83.3%', { exact: true }).first().waitFor();
-      await measure('advanced-lineups', async () => {}, [1280, 375, 320]);
+      await measure('advanced-lineups', checkInlineRefresh, [1280, 375, 320]);
       await analysis.getByRole('button', { name: 'Clutch', exact: true }).click();
       await analysis.getByText(/Clutch Impact per appearance/).waitFor();
       stage = 'leaderboards';

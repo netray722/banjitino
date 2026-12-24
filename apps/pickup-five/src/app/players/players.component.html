@@ -7,6 +7,19 @@
       </button>
     } @else if (tab() === 'Roster' && canManage() && !managing()) {
       <button class="primary" (click)="manage(true)">Manage roster</button>
+    } @else if (
+      !managing() && ['Statistics', 'Leaderboards', 'MVP Race', 'Awards'].includes(tab())
+    ) {
+      <button
+        class="icon refresh"
+        [class.refreshing]="loading()"
+        [attr.aria-label]="failed() ? 'Retry' : 'Refresh'"
+        [title]="(failed() ? 'Retry ' : 'Refresh ') + tab()"
+        [disabled]="p.busy()"
+        (click)="reload(true)"
+      >
+        <pf-icon name="refresh" />
+      </button>
     }
   </div>
   @if (tabs().length > 1) {
@@ -213,14 +226,6 @@
             }</select
           ><pf-segments [field]="pfChoice6" />
         }
-        <button
-          class="refresh"
-          [class.refreshing]="loading()"
-          [disabled]="p.busy()"
-          (click)="reload(true)"
-        >
-          {{ failed() ? 'Retry' : 'Refresh' }}
-        </button>
       </div>
       @if (failed()) {
         <p role="alert">

@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal, OnInit } from '@angular/core';
 import { Pickup } from '../pickup.service';
+import { SportIcon } from '../sport-icon/sport-icon.component';
 import {
   BOX_LABELS,
   DEFAULT_LIMITS,
@@ -9,6 +10,7 @@ import type { AdvancedMinimums, PlayerStats } from '../../../domain/advanced/adv
 
 @Component({
   selector: 'app-advanced-stats',
+  imports: [SportIcon],
   templateUrl: './advanced-stats.component.html',
   styleUrl: './advanced-stats.component.scss',
 })
