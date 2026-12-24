@@ -1,4 +1,8 @@
-import type { Avatar } from './player-face/appearance.types';
+import type {
+  Avatar,
+  Appearance as CardAppearance,
+  SeasonBorder,
+} from './player-face/appearance.types';
 import type { Membership } from './membership/membership.types';
 import type { AccessRole, SettingsAccess } from './organizer/access.types';
 export type Side = 0 | 1;
@@ -6,9 +10,9 @@ export type Teams = [number[], number[]];
 export type Score = [number, number];
 export type Role = 'public' | 'player' | 'kiosk' | 'admin';
 export interface Player {
-  edition?: import('./player-face/card.types').Edition;
-  design?: import('./player-face/card.types').CardDesign;
-  acceptsReactions?: boolean;
+  level?: number;
+  border?: SeasonBorder;
+  playstyle?: CardAppearance['playstyle'];
   jersey?: number;
   archived?: boolean;
   id: number;
@@ -18,7 +22,6 @@ export interface Player {
   rating?: number;
   photo?: string;
   avatar?: Avatar;
-  card?: string;
 }
 export interface Spot {
   id: number;
@@ -162,7 +165,8 @@ export interface Awards {
   win: number;
 }
 export interface Season {
-  layout?: import('./player-face/card.types').CardLayout;
+  cardEdition?: number;
+  layout?: 'Arena' | 'Ticket' | 'Blacktop';
   id: number;
   name: string;
   start: string;

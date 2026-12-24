@@ -1,6 +1,5 @@
-import { cardHistory } from '../domain/player-face/card-history';
-import { publishedCard, readAppearance, removeExpiredEffects } from './appearance';
-import type { CardProgress } from '../domain/player-face/card.types';
+import { seasonAttendance, seasonBorder } from '../domain/player-face/card';
+import { readAppearance } from './appearance';
 import { assignLegacyNumbers } from '../domain/jersey-numbers';
 import type { League } from '../domain/pickup.types';
 import { EMPTY } from '../domain/pickup.constants';
@@ -185,55 +184,26 @@ export async function snapshot(c: Context, league: League) {
   }
   const view = leagueView(league, c);
   if (role !== 'kiosk') {
-    const history = cardHistory(league);
-    const avatars = new Map(
-      (
-        await db
-          .prepare(
-            "SELECT player,appearance,status,reactions_enabled,card_nights,card_rewards FROM members WHERE status!='pending'",
-          )
-          .all<MemberRow>()
-      ).results.map((m) => [m.player, m]),
-    );
+    const totals = membership?.directory ?? participation(league, -1).directory;
+    const attendance = seasonAttendance(league);
+    const rows = await db
+      .prepare("SELECT player,appearance FROM members WHERE status!='pending'")
+      .all<Pick<MemberRow, 'player' | 'appearance'>>();
+    const saved = new Map(rows.results.map((row) => [row.player, row.appearance]));
     for (const player of view.players) {
       delete player.photo;
-      delete player.avatar;
-      delete player.card;
-      delete player.design;
-      delete player.acceptsReactions;
-      const season = league.seasons.at(-1);
-      player.edition = { layout: season?.layout ?? 'Arena', season: season?.id };
-      const row = avatars.get(player.id);
-      if (row) {
-        const progress = history(player.id, JSON.parse(row.card_rewards));
-        const look = removeExpiredEffects(readAppearance(row.appearance), progress.season?.id);
-        Object.assign(
-          player,
-          publishedCard(player, look, season, season && progress.grants?.[season.id]),
-        );
-        player.acceptsReactions = row.status === 'claimed' && !!row.reactions_enabled;
-        if (
-          membership &&
-          player.id === subject &&
-          can('ownProfile') &&
-          !c.request.headers.has('X-Pickup-Preview')
-        ) {
-          membership.appearance = look;
-          const directory = membership.directory ?? participation(league, -1).directory;
-          membership.cardProgress = {
-            ...progress,
-            nights: Math.max(row.card_nights, directory[subject]?.nights ?? 0),
-            accepting: !!row.reactions_enabled,
-            feed: (
-              await db
-                .prepare(
-                  'SELECT sender,kind,sent,total FROM card_reactions WHERE recipient=? ORDER BY sent DESC',
-                )
-                .bind(subject)
-                .all<CardProgress['feed'][number]>()
-            ).results,
-          };
-        }
+      const appearance = readAppearance(player.id, saved.get(player.id));
+      player.avatar = appearance.avatar;
+      player.playstyle = appearance.playstyle;
+      player.level = totals[player.id]?.nights ?? 0;
+      player.border = seasonBorder(attendance.get(player.id) ?? 0);
+      if (
+        membership &&
+        player.id === subject &&
+        can('ownProfile') &&
+        !c.request.headers.has('X-Pickup-Preview')
+      ) {
+        membership.appearance = appearance;
       }
     }
   }

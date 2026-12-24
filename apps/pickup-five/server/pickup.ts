@@ -1,15 +1,12 @@
-import { publishedCard, readAppearance, removeExpiredEffects } from './appearance';
-import { cardHistory } from '../domain/player-face/card-history';
-import type { CardLedger } from '../domain/player-face/card.types';
 import { playerStatistics } from './player-statistics';
 import type { Env } from './pickup-env.types';
 import type { Context, Transaction } from './member.types';
 import { context, response, changeSession } from './member-session';
 import { authenticate, invitation, limit, startMemberSession } from './member-auth';
-import { load, persist, snapshot, guarded } from './member-store';
+import { load, persist, snapshot } from './member-store';
 import { memberAction } from './member-actions';
 import { leagueAction, protectPhotos, cleanPhotos, expireGrants } from './league-actions';
-import { leagueView, personalGames, participation } from './member-privacy';
+import { leagueView, personalGames } from './member-privacy';
 import { requireRule } from '../domain/scorebook/box-score';
 import type { Command } from '../domain/pickup.types';
 import { EMPTY } from '../domain/pickup.constants';
@@ -162,9 +159,6 @@ async function handle(request: Request, env: Env) {
           (role === 'kiosk' ? ' · kiosk' : '');
   let summary: string, reply: unknown;
   const prior = new Map(league.players.map((p) => [p.id, p.photo]));
-  const outgoing = action === 'season' ? league.seasons.at(-1) : undefined;
-  const priorHistory = cardHistory(league);
-  const previousParticipation = participation(league, -1).directory;
   if (auth) {
     const result = await authenticate(t, data);
     if (result instanceof Response) return result;
@@ -200,55 +194,6 @@ async function handle(request: Request, env: Env) {
     summary = (await memberAction(t, data)) ?? (await leagueAction(t, data));
   }
   if (t.saveLeague) {
-    // Include pre-migration history even when the first change removes a night.
-    const totals = participation(t.league, -1).directory;
-    const peaks = Object.fromEntries(
-      t.league.players.map((p) => [
-        p.id,
-        Math.max(previousParticipation[p.id]?.nights ?? 0, totals[p.id]?.nights ?? 0),
-      ]),
-    );
-    guarded(
-      t,
-      `UPDATE members SET card_nights=earned.value FROM json_each(?) AS earned
-      WHERE members.player=CAST(earned.key AS INTEGER) AND members.card_nights<earned.value AND `,
-      JSON.stringify(peaks),
-    );
-    // Keep grants from both sides of a correction, including the first write
-    // after upgrade. The same revision guard protects snapshots and history.
-    const nextHistory = cardHistory(t.league);
-    const rows = await db
-      .prepare(
-        outgoing
-          ? 'SELECT player,card_rewards,appearance FROM members'
-          : 'SELECT player,card_rewards FROM members',
-      )
-      .all<{ player: number; card_rewards: string; appearance?: string | null }>();
-    const changed: Record<number, CardLedger> = {};
-    for (const row of rows.results) {
-      const ledger: CardLedger = JSON.parse(row.card_rewards);
-      priorHistory(row.player, ledger);
-      if (outgoing && !ledger.archives?.[outgoing.id]) {
-        const player = league.players.find((p) => p.id === row.player);
-        if (player && (!player.archived || ledger.seasons?.[outgoing.id])) {
-          const look = removeExpiredEffects(readAppearance(row.appearance ?? null), outgoing.id);
-          (ledger.archives ??= {})[outgoing.id] = publishedCard(
-            player,
-            look,
-            outgoing,
-            ledger.seasons?.[outgoing.id],
-          );
-        }
-      }
-      nextHistory(row.player, ledger);
-      if (JSON.stringify(ledger) !== row.card_rewards) changed[row.player] = ledger;
-    }
-    if (Object.keys(changed).length)
-      guarded(
-        t,
-        'UPDATE members SET card_rewards=earned.value FROM json_each(?) AS earned WHERE members.player=CAST(earned.key AS INTEGER) AND ',
-        JSON.stringify(changed),
-      );
     await protectPhotos(t, prior);
     expireGrants(t);
   }

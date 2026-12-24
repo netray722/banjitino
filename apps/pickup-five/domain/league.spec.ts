@@ -32,6 +32,28 @@ function setup(count: number) {
   };
   return { l, n, send, join, play };
 }
+it('assigns one permanent card edition per season, starting at the current season', () => {
+  const league = structuredClone(EMPTY);
+  const start = (year: number) =>
+    apply(league, { type: 'season', name: String(year), date: year + '-01-01' }, 'admin');
+  start(2025);
+  expect(league.seasons[0].cardEdition).toBe(1);
+  // A pre-redesign season can have a legacy layout and no edition.
+  delete league.seasons[0].cardEdition;
+  league.seasons[0].layout = 'Blacktop';
+  for (const year of [2026, 2027, 2028]) {
+    apply(
+      league,
+      { type: 'closeSeason', id: league.seasons.at(-1)!.id, date: year - 1 + '-12-31' },
+      'admin',
+    );
+    start(year);
+  }
+  expect(leagueView(league, playerView).seasons.map((s) => s.cardEdition ?? 1)).toEqual([
+    1, 2, 3, 4,
+  ]);
+});
+
 describe('Court rotation', () => {
   it('keeps a newly arrived waiter when a result is undone', () => {
     const { n, join, play, send } = setup(10);

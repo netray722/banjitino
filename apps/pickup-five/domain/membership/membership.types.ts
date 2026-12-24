@@ -61,13 +61,11 @@ export interface PersonalGame {
   published: boolean;
 }
 export interface ProfileDraft {
-  nickname: string;
   positions: string[];
   appearance: Appearance;
 }
 
 export interface Membership {
-  cardProgress?: import('../player-face/card.types').CardProgress;
   playerRoleName?: string;
   appearance?: Appearance;
   email?: string;

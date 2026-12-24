@@ -456,87 +456,35 @@ test('verify Google, reject unlinked identities, link a password, handle provide
   await db.prepare('UPDATE verification SET expires=0').run();
   await user.post('signIn', { email, code: mail.get(email) }, 400);
 });
-const character = {
-  skin: 2,
-  face: 1,
-  expression: 4,
-  hair: 3,
-  color: 1,
-  beard: 0,
-  gear: 4,
-  frames: 1,
-  accessory: 4,
-  kit: 0,
-  jersey: 3,
-  number: 91,
-  backdrop: 5,
-  pattern: 2,
+const newAppearance = {
+  avatar: { skin: 7, hair: 2, color: 4, jersey: 3, shoes: 2 },
+  playstyle: 'Rebounder',
 };
-test('protect card drafts, attendance rewards and one reaction per pair per 24 hours', async (t) => {
+
+test('start all players with stable characters, ignoring retired looks and reactions', async (t) => {
   const { owner, client, db } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
-  const p = client(),
-    q = client();
+  const guest = (await owner.get()).league.players[0];
+  const p = client();
   await claim(owner, p, 3, 'studio@example.test');
-  await claim(owner, q, 4, 'other@example.test');
-  const appearance = (await p.get()).membership.appearance;
-  const { favorites, recent, ...baseLook } = appearance;
-  const saved = { ...baseLook, name: 'Private outfit' };
-  const edit = (looks, status = 200) =>
-    p.post(
-      'editSelf',
-      { nickname: '', positions: [], appearance: { ...appearance, saved: looks } },
-      status,
-    );
-  await edit([saved]);
-  await edit(Array(5).fill(saved), 400);
-  await edit([{ ...saved, card: 'Arcade' }]);
-  assert.equal((await p.get()).membership.appearance.saved[0].name, saved.name);
-  await p.post('freeThrow', { round: 0, shots: Array(5).fill({ aim: 0, power: 0.72 }) }, 400);
-  assert.equal('rounds' in (await p.get()).membership.cardProgress, false);
-  const design = {
-    style: 'Arcade',
-    body: 'Lean',
-    pose: 'Shooting',
-    shorts: 'Ink',
-    shoes: 'Ivory',
-    ball: 'Night',
-    border: 'Copper',
-    finish: 'Satin',
-    lettering: 'Sport',
-    playstyle: 'Playmaker',
-    move: 'Crossover',
-    favorite: 'Sam',
-    celebration: 'Flame',
-    badges: ['Hooper'],
-  };
-  const customize = (design, status = 200) =>
-    p.post(
-      'editSelf',
-      { nickname: '', positions: [], appearance: { ...appearance, design, saved: [saved] } },
-      status,
-    );
-  await customize({ ...design, border: 'Neon' }, 400);
-  await customize({ ...design, style: 'Invalid' }, 400);
-  await customize(design);
-  assert.deepEqual((await q.get()).league.players.find((v) => v.id === 3).design, design);
-  const reaction = { recipient: 4, kind: 'Respect' };
-  await p.post('cardReaction', { ...reaction, recipient: 3 }, 403);
-  await p.post('cardReaction', reaction);
-  await p.post('cardReaction', { ...reaction, kind: 'On fire' }, 400);
-  const other = await q.get();
-  assert.equal(other.membership.cardProgress.feed[0].sender, 3);
-  assert.ok(!JSON.stringify(other).includes(saved.name));
-  assert.equal((await owner.get()).membership.cardProgress, undefined);
-  await db.prepare('UPDATE card_reactions SET sent=sent-86400001').run();
-  await q.post('allowReactions', { enabled: false });
-  await p.post('cardReaction', reaction, 403);
-  await q.post('allowReactions', { enabled: true });
-  await p.post('cardReaction', reaction);
-  assert.equal((await q.get()).membership.cardProgress.feed[0].total, 2);
-  await p.post('deleteAccount');
-  assert.deepEqual((await q.get()).membership.cardProgress.feed, []);
+  await db
+    .prepare('UPDATE members SET appearance=? WHERE player=3')
+    .bind(JSON.stringify({ key: 'custom', card: 'Blacktop', design: { playstyle: 'Defender' } }))
+    .run();
+  const state = await p.get();
+  const player = state.league.players[0];
+  assert.deepEqual(player.avatar, guest.avatar);
+  assert.deepEqual(player.positions, ['Wing']);
+  assert.equal(player.playstyle, 'All-around');
+  assert.equal(player.level, 1);
+  assert.equal(player.border, 'Standard');
+  assert.equal(state.membership.cardProgress, undefined);
+  assert.deepEqual(state.membership.appearance, { avatar: guest.avatar, playstyle: 'All-around' });
+  await p.post('cardReaction', { kind: 'Fist bump', recipient: 4 }, 400);
+  await p.post('pickAnimation', { season: 1, value: 'Galaxy' }, 400);
+  await p.post('allowReactions', { enabled: true }, 400);
 });
+
 test('bind invites, reject uploads and validate appearance preferences', async (t) => {
   const { owner, client } = await emulator(t, false);
   await owner.post('setLockdown', { enabled: false });
@@ -550,40 +498,29 @@ test('bind invites, reject uploads and validate appearance preferences', async (
   await p.upload(undefined, 415);
   const edit = { nickname: '', positions: [] };
   await p.post('editSelf', { ...edit, avatar: 41 }, 400);
-  const original = (await p.get()).membership.appearance;
-  assert.equal(original.key, 'default');
-  assert.deepEqual((await p.get()).league.players[0].avatar, { key: 'default', initials: 'J' });
-  const appearance = {
-    ...original,
-    key: 'pickup-five',
-    favorites: ['dimer'],
-    recent: ['pickup-five'],
-  };
-  await p.post('editSelf', { ...edit, appearance: { ...appearance, key: 'missing' } }, 400);
-  await p.post(
-    'editSelf',
-    { ...edit, appearance: { ...appearance, key: 'custom', character: { hair: 999 } } },
-    400,
-  );
-  await p.post('editSelf', { ...edit, appearance });
+  const appearance = newAppearance;
+  for (const invalid of [
+    { ...appearance, playstyle: 'Unknown' },
+    { ...appearance, level: 42 },
+    { ...appearance, border: 'Gold' },
+    { ...appearance, avatar: { ...appearance.avatar, hair: 8 } },
+    { ...appearance, avatar: { ...appearance.avatar, number: 99 } },
+    { ...appearance, avatar: { ...appearance.avatar, shoes: 4 } },
+    { ...appearance, avatar: { ...appearance.avatar, color: 5 } },
+    { ...appearance, avatar: { ...appearance.avatar, jersey: 8 } },
+    { ...appearance, avatar: { ...appearance.avatar, skin: -1 } },
+  ])
+    await p.post('editSelf', { ...edit, appearance: invalid }, 400);
+  await p.post('editSelf', { positions: ['Guard', 'Guard'], appearance }, 400);
+  await p.post('editSelf', { positions: ['Guard', 'Big'], appearance });
   assert.deepEqual((await p.get()).membership.appearance, appearance);
   const shared = await owner.get();
-  assert.deepEqual(shared.league.players[0].avatar, { key: 'pickup-five' });
+  const player = shared.league.players[0];
+  assert.deepEqual(player.avatar, appearance.avatar);
+  assert.equal(player.playstyle, appearance.playstyle);
+  assert.equal(player.name, 'Jordan');
+  assert.deepEqual(player.positions, ['Guard', 'Big']);
   assert.equal(shared.membership.appearance, undefined);
-  assert.equal(shared.league.players[1].avatar, undefined);
-  await p.post('editSelf', { ...edit, appearance: { ...appearance, character, key: 'custom' } });
-  assert.deepEqual((await owner.get()).league.players[0].avatar, {
-    key: 'custom',
-    character: { ...character, number: 0 },
-  });
-  await p.post('editSelf', { ...edit, appearance });
-  assert.deepEqual((await p.get()).membership.appearance.character, character);
-  assert.deepEqual((await owner.get()).league.players[0].avatar, { key: 'pickup-five' });
-  await p.post(
-    'editSelf',
-    { ...edit, appearance: { ...appearance, character: { ...character, frames: 42 } } },
-    400,
-  );
   assert.equal((await p.get()).league.players[0].jersey, 0);
 });
 test('separate suspension, deletion and archive, reset avatars and defend against old backups', async (t) => {
@@ -593,17 +530,8 @@ test('separate suspension, deletion and archive, reset avatars and defend agains
     email = 'return@example.test';
   await claim(owner, p, 3, email);
   const photo = 'legacy';
-  await p.post('editSelf', {
-    appearance: {
-      key: 'dimer',
-      card: 'Blacktop',
-      favorites: ['dimer'],
-      recent: ['dimer'],
-      character,
-    },
-    nickname: 'JJ',
-    positions: ['Guard'],
-  });
+  const initial = (await p.get()).membership.appearance;
+  await p.post('editSelf', { appearance: newAppearance, positions: ['Guard'] });
   await p.get('?photo=' + photo, 404);
   await client().get('?photo=' + photo, 403);
   const old = await owner.get('?backup');
@@ -615,7 +543,9 @@ test('separate suspension, deletion and archive, reset avatars and defend agains
   assert.equal(view.membership.members[0].status, 'unclaimed');
   assert.equal(view.membership.members[0].reclaim, true);
   assert.deepEqual(view.league.players[0], {
-    edition: { layout: 'Arena', season: 1 },
+    ...initial,
+    level: 1,
+    border: 'Standard',
     name: 'Jordan',
     id: 3,
     jersey: 0,
@@ -630,12 +560,7 @@ test('separate suspension, deletion and archive, reset avatars and defend agains
   await owner.get('?photo=' + photo, 404);
   await claim(owner, p, 3, email);
   assert.equal((await p.get()).membership.games.length, 1);
-  assert.deepEqual((await p.get()).membership.appearance, {
-    key: 'default',
-    card: 'Classic Hardwood',
-    favorites: [],
-    recent: [],
-  });
+  assert.deepEqual((await p.get()).membership.appearance, initial);
   await owner.post('deletePlayer', { id: 3 });
   assert.equal((await p.get()).membership.games.length, 1);
   const archived = await owner.get();
@@ -649,23 +574,18 @@ test('temporary privileges, custom roles, independent corrections, activity and 
     q = client();
   await claim(owner, p, 3, 'first@example.test');
   await claim(owner, q, 4, 'second@example.test');
-  const appearance = {
-    key: 'stephen-curry',
-    card: 'Arena Spotlight',
-    favorites: ['dimer'],
-    recent: ['stephen-curry'],
-  };
   for (const member of [p, q])
-    await member.post('editSelf', { nickname: '', positions: [], appearance });
+    await member.post('editSelf', { positions: [], appearance: newAppearance });
   const shared = (await q.get()).league.players.slice(0, 2);
   assert.deepEqual(
-    shared.map((v) => v.avatar),
-    [
-      { key: 'stephen-curry', jersey: 0 },
-      { key: 'stephen-curry', jersey: 12 },
-    ],
+    shared.map((v) => v.jersey),
+    [0, 12],
   );
-  assert.ok(shared.every((v) => v.card === 'Arena Spotlight' && !v.appearance));
+  assert.deepEqual(
+    shared.map((v) => v.avatar),
+    [newAppearance.avatar, newAppearance.avatar],
+  );
+  assert.ok(shared.every((v) => v.playstyle === 'Rebounder' && !v.appearance));
   await owner.post('assign', { id: 3, role: 'admin', duration: 'day' });
   const view = await p.get();
   assert.equal(view.role, 'admin');
@@ -730,9 +650,8 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   await q.preview(
     {
       type: 'editSelf',
-      nickname: 'Draft',
       positions: [],
-      appearance: { key: 'dimer', card: 'Blacktop', favorites: [], recent: [] },
+      appearance: newAppearance,
     },
     403,
   );
@@ -757,13 +676,15 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   await owner.post('login', { password: 'owner-local' });
   assert.equal((await owner.get()).owner, true);
 });
-test('keeps earned cosmetics across a correction while displaying current career nights', async (t) => {
+test('Open Nights increase level without advancing the season border and corrections undo credit', async (t) => {
   const { owner, client } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
   const member = client();
   await claim(owner, member, 3, 'rewards@example.test');
   const before = await owner.get('?backup');
-  const initial = (await member.get()).membership.cardProgress.nights;
+  const card = async () => (await member.get()).league.players[0];
+  const initial = (await card()).level;
+  assert.equal(initial, 1);
   await owner.post('night', {
     season: 0,
     name: 'Open',
@@ -773,11 +694,12 @@ test('keeps earned cosmetics across a correction while displaying current career
   });
   await owner.post('checkIn', { id: 3 });
   await owner.post('closeNight');
-  assert.equal((await member.get()).membership.cardProgress.nights, initial + 1);
+  assert.equal((await card()).level, initial + 1);
+  assert.equal((await card()).border, 'Standard');
   await owner.post('restore', { data: before });
   const { membership } = await member.get();
   assert.equal(membership.directory[3]?.nights ?? 0, initial);
-  assert.equal(membership.cardProgress.nights, initial + 1);
+  assert.equal((await card()).level, initial);
 });
 test('keeps Open Night results in Career across corrections and backup restore', async (t) => {
   const { owner } = await emulator(t);
@@ -942,13 +864,12 @@ test('enforce expiry boundaries, protected roles and immediate permission change
   await p.post(
     'editSelf',
     {
-      nickname: 'Draft',
       positions: [],
-      appearance: { key: 'dimer', card: 'Blacktop', favorites: [], recent: [] },
+      appearance: newAppearance,
     },
     403,
   );
-  assert.equal((await owner.get()).league.players[0].avatar.key, 'default');
+  assert.equal((await owner.get()).league.players[0].playstyle, 'All-around');
   assert.equal(filtered.access.name, 'League helper');
   assert.equal(filtered.league.players[0].rating, undefined);
   assert.equal(filtered.league.nights.length, 0);
@@ -1065,90 +986,56 @@ test('adopt recorded totals only after review and retain official score on ackno
   await owner.post('sheet', { ...args, useRecorded: true }, 400);
 });
 
-test('qualify from check-ins, keep archives private and expire active and saved seasonal effects', async (t) => {
-  const { owner, client } = await emulator(t);
+test('season border follows completed check-ins, corrections and rollover without changing archives', async (t) => {
+  const { owner, client, db } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
-  const me = client(),
-    other = client();
+  const me = client();
   await claim(owner, me, 3, 'seasons@example.test');
-  await claim(owner, other, 4, 'viewer@example.test');
-  const appearance = (await me.get()).membership.appearance;
-  const design = {
-    style: 'Elite',
-    body: 'Strong',
-    pose: 'Standing',
-    shorts: 'Matching',
-    shoes: 'Ivory',
-    ball: 'Gold',
-    border: 'Steel',
-    finish: 'Satin',
-    lettering: 'Sport',
-    playstyle: 'Defender',
-    move: 'Hook shot',
-    celebration: 'Bounce',
-    favorite: '',
-    badges: [],
-  };
-  const publish = (look, status = 200) =>
-    me.post(
-      'editSelf',
-      {
-        nickname: '',
-        positions: [],
-        appearance: {
-          ...appearance,
-          design: look,
-          saved: [{ name: 'Spare', key: 'default', card: appearance.card, design: look }],
-        },
-      },
-      status,
-    );
-  const choose = { season: 1, value: 'Galaxy' };
-  await me.post('pickAnimation', choose, 400);
-  await me.post('pickCosmetic', { value: 'Lagoon' }, 400);
-  await publish({ ...design, badges: ['Perfect Attendance · Winter'] }, 400);
-  for (let i = 2; i <= 9; i++) {
-    await owner.post('night', {
-      season: 1,
-      date: '2026-01-0' + i,
-      name: 'Game night',
-      historical: false,
-      free: true,
-    });
-    await me.post('selfCheckIn');
-    await owner.post('closeNight');
-  }
-  const progress = (await me.get()).membership.cardProgress;
-  assert.deepEqual(progress.grants[1].earned, ['streak-3', 'streak-5', 'streak-8']);
-  await publish({ ...design, border: 'Lagoon' }, 400);
-  await publish({ ...design, glow: 'Nebula' }, 400);
-  await publish({ ...design, season: 1, motion: 'Galaxy' }, 400);
-  await me.post('pickAnimation', choose);
-  await me.post('pickAnimation', { ...choose, value: 'Royal' }, 400);
-  const earned = { ...design, finish: 'Supernova', season: 1, motion: 'Galaxy', frame: 'Diamond' };
-  await publish({ ...earned, frame: 'Prismatic' }, 400);
-  await publish(earned);
+  const legacy = JSON.stringify({ archives: { 99: { name: 'Prior' } } });
+  await db
+    .prepare('UPDATE members SET card_rewards=?,card_nights=80 WHERE player=3')
+    .bind(legacy)
+    .run();
+  const card = async () => (await me.get()).league.players[0];
+  await me.post('editSelf', { appearance: newAppearance, positions: ['Wing'] });
+  await owner.post('night', {
+    season: 1,
+    date: '2026-01-02',
+    name: 'League',
+    historical: false,
+    free: true,
+  });
+  await me.post('selfCheckIn');
+  await owner.post('checkIn', { id: 4 });
+  assert.equal((await card()).border, 'Standard');
+  const id = (await owner.get()).league.nights.at(-1).id;
+  await owner.post('closeNight');
+  assert.equal((await card()).border, 'Bronze');
+  const guest = (await me.get()).league.players[1];
+  assert.equal(guest.level, 2);
+  assert.equal(guest.border, 'Bronze');
+  const correct = (season) =>
+    owner.post('editNight', { id, season, name: 'League', date: '2026-01-02' });
+  await correct(0);
+  assert.equal((await card()).border, 'Standard');
+  assert.equal((await card()).level, 2);
+  await correct(1);
   await owner.post('closeSeason', { id: 1, date: '2026-01-10' });
-  const saved = { ...earned, badges: ['Perfect Attendance · Winter'] };
-  await publish(saved);
-  const getCard = async () => (await other.get()).league.players.find((p) => p.id === 3).design;
-  assert.deepEqual(await getCard(), saved);
-  assert.equal('picked' in (await other.get()).membership.cardProgress, false);
+  assert.equal((await card()).border, 'Bronze');
+  await owner.post('season', { name: 'Spring', date: '2026-02-01' });
+  const player = await card();
+  assert.equal(player.border, 'Standard');
+  assert.equal(player.level, 2);
+  assert.equal((await me.get()).league.seasons.at(-1).cardEdition, 2);
+  const backup = await owner.get('?backup');
+  await owner.post('restore', { data: backup });
+  assert.equal((await me.get()).league.seasons.at(-1).cardEdition, 2);
+  assert.deepEqual(player.avatar, newAppearance.avatar);
+  assert.equal(player.playstyle, newAppearance.playstyle);
   assert.equal(
-    (await other.get()).league.players.find((p) => p.id === 3).edition.emblem,
-    'Diamond',
+    await db.prepare('SELECT card_rewards FROM members WHERE player=3').first('card_rewards'),
+    legacy,
   );
-  await owner.post('season', { name: 'Spring', date: '2026-02-01', layout: 'Ticket' });
-  const { membership, league } = await me.get();
-  assert.equal(league.players.find((p) => p.id === 3).edition.layout, 'Ticket');
-  assert.deepEqual(membership.cardProgress.archives[1].design, saved);
-  assert.equal(membership.cardProgress.archives[1].edition.layout, 'Arena');
-  assert.equal((await other.get()).membership.cardProgress.archives[1].id, 4);
-  assert.equal(membership.cardProgress.grants[1].animation, 'Galaxy');
-  assert.equal('choices' in membership.cardProgress, false);
-  assert.equal(membership.appearance.saved[0].design.frame, undefined);
-  assert.deepEqual(await getCard(), { ...design, finish: 'Supernova', badges: saved.badges });
-  await publish(saved, 400);
 });
 
 test('picker migration clears old ownership and only retired fields in every saved look', async (t) => {

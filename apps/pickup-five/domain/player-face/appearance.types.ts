@@ -1,41 +1,16 @@
-import type { CardDesign, SavedLook } from './card.types';
-export interface Character {
+import type { PLAYSTYLES, BORDERS } from './catalog.constants';
+
+export interface Avatar {
   skin: number;
-  face: number;
-  expression: number;
   hair: number;
   color: number;
-  beard: number;
-  gear: number;
-  frames: number;
-  accessory: number;
-  kit: number;
   jersey: number;
-  number: number;
-  backdrop: number;
-  pattern: number;
+  shoes: number;
 }
-export interface Avatar {
-  jersey?: number;
-  key: string;
-  initials?: string;
-  character?: Character;
-}
+
 export interface Appearance {
-  name?: string;
-  design?: CardDesign;
-  saved?: SavedLook[];
-  key: string;
-  card: string;
-  character?: Character;
-  favorites: string[];
-  recent: string[];
+  avatar: Avatar;
+  playstyle: (typeof PLAYSTYLES)[number];
 }
-export interface Preset {
-  key: string;
-  name: string;
-  group: 'NBA' | 'Roles' | 'Special';
-  team?: string;
-  position?: string;
-  era?: string;
-}
+
+export type SeasonBorder = (typeof BORDERS)[number][1];

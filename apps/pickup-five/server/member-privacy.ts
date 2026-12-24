@@ -108,12 +108,12 @@ export function leagueView(league: League, c: LeagueViewer): League {
   const seasons =
     c.role === 'kiosk'
       ? []
-      : league.seasons.map(({ id, start, end, name, layout }) => ({
+      : league.seasons.map(({ id, start, end, name, cardEdition }) => ({
+          cardEdition,
           id,
           start,
           end,
           name,
-          layout,
         }));
   const result: League = { ...structuredClone(EMPTY), players, nights, seasons };
   if (c.can('minimums') || (c.can('allStats') && c.can('viewRankings'))) {

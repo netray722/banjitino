@@ -38,8 +38,7 @@ The [migration record](workspace-migration.md) describes how the site moved. For
         ├── migrations/
         ├── scripts/
         ├── AGENTS.md
-        ├── CONTEXT.md
-        ├── GLOSSARY.md
+        ├── GLOSSARY.md          League context and terminology
         └── docs/
             └── adr/             Pickup Five decisions
 ```

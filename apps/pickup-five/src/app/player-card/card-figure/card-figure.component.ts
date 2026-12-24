@@ -1,9 +1,8 @@
 import { Component, input, computed } from '@angular/core';
 import type { Player } from '../../../../domain/pickup.types';
-import { BASE } from '../../../../domain/player-face/card';
-import { cardCharacter } from '../../player-face/card-character';
+import { startingAvatar } from '../../../../domain/player-face/card';
 import { PlayerFace } from '../../player-face/player-face.component';
-import { PALETTE, COMPLEXION } from '../../player-face/portraits.constants';
+import { PALETTE, COMPLEXION, SHOES } from '../../player-face/portraits.constants';
 @Component({
   selector: 'pf-card-figure',
   imports: [PlayerFace],
@@ -13,17 +12,8 @@ import { PALETTE, COMPLEXION } from '../../player-face/portraits.constants';
 })
 export class CardFigure {
   readonly player = input.required<Player>();
-  readonly action = input('');
-  protected readonly d = computed(() => this.player().design ?? BASE);
-  protected readonly c = computed(() =>
-    cardCharacter(
-      this.player().avatar?.key ?? '',
-      this.player().avatar?.character,
-      this.player().jersey ?? this.player().id,
-      this.player().id,
-    ),
-  );
+  protected readonly c = computed(() => this.player().avatar ?? startingAvatar(this.player().id));
   protected readonly palette = PALETTE;
   protected readonly tones = COMPLEXION;
-  protected readonly avatar = computed(() => ({ key: 'custom', character: this.c() }));
+  protected readonly shoes = SHOES;
 }

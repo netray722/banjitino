@@ -1,6 +1,6 @@
 # Pickup Five
 
-Read [CONTEXT.md](CONTEXT.md), [GLOSSARY.md](GLOSSARY.md) and relevant [decisions](docs/adr/) before changing league behavior. Run `npm test -w pickup-five` from the repository root. For layout changes run the [visual checks](docs/pickup-five-ux-qa.md). Keep shared basketball rules in domain/ independent of Angular and Cloudflare.
+Read the [glossary](GLOSSARY.md), [approved membership rules](docs/pickup-five-membership.md) and relevant [decisions](docs/adr/) before changing league behavior. Run `npm test -w pickup-five` from the repository root. For layout changes run the [visual checks](docs/pickup-five-ux-qa.md). Keep shared basketball rules in domain/ independent of Angular and Cloudflare.
 
 ## Angular project style
 

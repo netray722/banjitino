@@ -1,23 +1,7 @@
 @let v = c(); @let kit = palette[v.jersey];
-@let trim = [2, 7, 11].includes(v.jersey) ? '#181b2a' : '#fff5df';
-@let shoe =
-  d().shoes === 'Electric'
-    ? '#baff41'
-    : d().shoes === 'Orange'
-      ? '#ff6b29'
-      : d().shoes === 'Ink'
-        ? '#292d46'
-        : '#fff9ea';
-@let short =
-  d().shorts === 'Matching'
-    ? kit
-    : d().shorts === 'Ink'
-      ? '#17192c'
-      : d().shorts === 'Ivory'
-        ? '#fff1d4'
-        : '#ff6830';
-@let pose = d().pose;
-<div [attr.data-action]="action()" [attr.data-pose]="pose" [attr.data-body]="d().body">
+@let trim = [2, 7].includes(v.jersey) ? '#181b2a' : '#fff5df';
+@let shoe = shoes[v.shoes];
+<div>
   <svg
     viewBox="0 0 164 238"
     stroke-linejoin="round"
@@ -40,27 +24,21 @@
           <path d="M40 216L56 207L51 215Z" [attr.fill]="kit" stroke-width="1" />
         </g>
       }
-      <path d="M53 124H111L123 166L87 172L82 157L77 172L41 166Z" [attr.fill]="short" />
+      <path d="M53 124H111L123 166L87 172L82 157L77 172L41 166Z" [attr.fill]="kit" />
+      <path
+        d="M54 135L111 134L117 151L110 146L82 141L52 147Z"
+        fill="#191420"
+        opacity=".24"
+        stroke="none"
+      />
       <path d="M44 159L75 165M89 165L120 159" [attr.stroke]="trim" stroke-width="3" />
       <path d="M60 136L51 167M105 136L114 167" [attr.stroke]="trim" stroke-width="4" />
       <path d="M83 137L78 144M83 137L87 146" stroke="#fffbef" />
       <g class="torso">
         <path d="M70 57H94L97 70L111 76L105 114H54L52 77L68 69Z" />
         <path d="M71 61L93 62V74L80 80L68 73Z" stroke="none" fill="#331225" opacity=".4" />
-        <path
-          [attr.d]="
-            pose === 'Shooting'
-              ? 'M58 78Q50 70 37 63L28 39Q33 23 19 21Q6 20 10 38L17 71Q18 78 50 100Z'
-              : 'M60 74Q43 72 34 108L18 119Q8 125 16 135Q26 141 32 131L49 120L62 98Z'
-          "
-        />
-        <path
-          [attr.d]="
-            pose === 'Shooting'
-              ? 'M103 76L125 58L131 30Q127 17 139 15Q153 15 149 31L143 65Q141 71 110 98Z'
-              : 'M103 75Q119 72 130 111L116 140Q106 147 102 137L112 112L101 99Z'
-          "
-        />
+        <path d="M60 74Q43 72 34 108L18 119Q8 125 16 135Q26 141 32 131L49 120L62 98Z" />
+        <path d="M103 75Q119 72 130 111L116 140Q106 147 102 137L112 112L101 99Z" />
         <path
           d="M63 70Q82 90 101 70L111 75Q107 91 117 97L111 133Q82 138 53 133L47 97Q57 89 53 75Z"
           [attr.fill]="kit"
@@ -71,45 +49,26 @@
           [attr.stroke]="trim"
           stroke-width="4"
         />
-        @if (v.kit === 1) {
-          <path d="M60 96V131M71 96V131M93 96V131M104 96V131" opacity=".32" [attr.stroke]="trim" />
-        }
-        @if (v.kit === 2) {
-          <path d="M52 120L111 86" [attr.stroke]="trim" stroke-width="9" opacity=".55" />
-        }
         <path
           d="M105 98L115 101L110 130L62 132L98 122Z"
           fill="#26152e"
           opacity=".26"
           stroke="none"
         />
+        <path d="M55 99L63 101L66 128L58 122Z" fill="white" opacity=".14" stroke="none" />
+        <path d="M55 129Q82 134 109 129" stroke="#181625" fill="none" opacity=".35" />
         <text x="82" y="98" text-anchor="middle" [attr.fill]="trim" stroke="none" font-size="10">
           PICKUP
         </text>
         <text x="82" y="123" text-anchor="middle" [attr.fill]="trim" stroke="none" font-size="28">
-          {{ v.number }}
+          {{ player().jersey ?? player().id }}
         </text>
-        @if (v.accessory === 3) {
-          <path d="M64 72Q82 104 100 72" stroke="#ffcc4c" stroke-width="3" fill="none" />
-        }
       </g>
     </g>
-    <g
-      [attr.transform]="
-        pose === 'Shooting'
-          ? 'translate(25 24)'
-          : pose === 'Dribbling'
-            ? 'translate(22 181)'
-            : 'translate(23 106)'
-      "
-    >
+    <g transform="translate(23 106)">
       <g class="ball">
-        <circle
-          r="20"
-          [attr.fill]="
-            d().ball === 'Gold' ? '#ffcc2b' : d().ball === 'Night' ? '#444c7c' : '#f76b26'
-          "
-        />
+        <circle r="20" fill="#ff781d" />
+        <path d="M-15 -9Q-7 -21 5 -16Q-9 -13 -13 1Z" fill="#ffbc46" opacity=".74" stroke="none" />
         <path
           d="M-19 5L19 -5M-5 -19L5 19M-17 -9Q2 -4 -9 17M9 -17Q-2 4 17 9"
           stroke-width="1.6"
@@ -125,5 +84,5 @@
       </g>
     </g>
   </svg>
-  <pf-face [id]="player().id" [avatar]="avatar()" [headOnly]="true" />
+  <pf-face [id]="player().id" [avatar]="c()" [headOnly]="true" />
 </div>

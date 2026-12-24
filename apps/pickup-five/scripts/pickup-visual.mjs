@@ -14,7 +14,7 @@ const bundle = buildSync({
   stdin: {
     contents: `
     export { apply } from './domain/league';
-    export { BASE } from './domain/player-face/card';
+    export { startingAvatar, seasonBorder } from './domain/player-face/card';
     export { EMPTY } from './domain/pickup.constants';
     export { DEFAULT_ROLES } from './domain/organizer/access.constants';
   `,
@@ -25,7 +25,7 @@ const bundle = buildSync({
   platform: 'node',
   format: 'esm',
 });
-const { apply, BASE, EMPTY, DEFAULT_ROLES } = await import(
+const { apply, startingAvatar, seasonBorder, EMPTY, DEFAULT_ROLES } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
 );
 
@@ -126,6 +126,7 @@ async function review(browser, theme, role) {
   let state = fixture(role);
   const failures = [];
   let invitations = 0;
+  let retriedProfile = false;
   let stage = 'initial';
   const button = (name) => page.getByRole('button', { name, exact: true });
   page.setDefaultTimeout(7000);
@@ -198,8 +199,19 @@ async function review(browser, theme, role) {
           apply(state.league, body, 'admin');
           state.revision++;
           return route.fulfill({ json: state });
-        case 'editSelf':
-          return route.fulfill({ status: 500, json: { error: 'Please retry your profile save.' } });
+        case 'editSelf': {
+          if (!retriedProfile) {
+            retriedProfile = true;
+            return route.fulfill({
+              status: 500,
+              json: { error: 'Please retry your profile save.' },
+            });
+          }
+          const player = state.league.players.find((v) => v.id === state.subject);
+          Object.assign(player, body.appearance, { positions: body.positions });
+          state.revision++;
+          return route.fulfill({ json: state });
+        }
         default:
           failures.push('Unexpected action ' + body.type);
           return route.fulfill({ status: 400, json: {} });
@@ -689,68 +701,125 @@ async function review(browser, theme, role) {
         '1',
       );
       await measure('lineup');
-      const styles = ['Classic', 'Street', 'Elite', 'Arcade'];
-      const faces = [
-        'default',
-        'dimer',
-        'floor-general',
-        'rim-protector',
-        'gold-rush',
-        'slasher',
-        'hustler',
-      ];
       state.league.players.forEach((v, i) => {
-        v.edition = { layout: 'Arena', season: 1, emblem: i === 0 ? 'Gold' : undefined };
-        v.design = {
-          ...BASE,
-          style: styles[i % 4],
-          badges: ['Hooper', 'Team first', 'Hustle'],
-          frame: i === 0 ? 'Gold' : undefined,
-          motion: i === 0 ? 'Aurora' : undefined,
-        };
-        v.avatar = { key: faces[i % faces.length] };
+        v.avatar = startingAvatar(v.id);
+        v.playstyle = 'All-around';
+        v.level = 27 + i;
+        v.border = seasonBorder([5, 2, 3, 0, 8, 10][i % 6]);
       });
-      const snapshot = (layout, season) => ({
-        ...state.league.players[0],
-        edition: { layout, season, emblem: 'Prismatic' },
-        nickname: 'Flash',
-        jersey: 27,
-        design: { ...BASE, frame: 'Prismatic', badges: ['Hooper', 'Hustle', 'Rookie'] },
+      // Check each season in isolation without adding an in-app layout switch.
+      const current = state.league.seasons.at(-1);
+      const example = state.league.players[0];
+      const saved = structuredClone(example);
+      Object.assign(example, {
+        name: 'Liam',
+        jersey: 7,
+        positions: ['Wing', 'Guard'],
+        avatar: { skin: 5, hair: 2, color: 0, jersey: 4, shoes: 0 },
       });
-      state.membership.cardProgress = {
-        feed: [],
-        accepting: true,
-        nights: 1,
-        season: {
-          id: 1,
-          name: 'Winter',
-          attended: 9,
-          streak: 1,
-          best: 3,
-          teammates: 0,
-          checkIns: 10,
-          games: 2,
-          pairs: 3,
-          total: 9,
-        },
-        grants: {
-          1: { name: 'Winter', nights: 9, animation: 'Aurora', earned: ['streak-3'] },
-          22: { name: 'Summer', nights: 10, animation: 'Galaxy', earned: [] },
-          23: { name: 'Autumn', nights: 10, earned: [] },
-          21: { name: 'Spring', nights: 2, earned: [] },
-        },
-        archives: { 22: snapshot('Ticket', 22), 23: snapshot('Blacktop', 23) },
-      };
-      state.membership.appearance = {
-        key: 'default',
-        favorites: [],
-        recent: [],
-        card: 'Classic Hardwood',
-        design: state.league.players[0].design,
-      };
+      for (const [edition, design] of [
+        [1, 'arena'],
+        [2, 'ticket'],
+        [3, 'blacktop'],
+      ]) {
+        current.cardEdition = edition;
+        await page.reload();
+        await open('profile', page.locator('.player-card[data-design="' + design + '"]'));
+        await measure(
+          'season-' + design,
+          async () => {
+            const card = page.locator('.player-card');
+            assert.equal(await card.locator('.tier').count(), 0);
+            const level = await card.locator('.level b').boundingBox();
+            assert.ok(level.height > 18);
+            const overlay = await card.locator('.level').boundingBox();
+            const surface = await card.locator('.surface').boundingBox();
+            assert.ok(Math.abs(overlay.x - surface.x) < 1 && Math.abs(overlay.y - surface.y) < 1);
+            const imprint = await card.locator('.imprint').evaluate((el) => {
+              const style = getComputedStyle(el);
+              const rgb = style.color.match(/\d+/g).map(Number);
+              const lum = rgb.reduce((sum, c, index) => {
+                const x = c / 255;
+                return (
+                  sum +
+                  [0.2126, 0.7152, 0.0722][index] *
+                    (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
+                );
+              }, 0);
+              return { lum, font: style.fontFamily };
+            });
+            assert.ok(
+              design === 'ticket' ? imprint.lum < 0.045 : imprint.lum > 0.8,
+              'Wordmark contrast',
+            );
+            assert.match(imprint.font, /Anton/);
+            assert.match(
+              await card.locator('strong').evaluate((el) => getComputedStyle(el).fontFamily),
+              design === 'ticket' ? /Graduate/ : /Anton/,
+            );
+            assert.equal(await card.locator('.level b').innerText(), '27');
+            const overflow = await card.locator('.surface').evaluate((el) => {
+              const { left, right } = el.getBoundingClientRect();
+              return Array.from(
+                el.querySelectorAll(
+                  '.art, .identity, .imprint, .number, .number span, .level, .back-number, strong, .style, .positions, .jersey',
+                ),
+              )
+                .filter(
+                  (node) =>
+                    node.getBoundingClientRect().right > right + 1 ||
+                    node.getBoundingClientRect().left < left - 1,
+                )
+                .map((node) => [
+                  node.getAttribute('class'),
+                  node.getBoundingClientRect().right - right,
+                  node.getBoundingClientRect().left - left,
+                ]);
+            });
+            assert.deepEqual(overflow, [], 'All player details fit inside the card');
+          },
+          [1280, 375, 320],
+        );
+        await page.setViewportSize({ width: 1280, height: 844 });
+        if (theme === 'Dark')
+          await page
+            .locator('.player-card')
+            .screenshot({ path: output + 'design-' + design + '.png' });
+        const normal = structuredClone(example);
+        Object.assign(example, {
+          name: 'Alexandria Williams',
+          jersey: 123,
+          level: 105,
+          positions: ['Guard', 'Wing', 'Big'],
+          playstyle: 'Sharpshooter',
+        });
+        await page.setViewportSize({ width: 320, height: 844 });
+        await page.reload();
+        const edgeCard = page.locator('.player-card[data-design="' + design + '"]');
+        await edgeCard.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await capture('long-' + design);
+        const fits = await edgeCard.locator('.surface').evaluate((el) => {
+          const bounds = el.getBoundingClientRect();
+          return Array.from(
+            el.querySelectorAll('strong,.number span,.jersey,.level b,.positions,.style span'),
+          ).every((node) => {
+            const box = node.getBoundingClientRect();
+            return (
+              box.left >= bounds.left &&
+              box.right <= bounds.right &&
+              node.scrollWidth <= node.clientWidth + 1
+            );
+          });
+        });
+        assert.ok(fits, 'Long name and three-digit numbers fit on ' + design);
+        Object.assign(example, normal);
+      }
+      current.cardEdition = 1;
+      Object.assign(example, saved);
       await page.reload();
-      await open('roster', page.locator('.person .tile'));
-      await page.locator('.person [data-motion=Aurora]').waitFor();
+      await open('roster', page.locator('.person .player-card'));
+      await page.locator('.person [data-border=Gold]').first().waitFor();
       await measure(
         'card-roster',
         async (width) => {
@@ -780,120 +849,61 @@ async function review(browser, theme, role) {
         },
         [1280, 768, 390, 375, 320],
       );
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      assert.equal(
-        await page
-          .locator('.person .motion')
-          .first()
-          .evaluate((el) => getComputedStyle(el).animationName),
-        'none',
-      );
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      assert.equal(await page.locator('.person .motion').count(), 0);
       await page.locator('.person').first().tap();
-      await page.locator('pf-player-card .controls:visible').first().waitFor();
+      await page.locator('pf-player-card footer:visible').first().waitFor();
       await openAccount();
       await button('My Profile').tap();
       await button('Customize').waitFor();
-      assert.equal(await page.locator('.player-card[data-style=Classic]').count(), 1);
       const cardWidths = [1280, 862, 768, 390, 320, 375];
       await measure('my-card', () => targets('.launch button'), cardWidths);
-      const seasons = page.getByLabel('Card season');
-      for (const [id, layout] of [
-        ['22', 'Ticket'],
-        ['23', 'Blacktop'],
-      ]) {
-        await seasons.selectOption(id);
-        await page.locator('.player-card[data-layout="' + layout + '"]').waitFor();
-        assert.equal(await button('Customize').count(), 0);
-        await capture('archive-' + layout);
-        if (id === '22') {
-          await button('Galaxy motion').tap();
-          await page.locator('.player-card[data-motion=Galaxy]').waitFor();
-          await button('Restore archived view').tap();
-          await page.locator('.player-card[data-motion=Galaxy]').waitFor({ state: 'detached' });
-        }
-      }
-      await seasons.selectOption('21');
-      await page.getByText('Recreated from season history').waitFor();
-      await button('Back to current card').tap();
-      await button('Customize').waitFor();
-      await page.locator('.player-card[data-layout=Arena]').waitFor();
-      assert.equal(await seasons.inputValue(), '0');
-      await button('Play basketball animation').tap();
-      await page.locator('.player-card:is([data-action="Spin"],[data-action="Bounce"])').waitFor();
-      await button('Card rewards +').tap();
-      await page.locator('.awards').getByText('Gold border').waitFor();
-      await capture('card-details');
-      await button('Card rewards −').tap();
       await button('Customize').tap();
-      await button('Border').tap();
+      await page.locator('pf-avatar-editor').waitFor();
       await measure(
-        'collection',
-        async (width) => {
+        'editor',
+        async () => {
+          await targets('pf-avatar-editor button, app-member-profile .options button');
           const card = await page.locator('.player-card').boundingBox();
-          const tools = await page.locator('app-member-profile .tools').boundingBox();
           assert.ok(card.width > card.height);
-          if (width === 1280) assert.ok(card.x > tools.x + tools.width);
+          assert.equal(await page.locator('pf-avatar-editor button').count(), 33);
         },
         cardWidths,
       );
-      await page.locator('.album button').filter({ hasText: 'Neon border' }).tap();
-      await page.locator('.player-card[data-edge="Neon"]').waitFor();
-      assert.equal(await button('Equip in Studio').count(), 0);
-      const lastItem = page.locator('.album button').last();
-      await lastItem.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-      await page.waitForTimeout(350);
-      const y = await page.evaluate(() => window.scrollY);
-      await lastItem.tap();
-      await page.waitForTimeout(250);
-      assert.ok(
-        Math.abs(y - (await page.evaluate(() => window.scrollY))) < 3,
-        'Card previews keep scroll position',
-      );
-      await button('Avatar').tap();
-      await button('Cancel').tap();
-      assert.equal(await button('Play').count(), 0);
-      assert.equal(await page.locator('.launch button').count(), 1);
-      await button('Account settings').tap();
-      await page
-        .getByRole('dialog', { name: 'Account settings' })
-        .getByRole('button', { name: 'Close', exact: true })
-        .tap();
-      await button('Customize').tap();
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await measure('studio', undefined, cardWidths);
-      await button('Style').tap();
-      await page.locator('.album button').filter({ hasText: 'Arcade' }).tap();
-      await page.locator('.player-card[data-style="Arcade"]').waitFor();
-      await button('Avatar').tap();
-      await page.getByText('Saved looks', { exact: false }).first().tap();
-      await button('Duplicate look').tap();
-      await button('Randomize').tap();
-      await button('Undo').tap();
-      await button('Compare saved').tap();
-      await button('Show draft').tap();
-      await page.locator('input[name=nickname]').fill('Captain');
+      await button('Defender').tap();
+      await button('Jersey color Violet').tap();
+      const draft = page.locator('pf-player-card .style');
+      assert.equal((await draft.textContent()).trim(), 'Defender');
+      const violet = 'path[fill="#743bb9"]';
+      assert.equal(await page.locator('.account pf-face ' + violet).count(), 0);
       await openAccount();
       await button('Device preferences').tap();
       const alternate = theme === 'Dark' ? 'Light' : 'Dark';
       await button(alternate).tap();
       await button('Close preferences').tap();
-      assert.equal(await page.locator('input[name=nickname]').inputValue(), 'Captain');
+      assert.equal((await draft.textContent()).trim(), 'Defender');
       await button('Use ' + theme.toLowerCase() + ' theme').tap();
       await button('Use ' + alternate.toLowerCase() + ' theme').waitFor();
       await openAccount();
       await cancelPrompt(() => button('Sign out').tap(), /discard unsaved profile/i);
       await page.keyboard.press('Escape');
-      assert.equal(await page.locator('input[name=nickname]').inputValue(), 'Captain');
-      await button('Choose avatar').tap();
-      await measure('avatars', () => targets('dialog[open] .star,dialog[open] .groups button'));
-      await page.locator('dialog[open]').getByText('Cancel', { exact: true }).tap();
-      await button('Save profile').tap();
+      assert.equal((await draft.textContent()).trim(), 'Defender');
+      await button('Save').tap();
       await page.getByText('Please retry your profile save.').waitFor();
-      assert.equal(await page.locator('input[name=nickname]').inputValue(), 'Captain');
+      assert.equal((await draft.textContent()).trim(), 'Defender');
       await capture('retry');
+      await button('Save').tap();
+      await button('Customize').waitFor();
+      await page
+        .locator('.account pf-face ' + violet)
+        .first()
+        .waitFor();
+      assert.equal((await draft.textContent()).trim(), 'Defender');
+      await button('Customize').tap();
+      await button('Playmaker').tap();
       page.once('dialog', (d) => d.accept());
       await button('Cancel').tap();
+      await button('Customize').waitFor();
+      assert.equal((await draft.textContent()).trim(), 'Defender');
     }
     if (role === 'player' || role === 'owner') {
       await open(role === 'player' ? 'progress' : 'players', page.locator('.view-options button'));

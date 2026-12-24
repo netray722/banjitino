@@ -3,7 +3,6 @@ import { SportIcon } from '../sport-icon/sport-icon.component';
 import { BackStack } from '../navigation/back-stack';
 import { PlayerListState } from './player-list-state';
 import { PlayerCard } from '../player-card/player-card.component';
-import { CardReactions } from '../player-card/card-reactions/card-reactions.component';
 import { Component, DestroyRef, computed, inject, signal, OnInit } from '@angular/core';
 import { Pickup } from '../pickup.service';
 import { CheckIn } from '../check-in/check-in.component';
@@ -13,16 +12,7 @@ import { Leaders } from '../leaders/leaders.component';
 
 @Component({
   selector: 'app-players',
-  imports: [
-    ChoiceSegments,
-    SportIcon,
-    PlayerCard,
-    CardReactions,
-    CheckIn,
-    MyProgress,
-    Statistics,
-    Leaders,
-  ],
+  imports: [ChoiceSegments, SportIcon, PlayerCard, CheckIn, MyProgress, Statistics, Leaders],
   templateUrl: './players.component.html',
   styleUrl: './players.component.scss',
 })
@@ -91,7 +81,7 @@ export class Players implements OnInit {
       .sort(
         (a, b) =>
           Number(b.id === this.p.subject()) - Number(a.id === this.p.subject()) ||
-          this.p.name(a.id).localeCompare(this.p.name(b.id)),
+          a.name.localeCompare(b.name),
       ),
   );
   protected readonly season = computed(() => this.selectedSeason() || this.p.season()?.id || 0);

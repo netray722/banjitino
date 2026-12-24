@@ -1,6 +1,8 @@
 # Pickup Five
 
-Pickup Five is a basketball league where people can join a game before joining the app. Its records let each player follow their own progress while the group shares the court and results.
+**Play together. Improve individually.**
+
+Pickup Five is a basketball league where people can join a game before joining the app. The league encourages participation, friendship, fair competition and personal development by sharing game results while keeping individual progress private.
 
 ## Language
 
@@ -14,7 +16,7 @@ The league’s lasting record of a **player**, including their **registered name
 _Avoid_ Login profile, account
 
 **Registered name**\
-The name attached to a **roster record** and its history. A **nickname** is an optional display preference.
+The name attached to a **roster record** and its history. The **player card** always uses this name.
 
 **Guest**\
 A **player** who can take part in games without a **claimed** account.\
@@ -42,7 +44,7 @@ _Avoid_ Claim, sign-up
 A single-use opportunity to claim one **roster record**. The private link and QR code represent the same **invitation**.
 
 **Claim**\
-Linking a verified account to an invited roster record. Eligible first claims establish membership automatically after confirmation.
+Linking an **account** to an existing **roster record** and its history. A valid **invitation**, verified identity and profile confirmation give a first-time **member** immediate access with the **preset role**.
 
 **Unclaimed**\
 A **roster record** without an **account**, including one whose previous account was deleted. An outstanding **invitation** leaves the record **unclaimed**.
@@ -60,7 +62,7 @@ An **account** temporarily barred by the **owner**. The existing link prevents a
 The two roster eligibility states. An **archived** player keeps their history and releases their jersey, independently of their account state.
 
 **Account deletion**\
-Removal of the sign-in identity and personal account details. The **roster record** becomes **unclaimed** and retains identifiable history.\
+Removal of the sign-in identity and personal account details. The **roster record** becomes **unclaimed** and retains the **player’s** history under their **registered name**.\
 _Avoid_ Anonymization, deleting a player, archiving
 
 **Reclaim**\
@@ -78,13 +80,13 @@ A named set of permissions. A **custom role** is one the **owner** creates for a
 The default **role** on an **invitation** and the required starting role during initial owner setup.
 
 **Preset role**\
-The permanent **role** selected on an **invitation**. Only the **owner** can change it. It grants no access until a verified first **claim** succeeds or the owner approves a **reclaim**.
+The **permanent role** selected on an [invitation](docs/adr/0019-invitation-roles.md), effective when a first **claim** succeeds or the **owner** approves a **reclaim**. Only the **owner** can change the preset or choose a role other than the **Player role**.
 
 **Admin**\
 The built-in, configurable **role** for running the league. Its default permissions include viewing individual statistics across the roster.
 
 **Owner**\
-The sole league authority responsible for role definitions, grants, suspensions, recovery and **lockdown**. **Ownership transfer** moves this authority to another approved member.
+The sole league authority responsible for role definitions, grants, suspensions, disputed **claims**, **reclaims**, recovery and **lockdown**. **Ownership transfer** moves this authority to another approved **member**.
 
 **Permanent role**\
 The **role** a **member** holds between **temporary overrides**. Ending an override restores this role.
@@ -94,14 +96,14 @@ A time-limited replacement for a member’s permanent **role**. The **effective 
 _Avoid_ Additional role, stacked permissions
 
 **Effective role**\
-The permissions active immediately on sign-in and rechecked on every request. A temporary override replaces the permanent role. The former mode selector is retired in v2.
+The **role** whose permissions apply immediately on sign-in, without a mode switch. The league checks permissions on every request, using the **temporary override** while it applies and the **permanent role** otherwise.
 
 **Kiosk**\
 A shared device restricted to authorized registration and attendance tasks for the current **night**.\
 _Avoid_ Shared admin account
 
 **Lockdown**\
-An emergency state in which only the **owner** can access the league. The ordinary state is members-only access.\
+An emergency state in which only the **owner** can access the league. Lifting **lockdown** restores members-only access and leaves enrollment unchanged.\
 _Avoid_ Private league as a synonym for lockdown
 
 **Owner recovery**\
@@ -113,13 +115,13 @@ An independent way for the **owner** to enter the league before claiming a profi
 A period that groups **Season Nights** and their results. Players do not sign up for individual seasons.
 
 **Night**\
-One organized gathering, either a **Season Night** or an **Open Night**. A night can include **check-ins**, multiple games and a **kiosk**.
+One organized gathering that can include **check-ins**, multiple games and a **kiosk**. Both [**Season Nights** and **Open Nights**](docs/pickup-five-experience.md#season-nights-and-open-nights) use the same league roster.
 
 **Season Night**\
 A **night** whose results count toward one **season**. Any active **player** can take part.
 
 **Open Night**\
-A **night** where anyone can come and play without signing up for a season. It belongs to no **season**, even when it takes place during one.
+A **night** open to everyone at the court while the app stays private. It belongs to no **season**, even when it takes place during one.
 
 **Check-in**\
 The record of a **player** arriving for a **night**. Registration and sign-in are separate events.
@@ -134,13 +136,16 @@ The number of consecutive **Season Nights** a **player** has attended in one **s
 The current lineup, waiting queue and live game state that members can follow during a **night**.
 
 **Shared results**\
-Dates, game counts, scores and named historical lineups shared with members. Individual performance remains private.
+Dates, game counts, scores, named historical lineups and participation totals visible to **members**. Keeping individual performance out of **shared results** discourages teammate blame, stat padding, public comparisons and unnecessary competition.
 
 **My Progress**\
-The shortcut in Players and the avatar menu that opens a member’s own player profile, including participation, recent games, personal bests and trends.
+The shortcut in [Players](docs/pickup-five-experience.md#navigation) and the avatar menu that opens a **member’s** own profile. It gives them a private view of their participation, recent games, personal bests and trends.
 
 **Statistics**\
-The Players view for reviewing published performance across the league. Sorting a column changes the order of the table. The league assigns places separately in Leaderboards and the MVP Race.
+The Players view where the **owner** and authorized **members** can review published performance across the roster. Sorting a column changes the table order without assigning **official rankings**.
+
+**Official rankings**\
+League-assigned places in Leaderboards and the **MVP Race**. The **owner** can view them, while other **members** need [separate ranking permission](docs/adr/0015-players-and-rankings.md) in addition to access to league-wide **statistics**.
 
 **MVP Race**\
 Season standings based on weighted performance and participation. A provisional player has a score but no rank until they qualify. See the [qualification rules](docs/pickup-five-experience.md#mvp-race).
@@ -155,91 +160,43 @@ A personal box score measure of contributions less missed shots and turnovers. S
 How many games or nights have usable published data for a metric. A missing recording is distinct from a recorded zero. See [how complete and partial games count](docs/pickup-five-experience.md#zeros-and-missing-statistics).
 
 **Chemistry**\
-Up to three teammates with whom the member has the highest qualifying winning records.
+Up to three teammates with whom a **member** has the highest qualifying winning records. Only that **member** can see this list.
 
 **Rivals**\
-Up to three opponents against whom the member has the lowest qualifying win rates. Both lists are private to that member.
+Up to three opponents against whom a **member** has the lowest qualifying win rates. Only that **member** can see this list.
 
 **Avatar**\
-The **member’s** active illustration, shown as a circular portrait in compact views. It can be branded initials, a preset or a **custom character**.
+The illustrated character that represents a **player**, including a **guest**. The **player card** shows the full figure, and the circular portrait shows the same character from the shoulders up.
 
 **Jersey number**\
 The number assigned to a **player** on the league roster. It identifies them on both their **player card** and the jersey worn by their **avatar**.
 
-**NBA portrait**\
-A ready-made **avatar** inspired by an NBA player. A member can pick it by name or use its character parts as a starting point for their own avatar.
-
-**Custom character**\
-A **member’s** own editable character assembled from approved parts. The **player card** shows the full figure, and other views can use its portrait.
-
 **My Profile**\
-The personal space where a **member** customizes their **player card**, browses their **collection** and manages their **account**. **My Progress** is where they review their basketball performance.
+The personal space where a **member** customizes their **player card** and manages their **account**. **My Progress** is where they review their basketball performance.
 
 **Player card**\
-The single-sided, landscape presentation of a **player** that other **members** see on the roster and in the player’s profile. It combines their roster identity, full-body **avatar** and chosen **cosmetics**.
+The static landscape card that identifies a **player** by their **registered name**, **jersey number** and **avatar**. The roster and profile show the same **playstyle**, **preferred positions**, **season border** and **level**.
 
-**Season layout**\
-The arrangement of the **avatar**, identity, badges and **season emblem** shared by every **player card** in one **season**. A **member’s** chosen **look** supplies the personal styling within that arrangement.
+**Season design**\
+The artwork and arrangement shared by all **player cards** for a **season**. A new design takes effect when the next **season** starts.
 
-**Archived card**\
-A **member’s** private, read-only keepsake of their **player card** from a past **season**, including its **season layout** and earned **seasonal effects**. It is separate from their five saved **looks**.
+**Season border**\
+The edge of a **player card** that reflects how many completed **Season Nights** the **player** checked in for that **season**. It lasts through the break and resets when the next **season** begins.
 
-**Roster animation**\
-A **seasonal effect** earned by attending nine **Season Nights** in one **season**. It plays automatically on the roster when equipped and stays available for private preview in the **collection** after it expires.
-
-**Card Studio**\
-The part of **My Profile** where a **member** customizes their **avatar** and **player card** together, browses their **collection** and saves **looks**.
-
-**Look**\
-One of up to five saved combinations of character, outfit and card styling. Only the active **look** appears on the shared **player card**.
-
-**Collection**\
-A **member’s** private album of all card rewards, their unlock requirements and the member’s progress. It includes previews of locked **cosmetics** and past **roster animations**.
-
-**Rarity**\
-The visual tier of a **cosmetic**. Common, Rare, Epic and Legendary can each cover several different achievements.
+**Level**\
+A **player’s** total **career nights**, starting at zero with no upper limit. It carries across **seasons** and measures participation independently of **ability rating**.
 
 **Playstyle**\
-How a **member** describes their approach to basketball, such as Playmaker or Sharpshooter. It is a personal choice independent of their positions and **ability rating**.
+How a **member** describes their approach to basketball, such as Playmaker or Sharpshooter. It is a personal choice independent of their **preferred positions** and **ability rating**.
 
-**Signature move**\
-A basketball move a **member** identifies with and shares with other **members**.
+**Preferred positions**\
+The roles a **player** prefers on the court. A **player** can choose any combination of Guard, Wing and Big.
 
-**Signature celebration**\
-A special action a **member** can trigger on their **player card**.
-
-**Cosmetic**\
-A visual detail a **member** can apply to their **player card** or **avatar**, such as a foil finish. It has no effect on league results or **ability ratings**.
-
-**Individual achievement**\
-A milestone based on recorded participation, such as an **attendance streak** or playing alongside different teammates. A **player’s** basketball performance has no bearing on eligibility.
-
-**Achievement reward**\
-A **cosmetic** tied to a specific **individual achievement** or **community achievement**. Eligible **members** earn it automatically and choose whether to display it.
-
-**Community achievement**\
-A shared goal the league reaches together. Each **member** who attended at least one completed **Season Night** that **season** earns the associated **achievement reward**, including those who join after the goal is met.
-
-**Seasonal effect**\
-An optional border, lighting effect or **roster animation** earned during one **season** that lasts until the next **season** begins. A **member’s** saved **look** remains intact underneath it.
-
-**Achievement badge**\
-A **cosmetic** that a **member** earns and can choose to display on their **player card**.
-
-**Season emblem**\
-A **cosmetic** unique to the current **season** that upgrades automatically as a **member** attends **Season Nights**. It lasts through the break and becomes a permanent **season badge** when the next **season** begins.
-
-**Season badge**\
-An **achievement badge** that commemorates the highest attendance tier a **member** earned in a particular **season**. It stays in their **collection** after the **seasonal effect** expires.
-
-**Perfect Attendance**\
-A permanent **achievement badge** earned at the end of a **season** for attending every completed **Season Night**, even in a shortened season. **Open Nights** have no bearing on it.
-
-**Card reaction**\
-A gesture of appreciation one **member** sends another through their **player card**, such as a fist bump.
+**Archived card**\
+A private copy of a **member’s** past **player card** retained from the former season archive.
 
 **Ability rating**\
-An internal assessment used when balancing teams. It is separate from a player’s recorded game statistics.\
+An internal assessment used to balance teams, separate from a **player’s** recorded game statistics. A helper can balance teams without permission to see the ratings.\
 _Avoid_ Player ranking
 
 **Box score**\
