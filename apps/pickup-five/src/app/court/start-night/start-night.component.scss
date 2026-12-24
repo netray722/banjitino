@@ -1,0 +1,19 @@
+.actions {
+  justify-content: flex-end;
+}
+[role='alert'] {
+  color: var(--danger);
+}
+:host {
+  display: block;
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .pair {
+    flex-direction: column;
+  }
+  .pair label {
+    flex: auto;
+    width: 100%;
+  }
+}

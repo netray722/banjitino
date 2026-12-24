@@ -12,6 +12,7 @@ import { Organizer } from './organizer/organizer.component';
 import { OwnerLogin } from './owner-login/owner-login.component';
 import { History } from './history/history.component';
 import { Players } from './players/players.component';
+import { MyAccount } from './membership/my-account/my-account.component';
 import { MemberProfile } from './membership/member-profile/member-profile.component';
 import { MyProgress } from './membership/my-progress/my-progress.component';
 import { CheckIn } from './check-in/check-in.component';
@@ -29,6 +30,7 @@ import { CheckIn } from './check-in/check-in.component';
     History,
     Players,
     MemberProfile,
+    MyAccount,
     MyProgress,
     CheckIn,
   ],
@@ -69,6 +71,7 @@ export class App {
     if (['players', 'roster', 'progress', 'statistics'].includes(page)) return 'players';
     if (page === 'settings' && !this.settingsAvailable()) return 'profile';
     if (page === 'history' && !this.p.can('history')) return 'profile';
+    if (page === 'account') return this.p.subject() && !this.p.preview() ? 'account' : 'profile';
     if (!this.p.admin() && !['court', 'history', 'profile'].includes(page)) return 'profile';
     return page;
   });
@@ -80,8 +83,7 @@ export class App {
       void this.stack.navigate('settings/' + this.p.lastSettingsSection);
       return;
     }
-    if (tab === 'My Progress') this.p.playersView.set('My Progress');
-    void this.stack.navigate(tab === 'My Progress' ? 'progress' : tab.toLowerCase());
+    void this.stack.navigate(tab.toLowerCase());
   }
   protected exitDisplay() {
     if (document.fullscreenElement) void document.exitFullscreen();

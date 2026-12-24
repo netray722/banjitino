@@ -132,3 +132,28 @@ pf-player-card small {
 pf-player-card a.btn {
   color: var(--fg);
 }
+
+.period-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  padding: 0 4px;
+}
+.profile-placeholder {
+  width: min(100%, 34rem);
+  margin: auto;
+}
+.refresh {
+  position: relative;
+  overflow: hidden;
+}
+.refreshing::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--accent);
+}

@@ -1,7 +1,7 @@
 <div class="stack">
   @if (p.can('register')) {
     <details pfRemember="check-in-1" [open]="p.section() === 'register'">
-      <summary>＋ Register a new player</summary>
+      <summary>＋ {{ management() ? 'Add player' : 'Register a new player' }}</summary>
       <form
         class="stack"
         #newPlayer

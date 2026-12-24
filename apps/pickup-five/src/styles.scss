@@ -516,3 +516,12 @@ main > app-court {
     color: var(--legendary);
   }
 }
+
+.pf-skeleton {
+  min-height: clamp(220px, 40vh, 420px);
+  background:
+    linear-gradient(var(--raised) 0 0) 0 0 / min(44%, 16rem) 34px no-repeat,
+    repeating-linear-gradient(to bottom, var(--panel) 0 44px, transparent 44px 58px) 0 56px / 100%
+      calc(100% - 56px) no-repeat;
+  border-radius: 10px;
+}

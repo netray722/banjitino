@@ -5,7 +5,8 @@ dialog {
   width: var(--width);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: 14px;
+  box-shadow: 0 12px 36px #0003;
 }
 dialog::backdrop {
   background: transparent;
@@ -18,39 +19,32 @@ section {
   padding: 8px;
   gap: 5px;
 }
-header,
-.option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.dismiss {
+  display: none;
 }
-header {
-  padding-left: 10px;
-  font-size: 0.87rem;
-  color: var(--soft);
+input[type='search'] {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
 }
-header button {
-  width: 40px;
-  height: 40px;
-  font-size: 1.4rem;
-}
-.current {
-  font-weight: 600;
-  color: var(--fg);
-  overflow-wrap: anywhere;
-}
-header button {
-  flex: none;
-}
-.option {
-  overflow-wrap: anywhere;
+input[type='search']:focus-visible,
+.option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .list {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 5px;
+  padding: 0;
 }
 .option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  font-weight: 500;
   padding: 9px 12px;
   min-height: 44px;
   text-align: left;
@@ -66,6 +60,14 @@ header button {
   color: var(--accent);
 }
 @media (max-width: 850px) {
+  .dismiss {
+    display: block;
+    align-self: flex-end;
+    width: 44px;
+    height: 44px;
+    font-size: 1.5rem;
+    color: var(--soft);
+  }
   dialog {
     inset: auto 0 var(--keyboard, 0px);
     width: 100%;

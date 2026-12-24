@@ -64,10 +64,10 @@ async function profile(preview = false) {
   return { fixture, root, click, saveProfile, player };
 }
 
-it('opens in viewing mode, keeps a failed draft and retries without editing the shared record', async () => {
+it('opens directly in editing mode, keeps a failed draft and retries without editing the shared record', async () => {
   const { fixture, root, click, saveProfile, player } = await profile();
   expect(root.querySelector('[name=nickname]')).toBeNull();
-  await click('Customize');
+  expect(root.querySelector('pf-avatar-editor')).not.toBeNull();
   await click('Defender');
   await click('Guard');
   root.querySelector<HTMLButtonElement>('[aria-label="Jersey color Violet"]')!.click();
@@ -90,7 +90,8 @@ it('opens in viewing mode, keeps a failed draft and retries without editing the 
   });
   await click('Save');
   expect(saveProfile).toHaveBeenCalledTimes(2);
-  expect(root.querySelector('pf-avatar-editor')).toBeNull();
+  expect(root.querySelector('pf-avatar-editor')).not.toBeNull();
+  expect(root.textContent).not.toContain('Save');
 });
 
 it('does not offer editing in Player preview', async () => {
@@ -104,7 +105,7 @@ it('does not offer editing in Player preview', async () => {
 it('discards a draft only after confirmation and restores the published character', async () => {
   const { root, click, saveProfile } = await profile();
   const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
-  await click('Customize');
+  expect(root.querySelector('pf-avatar-editor')).not.toBeNull();
   await click('Slasher');
   await click('Cancel');
   expect(root.querySelector('.player-card')?.textContent).toContain('Slasher');

@@ -5,22 +5,14 @@
   (cancel)="$event.preventDefault(); close()"
   (click)="$event.target === box && close()"
 >
-  @if (field(); as f) {
+  @if (field()) {
     <section>
-      <header>
-        <div>
-          <strong>{{ label() }}</strong>
-          @if (f.options.length >= 11) {
-            <div class="current">{{ f.selectedOptions[0]?.label }}</div>
-          }
-        </div>
-        <button type="button" (click)="close()" aria-label="Close choices">×</button>
-      </header>
-      @if (f.options.length >= 11) {
+      <button type="button" class="dismiss" (click)="close()" aria-label="Close choices">×</button>
+      @if (searchable()) {
         <input
           type="search"
           [attr.aria-label]="'Search ' + label()"
-          placeholder="Search options"
+          [placeholder]="'Search ' + label().toLowerCase()"
           [value]="term()"
           (input)="term.set($any($event.target).value)"
           (keydown.enter)="$event.preventDefault(); filtered().length === 1 && pick(filtered()[0])"

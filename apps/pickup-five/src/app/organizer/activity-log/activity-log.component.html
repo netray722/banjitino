@@ -19,15 +19,17 @@
         <small>{{ entry.time | date: 'medium' }}</small>
       </article>
     } @empty {
-      <p role="status">
-        {{
-          loading()
-            ? 'Loading activity…'
-            : filter()
+      @if (loading()) {
+        <div class="pf-skeleton" role="status" aria-label="Loading activity"></div>
+      } @else {
+        <p role="status">
+          {{
+            filter()
               ? 'No matching activity. Try another person or action.'
               : 'No changes recorded yet.'
-        }}
-      </p>
+          }}
+        </p>
+      }
     }
   </div>
   @if (more()) {

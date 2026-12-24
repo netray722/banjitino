@@ -143,9 +143,11 @@ These powers cannot be delegated by creating or renaming a role. A data export c
 
 ## Member experience
 
-Use Court, Players and History as the main destinations. Show Settings only when the effective role permits a settings task. Keep the avatar menu available for account settings and a shortcut to My Progress. See [navigation and default views](pickup-five-experience.md#navigation).
+Use Court, Players and History as the main destinations. Show Settings only when the effective role permits a settings task. Players brings together My Progress, Roster and authorized league analysis. Linked members with `ownStats` can open My Progress from Players. Omit My Progress from the [avatar menu](pickup-five-experience.md#navigation).
 
-Players brings together Roster, My Progress and authorized league analysis. My Progress opens the member’s own player profile. My Profile supports [avatar, playstyle and preferred position choices](pickup-five-experience.md#player-card), verified email and password changes. Only the member with `ownProfile` can save their appearance. Validate the choices and keep drafts private. [Player preview](adr/0017-player-preview.md) is read-only. Cards use the registered name and approved jersey number. Both require approval to change. Derive the level and border from league participation. The Player role cannot directly change statistics, roles or ability ratings.
+[My Profile](pickup-five-experience.md#my-profile) opens directly to the player card. Check `ownProfile` for editing the member’s own avatar, playstyle and preferred positions. Validate choices and keep drafts private. [Player preview](adr/0017-player-preview.md) is read-only. Derive the level and border from league participation.
+
+[My Account](pickup-five-experience.md#my-account) contains sign-in methods, verified email and password changes, personal requests and account deletion. Cards use the registered name and approved jersey number. Changes to either require approval. The Player role cannot directly change statistics, roles or ability ratings.
 
 Under [Members](pickup-five-experience.md#settings-and-membership), the owner and authorized invitation managers can see preset or effective role names and temporary expiry alongside claim status. Only the owner can change assignments. Keep sign-in details private and limit email disclosure to authorized account tasks.
 

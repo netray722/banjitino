@@ -66,10 +66,8 @@
             </button>
             <div id="accountMenu" popover="auto" #menu (click)="menu.hidePopover()">
               <button (click)="navigate('Profile')"><pf-icon name="profile" />My Profile</button>
-              @if (p.subject() && p.can('ownStats')) {
-                <button (click)="navigate('My Progress')">
-                  <pf-icon name="chart" />My Progress
-                </button>
+              @if (p.subject() && !p.preview()) {
+                <button (click)="navigate('Account')"><pf-icon name="Settings" />My Account</button>
               }
               <button aria-haspopup="dialog" (click)="preferences.open(menu, avatar)">
                 <pf-icon name="sliders" />Device preferences
@@ -103,7 +101,7 @@
           <div class="toast" role="status">{{ p.message() }}</div>
         }
         @if (p.loading()) {
-          <p>Loading court…</p>
+          <div class="pf-skeleton" role="status" aria-label="Loading court"></div>
         } @else if (p.role() === 'kiosk') {
           <div class="row">
             <h1>Check in</h1>
@@ -116,7 +114,7 @@
             @defer (on immediate) {
               <app-check-in />
             } @placeholder {
-              <p>Loading check-in…</p>
+              <div class="pf-skeleton" role="status" aria-label="Loading check-in"></div>
             }
           } @else {
             <p>Check-in access is disabled.</p>
@@ -128,7 +126,7 @@
                 @defer (on immediate) {
                   <app-history />
                 } @placeholder {
-                  <p>Loading history…</p>
+                  <div class="pf-skeleton" role="status" aria-label="Loading history"></div>
                 }
               } @else {
                 <app-my-progress [history]="true" />
@@ -137,11 +135,18 @@
             @case ('players') {
               <app-players />
             }
+            @case ('account') {
+              @defer (on immediate) {
+                <app-my-account />
+              } @placeholder {
+                <div class="pf-skeleton" role="status" aria-label="Loading account"></div>
+              }
+            }
             @case ('profile') {
               @defer (on immediate) {
                 <app-member-profile />
               } @placeholder {
-                <p>Loading profile…</p>
+                <div class="pf-skeleton" role="status" aria-label="Loading profile"></div>
               }
             }
             @case ('check-in') {
@@ -156,7 +161,7 @@
                   @defer (on immediate) {
                     <app-check-in />
                   } @placeholder {
-                    <p>Loading check-in…</p>
+                    <div class="pf-skeleton" role="status" aria-label="Loading check-in"></div>
                   }
                 } @else {
                   <a href="#settings">Sign in to check in</a>
@@ -173,7 +178,7 @@
                 @defer (on immediate) {
                   <app-member-profile />
                 } @placeholder {
-                  <p>Loading profile…</p>
+                  <div class="pf-skeleton" role="status" aria-label="Loading profile"></div>
                 }
               }
             }
