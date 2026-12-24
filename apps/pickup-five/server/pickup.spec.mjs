@@ -629,7 +629,13 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   assert.equal(typeof standings[0].mvp, 'number');
   assert.deepEqual(standings[0].games, []);
   assert.ok(standings.every((r) => !r.awardStats));
-  const awards = (await owner.post('viewBoard', { ranked: true, awards: true })).rows;
+  const requestAwards = (period) =>
+    owner.post('viewBoard', { ranked: true, awards: true, ...period });
+  for (const period of [{}, { night: 2 }, { season: 1, night: 2 }]) {
+    const { rows } = await requestAwards(period);
+    assert.ok(rows.length && rows.every((row) => !row.awardStats));
+  }
+  const { rows: awards } = await requestAwards({ season: 1 });
   for (const player of analysis.players) {
     const row = awards.find((r) => r.id === player.id);
     assert.deepEqual(row.games, []);

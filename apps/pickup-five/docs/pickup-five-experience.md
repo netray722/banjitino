@@ -155,7 +155,7 @@ Use the [My Progress layout](#overview-layout) for authorized profiles opened fr
 
 ### Statistics and rankings
 
-Offer nightly leaderboards and awards for each Open Night under the existing ranking permissions and nightly minimums. Keep Open Nights out of season leaderboards, season awards and the MVP Race.
+Offer nightly leaderboards for both Season Nights and Open Nights under the existing ranking permissions and nightly minimums. Keep Open Nights out of season leaderboards, season awards and the MVP Race.
 
 Open Statistics on the current season’s **Per Game** table. Offer Night, Season including past seasons, and Career. Switch among Per Game, Totals, Advanced and Coverage. Keep the player column and headers visible while scrolling. Support player search and keyboard sorting. Show the active sort direction. Open the selected profile without losing table position.
 
@@ -169,7 +169,7 @@ Sorting is available with `allStats`. Apply the [ranking permission](pickup-five
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Leaderboards | Show the top three places with avatars, then compact ranked rows. Include points, three-pointers made, FG%, 3P%, FT%, rebounds, assists, steals, blocks, win percentage, EFF and plus/minus. |
 | MVP Race     | Show seasonal standings, qualification progress and a score breakdown.                                                                                                                       |
-| Awards       | Select a night or season. Show category winners, including ties, and applicable qualification minimums.                                                                                      |
+| Awards       | Select a current or past season. Show category winners, including ties, and applicable qualification minimums. If no season exists, explain when awards will be available.                     |
 
 Show the metric, unit, period and applicable game or shooting-attempt minimum. Give equal results the same rank and include tied winners. Never pad an empty podium. Show when nobody qualifies.
 
@@ -177,7 +177,7 @@ Clutch Player uses the highest [Clutch Impact](pickup-five-advanced-stats.md#clu
 
 ### MVP Race
 
-Keep the [existing season scoring calculation](../domain/leaders/standings.ts). The owner can change the following qualification thresholds under Settings → Awards. Keep them independent of nightly and seasonal category award minimums.
+Keep the [existing season scoring calculation](../domain/leaders/standings.ts). The owner can change the following qualification thresholds under Settings → Awards. Keep them independent of the nightly leaderboard minimums and the minimums shared by season leaderboards and awards.
 
 | Requirement                                         | Default |
 | --------------------------------------------------- | ------: |

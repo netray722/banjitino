@@ -44,8 +44,11 @@ export class Players implements OnInit {
   protected readonly selectedSeason = this.filters.selectedSeason;
   protected readonly selectedNight = this.filters.selectedNight;
   protected readonly period = this.filters.period;
+  protected readonly seasonOnly = computed(
+    () => this.tab() === 'MVP Race' || this.tab() === 'Awards',
+  );
   private defaultPeriod() {
-    return this.season() || this.tab() === 'MVP Race'
+    return this.season() || this.seasonOnly()
       ? 'Season'
       : this.tab() === 'Statistics'
         ? 'Career'
@@ -131,7 +134,8 @@ export class Players implements OnInit {
     if (this.p.page() === 'statistics' && this.tabs().includes('Statistics'))
       this.p.playersView.set('Statistics');
     if (this.p.page() === 'roster') this.p.playersView.set('Roster');
-    if (this.period() === 'Season' && !this.season()) this.period.set(this.defaultPeriod());
+    if (this.seasonOnly() || (this.period() === 'Season' && !this.season()))
+      this.period.set(this.defaultPeriod());
     this.reload();
   }
   protected select(tab: string, picker?: HTMLSelectElement) {

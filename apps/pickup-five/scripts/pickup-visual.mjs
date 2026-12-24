@@ -240,6 +240,8 @@ async function review(browser, theme, role) {
         case 'viewBoard': {
           if (body.awards) {
             assert.ok(body.ranked);
+            assert.equal(body.season, 1);
+            assert.equal(body.night, 0);
             const rows = state.league.players.slice(0, 3).map(({ id }, i) => ({
               id,
               gp: 12 + i,
@@ -267,6 +269,17 @@ async function review(browser, theme, role) {
           const rows = body.ranked
             ? state.league.players.slice(0, 5).map(({ id }, i) => ({
                 id,
+                eligible: i < 4,
+                rank: i + 1,
+                movement: [0, 4, -2, 1, 0][i],
+                gp: 7,
+                wins: 5 - i,
+                complete: i < 4 ? 7 : 3,
+                attendance: 1,
+                mvp: 70.58 - i * 3,
+                raw: [12, 0.6, 0.5, 4, 1],
+                percentiles: [80, 65, 70, 65, 90],
+                weights: [40, 25, 15, 10, 10],
                 averages: { pts: 10 - i },
                 coverage: { pts: 10 },
                 advanced: {},
@@ -1385,7 +1398,39 @@ async function review(browser, theme, role) {
       await page.getByLabel('Player view', { exact: true }).selectOption('Awards');
       const clutch = page.locator('.awards article').filter({ hasText: 'Clutch Player' });
       await clutch.getByText('Taylor, Alex', { exact: true }).waitFor();
-      await measure('awards', checkInlineRefresh, [1280, 375, 320]);
+      const checkSeasonList = async (selector) => {
+        await checkInlineRefresh();
+        assert.equal(
+          await page.locator('select[aria-label="Period"],select[aria-label="Night"]').count(),
+          0,
+        );
+        assert.equal(await page.locator('select[aria-label="Season"]').count(), 1);
+        const spacing = await page.locator(selector).evaluate((list) => {
+          const item = list.querySelector('article, summary');
+          const style = getComputedStyle(item);
+          return [getComputedStyle(list).rowGap, style.paddingTop, style.paddingLeft];
+        });
+        assert.deepEqual(spacing, [
+          '12px',
+          '12px',
+          page.viewportSize().width <= 540 ? '12px' : '16px',
+        ]);
+      };
+      await measure('awards', () => checkSeasonList('.awards'), [1280, 768, 375, 320]);
+      await page.getByLabel('Player view', { exact: true }).selectOption('MVP Race');
+      const contenders = page.locator('.standings summary');
+      await contenders.nth(4).waitFor();
+      await measure(
+        'mvp',
+        async () => {
+          await checkSeasonList('.standings');
+          await targets('.race summary');
+        },
+        [1280, 768, 375, 320],
+      );
+      await contenders.first().press('Enter');
+      await page.locator('.standings table:visible').waitFor();
+      await contenders.first().press('Enter');
       stage = 'leaderboards';
       await page
         .getByLabel('Player view', { exact: true })

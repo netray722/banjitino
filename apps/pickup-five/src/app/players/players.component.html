@@ -8,7 +8,8 @@
     } @else if (tab() === 'Roster' && canManage() && !managing()) {
       <button class="primary" (click)="manage(true)">Manage roster</button>
     } @else if (
-      !managing() && ['Statistics', 'Leaderboards', 'MVP Race', 'Awards'].includes(tab())
+      !managing() &&
+      (tab() === 'Statistics' || tab() === 'Leaderboards' || (seasonOnly() && season()))
     ) {
       <button
         class="icon refresh"
@@ -160,6 +161,8 @@
       } @placeholder {
         <p role="status">Loading advanced stats…</p>
       }
+    } @else if (seasonOnly() && !season()) {
+      <p>{{ tab() }} will be available when the first season starts.</p>
     } @else if (tab() !== 'My Progress') {
       <div class="filters">
         @if (tab() === 'Statistics') {
@@ -171,7 +174,7 @@
             (input)="query.set($any($event.target).value)"
           />
         }
-        @if (tab() !== 'MVP Race') {
+        @if (!seasonOnly()) {
           <select
             #pfChoice4
             aria-label="Period"

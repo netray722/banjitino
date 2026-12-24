@@ -153,6 +153,9 @@ League-assigned places in Leaderboards, the **MVP Race** and **Advanced Stats**.
 **MVP Race**\
 Season standings based on weighted performance and participation. A provisional player has a score but no rank until they qualify. See the [qualification rules](docs/pickup-five-experience.md#mvp-race).
 
+**Season award**\
+Recognition shared by all qualifying **players** who lead a category over one **season**. Only **Season Nights** count.
+
 **Nightly average**\
 A player’s average per eligible game for one night. Both Season and Career display nightly points.
 
