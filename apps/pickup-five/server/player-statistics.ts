@@ -21,7 +21,8 @@ export function playerStatistics(league: League, viewer: LeagueViewer, data: Com
     league.mvpMinimums,
   );
   if (!ranked) rows.sort((a, b) => a.id - b.id);
-  const awards = ranked && data['awards'] === true ? clutchAwards(nights) : undefined;
+  const awards =
+    ranked && data['awards'] === true && season && !night ? clutchAwards(nights) : undefined;
   return rows.map((r) => {
     // Never include teammates, opponents or individual game histories in the table.
     const { id, gp, wins, complete, totals, averages, coverage, advanced } = r;

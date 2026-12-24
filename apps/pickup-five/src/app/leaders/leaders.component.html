@@ -1,4 +1,4 @@
-<section class="stack">
+<section class="stack" [class.race]="view() === 'MVP Race'">
   @if (view() === 'Leaderboards') {
     <div class="row">
       <select
@@ -59,21 +59,28 @@
         total games percentile. Shooting credits an extra half make for each three.
       </p>
     </details>
-    <div class="stack">
+    <div class="stack standings">
       @for (r of rows(); track r.id) {
-        <details pfRemember="leaders-2" [attr.data-section]="'rank-' + r.id">
+        <details
+          pfRemember="leaders-2"
+          [attr.data-section]="'rank-' + r.id"
+          [class.first]="r.rank === 1 && r.eligible"
+        >
           <summary>
             <span class="position">{{ r.eligible ? '#' + r.rank : '—' }}</span>
-            <app-profile-badge [id]="r.id" /><span class="status">{{
-              r.eligible ? r.wins + 'W · ' + (r.gp - r.wins) + 'L' : 'Provisional'
-            }}</span>
-            @if (r.eligible && r.movement) {
-              <small
-                >{{ r.movement > 0 ? '↑' : '↓'
-                }}{{ r.movement > 0 ? r.movement : -r.movement }}</small
-              >
-            }
-            <b>{{ display(r.mvp) }}</b>
+            <app-profile-badge [id]="r.id" />
+            <span class="score">
+              <span class="status">
+                {{ r.eligible ? r.wins + 'W · ' + (r.gp - r.wins) + 'L' : 'Provisional' }}
+                @if (r.eligible && r.movement) {
+                  <span
+                    >{{ r.movement > 0 ? '↑' : '↓'
+                    }}{{ r.movement > 0 ? r.movement : -r.movement }}</span
+                  >
+                }
+              </span>
+              <b>{{ display(r.mvp) }}</b>
+            </span>
           </summary>
           @if (!r.eligible) {
             <p>{{ qualification(r) }}</p>
@@ -112,14 +119,13 @@
       }
     </div>
   } @else {
-    <small>Minimums appear beside each category. Tied players share the award.</small>
+    <small>Tied players share the award.</small>
     <div class="cols awards">
       @for (a of awards(); track a.name) {
         <article class="panel" [class.pending]="a.value === '—'">
           <h3 class="eyebrow">{{ a.name }}</h3>
           <div class="row">
-            <b>{{ a.leaders }}</b
-            ><strong>{{ a.value }}</strong>
+            <b>{{ a.leaders }}</b><strong>{{ a.value }}</strong>
           </div>
           <small>{{ a.criterion }}</small>
         </article>

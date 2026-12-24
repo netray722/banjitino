@@ -249,7 +249,7 @@
             }
             @case ('awards') {
               <details pfRemember="organizer-3" open>
-                <summary><pf-icon name="Leaders" />Award minimums</summary>
+                <summary><pf-icon name="Leaders" />Leaderboard and award minimums</summary>
                 <form
                   class="stack"
                   #awards
@@ -258,7 +258,7 @@
                   (submit)="$event.preventDefault(); minimums(awards, awardsGuard)"
                 >
                   @for (set of p.league().minimums; track $index; let i = $index) {
-                    <h3>{{ i ? 'Season' : 'Nightly' }}</h3>
+                    <h3>{{ i ? 'Season leaderboards and awards' : 'Nightly leaderboards' }}</h3>
                     <div class="limits">
                       @for (k of keys; track k; let j = $index) {
                         <label
