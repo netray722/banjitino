@@ -6,7 +6,15 @@ export function metric(games: PersonalGame[], key: string) {
   let sum = 0,
     count = 0,
     weight = 0;
-  for (const { published, stats: s } of games) {
+  for (const { published, stats: s, won } of games) {
+    if (key === 'Win%') {
+      if (typeof won === 'boolean') {
+        if (won) sum += 100;
+        count++;
+        weight++;
+      }
+      continue;
+    }
     if (!published) continue;
     const { pts, reb, ast, stl, blk, tov, fgm, fga, ftm, fta, tpm, tpa } = s;
     const pair =

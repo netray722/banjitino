@@ -1,21 +1,27 @@
 import { SectionMemory } from '../../navigation/section-memory.directive';
 import { ChoiceSegments } from '../../navigation/choice-segments.component';
+import { PlayerCard } from '../../player-card/player-card.component';
 import { PlayerFace } from '../../player-face/player-face.component';
 import { ProgressChart } from '../progress-chart/progress-chart.component';
 import { Component, computed, inject, signal, input } from '@angular/core';
 import { Pickup, display } from '../../pickup.service';
 import { KEYS, LABELS, SIDES } from '../../../../domain/pickup.constants';
 import { Reviews } from '../reviews/reviews.component';
-import type { Key } from '../../../../domain/pickup.types';
+import type { Key, Player } from '../../../../domain/pickup.types';
 @Component({
   selector: 'app-my-progress',
-  imports: [SectionMemory, ChoiceSegments, ProgressChart, PlayerFace, Reviews],
+  imports: [SectionMemory, ChoiceSegments, ProgressChart, PlayerFace, PlayerCard, Reviews],
   templateUrl: './my-progress.component.html',
   styleUrl: './my-progress.component.scss',
 })
 export class MyProgress {
   protected readonly p = inject(Pickup);
   readonly other = input(false);
+  readonly overviewPlayer = input<Player>();
+  protected readonly totals = computed(() => {
+    const player = this.overviewPlayer();
+    return player ? this.p.member()?.directory?.[player.id] : undefined;
+  });
   readonly history = input(false);
   protected readonly sides = SIDES;
   protected readonly keys = KEYS;
@@ -25,11 +31,6 @@ export class MyProgress {
   protected readonly games = computed(() =>
     this.other() ? this.p.reviewedGames() : (this.p.member()?.games ?? []),
   );
-  protected readonly shooting = computed(() => {
-    const shots = this.games().filter((g) => g.published && g.stats.fga && g.stats.fgm != null);
-    const attempts = shots.reduce((sum, g) => sum + g.stats.fga!, 0);
-    return attempts ? shots.reduce((sum, g) => sum + g.stats.fgm!, 0) / attempts : undefined;
-  });
   protected readonly attendance = computed(() =>
     this.other()
       ? this.p
@@ -99,7 +100,6 @@ export class MyProgress {
     }
     return messages;
   });
-  protected readonly wins = computed(() => this.games().filter((g) => g.won).length);
   protected readonly metrics = computed(() =>
     (this.section() === 'Personal Bests' ? KEYS : (['pts', 'reb', 'ast'] as const)).map((key) => {
       const values = this.games()

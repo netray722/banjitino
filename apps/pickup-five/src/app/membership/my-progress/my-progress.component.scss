@@ -1,14 +1,77 @@
-.metrics {
+:host {
+  display: block;
+  min-width: 0;
+}
+.highlights,
+.matchups {
   display: grid;
-  gap: clamp(0.4rem, 2vw, 1rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap);
+}
+.card-placeholder {
+  width: min(100%, 34rem);
+  aspect-ratio: 100 / 48;
+  margin-inline: auto;
+  background: var(--panel);
+  border-radius: 16px;
+}
+@media (min-width: 56rem) {
+  .highlights.with-card {
+    grid-template-columns: 35% minmax(0, 1fr);
+    align-items: center;
+  }
+}
+@media (min-width: 44rem) {
+  .matchups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.metrics {
+  align-self: stretch;
+  display: grid;
+  gap: clamp(6px, 1.4vw, 16px);
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 article {
-  padding: clamp(0.65rem, 2vw, 1.5rem);
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 8px;
+  padding: min(var(--card-padding), clamp(8px, 1.5vw, 18px));
+  overflow-wrap: anywhere;
 }
 article h2 {
-  font-size: clamp(1.55rem, 5vw, 3rem);
+  font-size: clamp(1.45rem, 4vw, 2.75rem);
   color: var(--accent);
+  align-self: center;
+}
+.metric-detail,
+.attendance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.metric-detail {
+  align-self: end;
+  font-size: 0.875rem;
+}
+.metric-detail small {
+  font-size: inherit;
+}
+.attendance small {
+  font-weight: 500;
+}
+@media (max-width: 500px) {
+  .metric-detail {
+    font-size: 0.78rem;
+  }
+  .metrics article {
+    border-radius: 12px;
+  }
 }
 .lineups {
   display: grid;

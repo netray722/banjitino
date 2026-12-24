@@ -6,7 +6,9 @@
   display: none;
 }
 div {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 3px;
   background: var(--bg);
   padding: 1px 3px;
@@ -14,7 +16,6 @@ div {
   border-radius: 12px;
 }
 div button.btn {
-  flex: auto;
   padding: 7px 9px;
   min-height: 44px;
   white-space: normal;

@@ -196,13 +196,9 @@ strong {
   height: 1px;
   overflow: hidden;
 }
-.facts,
-footer {
+.facts {
   display: flex;
   justify-content: center;
   gap: 8px;
   margin-top: 12px;
-}
-footer:empty {
-  display: none;
 }

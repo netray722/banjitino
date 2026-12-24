@@ -156,6 +156,9 @@ Season standings based on weighted performance and participation. A provisional 
 **Nightly average**\
 A player’s average per eligible game for one night. Both Season and Career display nightly points.
 
+**Win rate**\
+The percentage of completed games a **player** won among those they played with a known result. A game counts even without a published **box score**.
+
 **Efficiency (EFF)**\
 A personal box score measure of contributions less missed shots and turnovers. See the [formula](docs/pickup-five-experience.md#my-progress).
 

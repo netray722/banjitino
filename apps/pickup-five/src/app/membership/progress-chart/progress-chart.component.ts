@@ -20,8 +20,10 @@ export class ProgressChart {
   protected readonly selected = signal(0);
   protected readonly night = signal(0);
   protected readonly key = signal('EFF');
+  protected readonly winRate = computed(() => this.key() === 'Win%');
   protected readonly options = [
     { id: 'EFF', name: 'Efficiency' },
+    { id: 'Win%', name: 'Win rate' },
     ...KEYS.map((id) => ({ id, name: LABELS[id] })),
     ...['FG%', '3P%', 'FT%'].map((id) => ({ id, name: id })),
   ];
@@ -64,7 +66,16 @@ export class ProgressChart {
     });
     const games = buckets.flatMap((b) => b.games);
     const average = metric(games, key);
-    const data = buckets.map((b) => ({ ...b, ...metric(b.games, key) }));
+    let wins = 0,
+      results = 0;
+    const data = buckets.map((b) => {
+      const sample = metric(b.games, key);
+      if (!night || !this.winRate() || !sample.count) return { ...b, ...sample };
+      // A night bucket contains one game. Keep its own coverage and plot the running rate.
+      if (b.games[0].won) wins++;
+      results++;
+      return { ...b, count: sample.count, value: (100 * wins) / results };
+    });
     const size = career ? 5 : 3;
     const trend = rolling(
       data.map((d) => d.value),
@@ -72,7 +83,7 @@ export class ProgressChart {
     );
     const values = data.flatMap((d) => (d.value == null ? [] : [d.value]));
     const min = Math.floor(Math.min(0, ...values));
-    const step = Math.max(1, Math.ceil((Math.max(0, ...values) - min) / 4));
+    const step = this.winRate() ? 25 : Math.max(1, Math.ceil((Math.max(0, ...values) - min) / 4));
     const max = min + 4 * step;
     const ticks = Array.from({ length: 5 }, (_, i) => max - step * i);
     const y = (v: number | undefined) =>
@@ -141,6 +152,7 @@ export class ProgressChart {
     this.night.set(id);
   }
   protected format(v?: number) {
+    if (this.winRate() && v != null) return Number(v.toFixed(1)) + '%';
     return display(v) + (v != null && this.key().endsWith('%') ? '%' : '');
   }
   protected period(value: string) {

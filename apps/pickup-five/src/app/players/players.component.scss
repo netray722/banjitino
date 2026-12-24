@@ -24,6 +24,9 @@
   border-bottom: 1px solid var(--line);
 }
 .views button {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: none;
   border: none;
   border-bottom: 3px solid transparent;
@@ -48,6 +51,7 @@
   min-width: 0;
 }
 .filters select {
+  flex: 1 1 9rem;
   width: auto;
   max-width: 100%;
 }
@@ -124,15 +128,6 @@ fieldset {
     max-width: 100%;
   }
 }
-pf-player-card small {
-  color: inherit;
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-pf-player-card a.btn {
-  color: var(--fg);
-}
-
 .period-summary {
   display: flex;
   flex-wrap: wrap;

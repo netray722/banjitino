@@ -58,6 +58,15 @@ svg {
 h2 {
   font-variant-numeric: tabular-nums;
 }
+@media (max-width: 570px) {
+  .actions {
+    width: 100%;
+  }
+  .actions > select,
+  .actions > pf-segments {
+    flex: 1 1 auto;
+  }
+}
 select {
   max-width: 100%;
 }
