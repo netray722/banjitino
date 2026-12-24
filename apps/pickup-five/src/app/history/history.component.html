@@ -35,13 +35,16 @@
             <pf-icon name="calendar" />
           </button>
           @if (calendar()) {
-            <input
-              aria-label="Night date"
-              type="date"
-              #date
-              [value]="feed.date()"
-              (change)="changeFilter(filter(), feed.mine(), date.value)"
-            />
+            <label for="history-date">Night date</label>
+            <div class="date-field">
+              <input
+                id="history-date"
+                type="date"
+                #date
+                [value]="feed.date()"
+                (change)="changeFilter(filter(), feed.mine(), date.value)"
+              />
+            </div>
             <button
               aria-label="Clear date"
               (click)="changeFilter(filter(), feed.mine(), ''); calendar.set(false)"

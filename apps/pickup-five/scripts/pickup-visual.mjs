@@ -1281,8 +1281,35 @@ async function review(browser, theme, role) {
           [320, 375, 768, 960, 1280],
         );
         await button('Filter by date').tap();
+        // Measure the resting layout after the button's pressed-state scale animation.
+        await page.waitForFunction(
+          () =>
+            getComputedStyle(document.querySelector('app-history .calendar')).transform === 'none',
+        );
+        const checkDateRow = async () => {
+          const field = await page.locator('app-history .date-field').boundingBox();
+          const input = await page.getByLabel('Night date').boundingBox();
+          const clear = await button('Clear date').boundingBox();
+          const calendar = await button('Filter by date').boundingBox();
+          const nights = await page.getByLabel('Filter nights').boundingBox();
+          assert.ok(input.x >= field.x && input.x + input.width <= field.x + field.width, stage);
+          assert.ok(clear.x - field.x - field.width >= 8, stage + ' date and Clear gap');
+          assert.ok(
+            field.height >= 48 && field.height === clear.height && field.y === clear.y,
+            stage + ' date and Clear heights ' + JSON.stringify({ field, clear }),
+          );
+          assert.ok(
+            field.width === nights.width &&
+              calendar.x === clear.x &&
+              calendar.width === clear.width,
+            stage + ' filter columns ' + JSON.stringify({ field, nights, calendar, clear }),
+          );
+        };
+        const dateWidths = [320, 375, 428, 960, 1280];
+        await measure('history-date-empty', checkDateRow, dateWidths);
         await page.getByLabel('Night date').fill('2026-12-21');
         await button('Show all nights').waitFor();
+        await measure('history-date-selected', checkDateRow, dateWidths);
         await button('Clear date').tap();
         await page.getByLabel('Filter nights').selectOption('0');
         await button('My games').tap();
