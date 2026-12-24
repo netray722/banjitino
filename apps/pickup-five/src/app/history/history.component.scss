@@ -20,10 +20,43 @@ header {
   gap: 10px;
   align-items: center;
 }
+.filters > button {
+  min-width: 48px;
+  min-height: 48px;
+  align-self: stretch;
+}
 .calendar {
-  width: 48px;
-  height: 48px;
   --icon: 21px;
+}
+.filters > label {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 0.875em;
+  font-weight: 650;
+}
+// Keep padding outside the native date control so WebKit cannot add it to the field width.
+.date-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+  &:focus-within {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  input[type='date'] {
+    min-height: 46px;
+    padding: 0;
+    border: 0;
+    width: 100%;
+    min-width: 0;
+    &:focus-visible {
+      outline: none;
+    }
+  }
 }
 .switch {
   grid-column: 1/-1;
