@@ -1,6 +1,6 @@
 # Pickup Five documentation
 
-Start with the [domain overview](../CONTEXT.md) and [glossary](../GLOSSARY.md). Guests can play without an account. A member can follow their own progress while the group shares the court and game results.
+Start with the [Pickup Five glossary](../GLOSSARY.md). It describes the approved direction for [membership](pickup-five-membership.md) and the [unified Players page](pickup-five-experience.md#navigation). See the [operating guide](../README.md#pickup-five) for deployed behavior and the [release guide](pickup-five-release.md) for rollout steps.
 
 | Question                                                                   | Where to look                                                     |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
