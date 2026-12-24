@@ -142,7 +142,7 @@ The current lineup, waiting queue and live game state that members can follow du
 Dates, game counts, scores, named historical lineups and participation totals visible to **members**. Keeping individual performance out of **shared results** discourages teammate blame, stat padding, public comparisons and unnecessary competition.
 
 **My Progress**\
-The private view in [Players](docs/pickup-five-experience.md#players) where a **member** reviews participation, recent games, personal bests, trends, **Chemistry**, **Rivals** and personal **Advanced Stats**.
+The private view in [Players](docs/pickup-five-experience.md#players) where a **member** reviews participation, recent games, personal bests, trends, **Chemistry** and **Rivals**. **Advanced Stats** has a separate view.
 
 **Statistics**\
 The Players view where the **owner** and authorized **members** can review published performance across the roster. Sorting a column changes the table order without assigning **official rankings**.
@@ -238,10 +238,10 @@ A **qualified** result supported by a larger, more reliable sample for that meas
 How many games or nights have usable published data for a metric. A missing recording is distinct from a recorded zero. See [how complete and partial games count](docs/pickup-five-experience.md#zeros-and-missing-statistics).
 
 **Chemistry**\
-Up to three teammates with whom a **member** has the highest qualifying winning records. Only that **member** can see this list.
+Up to three teammates with whom a **member** has the highest qualifying winning records. Visible with shared results and historical lineup access.
 
 **Rivals**\
-Up to three opponents against whom a **member** has the lowest qualifying win rates. Only that **member** can see this list.
+Up to three opponents against whom a **member** has the lowest qualifying win rates. Visible with shared results and historical lineup access.
 
 **Avatar**\
 The illustrated character that represents a **player**, including a **guest**. The **player card** shows the full figure, and the circular portrait shows the same character from the shoulders up.

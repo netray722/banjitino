@@ -125,14 +125,6 @@ summary {
 summary::-webkit-details-marker {
   display: none;
 }
-summary::after {
-  content: '+';
-  color: var(--accent);
-  font-size: 1.25rem;
-}
-details[open] > summary::after {
-  content: '−';
-}
 details[open] {
   padding-bottom: 16px;
 }

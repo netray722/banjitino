@@ -69,6 +69,15 @@ describe('Statistics', () => {
     fixture.detectChanges();
   });
 
+  it('places each shooting percentage immediately after its attempts', () => {
+    for (const tab of ['Per game', 'Totals', 'Coverage']) {
+      mode(tab);
+      for (const prefix of ['FG', '3P', 'FT']) {
+        expect(header(prefix + 'A').nextElementSibling).toBe(header(prefix + '%'));
+      }
+    }
+  });
+
   it('cycles numeric columns, preserves missing values last and restores official order', () => {
     sort('PTS');
     expect(order()).toEqual(['Ana', 'Ben', 'Zoe', 'Cam']);
@@ -112,6 +121,7 @@ describe('Statistics', () => {
     expect(el.querySelectorAll('[aria-sort]')).toHaveLength(1);
     mode('Advanced');
     expect(header('FG%').getAttribute('aria-sort')).toBe('ascending');
+    expect(el.textContent).toContain('field goal attempts made');
     expect(order()).toEqual(['Ben', 'Ana', 'Zoe', 'Cam']);
   });
 

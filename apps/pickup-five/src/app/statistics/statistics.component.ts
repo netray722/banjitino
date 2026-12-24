@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, model } from '@angular/core';
 import { Pickup, display } from '../pickup.service';
 import type { BoardRow } from '../../../domain/pickup.types';
-import { STATISTICS_MODES } from './statistics.constants';
+import { STATISTICS_MODES, STAT_HELP } from './statistics.constants';
 import { nextSort, sortStatistics, statColumns } from './statistics-sort';
 import type { StatColumn, StatisticsMode, StatSort } from './statistics.types';
 
@@ -18,6 +18,7 @@ export class Statistics {
   readonly summary = input(false);
 
   protected readonly modes = STATISTICS_MODES;
+  protected readonly help = STAT_HELP;
   readonly mode = model<StatisticsMode>('Per game');
   readonly sort = model<StatSort | undefined>(undefined);
   protected readonly columns = computed(() => {

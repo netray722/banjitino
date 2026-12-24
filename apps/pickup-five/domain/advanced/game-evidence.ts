@@ -1,8 +1,35 @@
-import type { Game, Lines, Score, Teams } from '../pickup.types';
+import type { Game, Lines, Night, Score, Teams } from '../pickup.types';
 import { CORE } from '../pickup.constants';
 import { box, record, replace } from '../scorebook/box-score';
 import type { ClutchLog, TeamResult } from './advanced.types';
 import { clutchValue } from './performance';
+
+export function clutchSummary(logs: ClutchLog[]) {
+  const played = logs.filter((log) => log.played);
+  // Each event is worth a whole number of tenths. Sum in tenths so tied
+  // performances stay tied regardless of the order of the games.
+  const tenths = played.reduce((n, log) => n + Math.round(log.value! * 10), 0);
+  return {
+    appearances: played.length,
+    clutch: played.length ? tenths / (10 * played.length) : undefined,
+    winners: logs.filter((log) => log.winner).length,
+    total: tenths / 10,
+  };
+}
+
+export function clutchAwards(nights: Night[]) {
+  const logs = new Map<number, ClutchLog[]>();
+  for (const n of nights)
+    for (const game of n.games) {
+      if (!game.published?.events.length) continue;
+      for (const [id, log] of evidence(game, n.free, n.date).logs) {
+        const player = logs.get(id) ?? [];
+        player.push(log);
+        logs.set(id, player);
+      }
+    }
+  return new Map([...logs].map(([id, games]) => [id, clutchSummary(games)]));
+}
 
 export function teamResults(game: Game, date: string, teams: Teams, run: number[]): TeamResult[] {
   const score = [0, 0],

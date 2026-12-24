@@ -3,6 +3,7 @@ import { ChoiceSegments } from '../navigation/choice-segments.component';
 import { Component, inject, computed, signal, input } from '@angular/core';
 import { Pickup, display } from '../pickup.service';
 import { MVP_MINIMUMS } from '../../../domain/pickup.constants';
+import { DEFAULT_LIMITS } from '../../../domain/advanced/advanced.constants';
 import { CATEGORIES } from '../../../domain/pickup.constants';
 import { ProfileBadge } from '../profile-badge/profile-badge.component';
 import type { BoardRow } from '../../../domain/pickup.types';
@@ -92,13 +93,21 @@ export class Leaders {
   protected readonly awards = computed(() => {
     const data = this.rows();
     const min = this.minimum();
-    const top = (name: string, score: (r: BoardRow) => number | undefined, percent = false) => {
+    const clutchMin = (this.p.league().advancedMinimums ?? DEFAULT_LIMITS).clutch;
+    const games = min.games + (min.games === 1 ? ' game' : ' games');
+    const top = (
+      name: string,
+      criterion: string,
+      score: (r: BoardRow) => number | undefined,
+      percent = false,
+    ) => {
       const scores = data
         .map((r) => ({ id: r.id, n: score(r) }))
         .filter((v) => v.n != null)
         .sort((a, b) => b.n! - a.n!);
       return {
         name,
+        criterion,
         leaders:
           scores
             .filter((r) => r.n === scores[0].n)
@@ -108,24 +117,53 @@ export class Leaders {
       };
     };
     return [
-      top('Scoring', (r) => ((r.coverage.pts ?? 0) >= min.games ? r.averages.pts : undefined)),
-      top('Rebounds', (r) => ((r.coverage.reb ?? 0) >= min.games ? r.averages.reb : undefined)),
-      top('Assists', (r) => ((r.coverage.ast ?? 0) >= min.games ? r.averages.ast : undefined)),
-      top('Defense', (r) =>
+      top(
+        'Clutch Player',
+        'Highest Clutch Impact per appearance · ' +
+          clutchMin +
+          (clutchMin === 1 ? ' appearance' : ' appearances'),
+        (r) =>
+          r.awardStats && r.awardStats.appearances >= clutchMin ? r.awardStats.clutch : undefined,
+      ),
+      top(
+        'The Closer',
+        'Most game-winning shots · At least one verified finish',
+        (r) => r.awardStats?.winners || undefined,
+      ),
+      top('Scoring Champ', 'Most points per game · ' + games, (r) =>
+        (r.coverage.pts ?? 0) >= min.games ? r.averages.pts : undefined,
+      ),
+      top('Glass Cleaner', 'Most rebounds per game · ' + games, (r) =>
+        (r.coverage.reb ?? 0) >= min.games ? r.averages.reb : undefined,
+      ),
+      top('Playmaker', 'Most assists per game · ' + games, (r) =>
+        (r.coverage.ast ?? 0) >= min.games ? r.averages.ast : undefined,
+      ),
+      top('Defensive Anchor', 'Most steals and blocks combined per game · ' + games, (r) =>
         (r.defenseGames ?? 0) >= min.games ? r.advanced['STOCKS'] : undefined,
       ),
       top(
-        'FG leader',
-        (r) => (r.advanced['FG attempts']! >= min.field ? r.advanced['FG%'] : undefined),
+        'Deadeye',
+        'Best field goal percentage · ' + min.field + ' attempts',
+        (r) => ((r.advanced['FG attempts'] ?? 0) >= min.field ? r.advanced['FG%'] : undefined),
         true,
       ),
       top(
         'Sharpshooter',
-        (r) => (r.advanced['3P attempts']! >= min.three ? r.advanced['3P%'] : undefined),
+        'Best three-point percentage · ' + min.three + ' attempts',
+        (r) => ((r.advanced['3P attempts'] ?? 0) >= min.three ? r.advanced['3P%'] : undefined),
         true,
       ),
-      top('Win rate', (r) => (r.gp >= min.win ? r.wins / r.gp : undefined), true),
-      top('Iron Man', (r) => r.gp),
+      top('All-Around Ace', 'Highest efficiency (EFF) per game · ' + games, (r) =>
+        (r.advanced['EFF games'] ?? 0) >= min.games ? r.advanced['EFF'] : undefined,
+      ),
+      top(
+        'Winning Ways',
+        'Highest win rate · ' + min.win + (min.win === 1 ? ' game' : ' games'),
+        (r) => (r.gp >= min.win ? r.wins / r.gp : undefined),
+        true,
+      ),
+      top('Iron Man', 'Most games played', (r) => r.gp || undefined),
     ];
   });
 }

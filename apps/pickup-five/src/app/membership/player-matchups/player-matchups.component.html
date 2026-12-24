@@ -1,0 +1,19 @@
+@if (lists().length) {
+  <div class="matchups">
+    @for (list of lists(); track list.name) {
+      <section class="panel stack">
+        <h2>{{ list.name }}</h2>
+        <small>{{ list.caption }} · Career</small>
+        @for (m of list.entries; track m.id) {
+          <div class="match">
+            <pf-face [id]="m.id" [avatar]="p.player(m.id)?.avatar" />
+            <strong>{{ p.name(m.id) }}</strong>
+            <span>{{ m.wins }}–{{ m.games - m.wins }} · {{ display(m.wins / m.games, true) }}</span>
+          </div>
+        } @empty {
+          <p>{{ list.empty }}</p>
+        }
+      </section>
+    }
+  </div>
+}

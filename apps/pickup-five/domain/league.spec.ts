@@ -1,5 +1,6 @@
 import { apply } from './league';
-import { leagueView, participation } from '../server/member-privacy';
+import { leagueView } from '../server/member-privacy';
+import { participation } from './membership/participation';
 import type { LeagueViewer } from './membership/membership.types';
 const playerView: LeagueViewer = {
   role: 'player',

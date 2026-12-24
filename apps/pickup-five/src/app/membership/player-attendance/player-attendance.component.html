@@ -1,0 +1,39 @@
+@if (dates(); as dates) {
+  <details pfRemember="my-progress-2" [attr.data-section]="'attendance-' + playerId()">
+    <summary class="attendance">
+      <span>Attendance</span>
+      @if (totals(); as t) {
+        <small
+          >{{ t.nights }} {{ t.nights === 1 ? 'night' : 'nights' }} · {{ t.games }}
+          {{ t.games === 1 ? 'game' : 'games' }} · {{ t.seasons }}
+          {{ t.seasons === 1 ? 'season' : 'seasons' }}</small
+        >
+      }
+    </summary>
+    <div class="actions">
+      @for (date of dates; track $index) {
+        <span class="tag">{{ date }}</span>
+      } @empty {
+        <small>No check-ins yet.</small>
+      }
+    </div>
+  </details>
+} @else if (totals(); as t) {
+  <section class="panel" aria-label="Attendance">
+    <h3>Attendance</h3>
+    <dl>
+      <div>
+        <dt>{{ t.nights === 1 ? 'Night' : 'Nights' }}</dt>
+        <dd>{{ t.nights }}</dd>
+      </div>
+      <div>
+        <dt>{{ t.games === 1 ? 'Game' : 'Games' }}</dt>
+        <dd>{{ t.games }}</dd>
+      </div>
+      <div>
+        <dt>{{ t.seasons === 1 ? 'Season' : 'Seasons' }}</dt>
+        <dd>{{ t.seasons }}</dd>
+      </div>
+    </dl>
+  </section>
+}

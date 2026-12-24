@@ -1,6 +1,6 @@
 import { apply } from './league';
 import { EMPTY } from './pickup.constants';
-import { participation } from '../server/member-privacy';
+import { participation } from './membership/participation';
 import { seasonBoard } from './leaders/standings';
 import { playerStatistics } from '../server/player-statistics';
 

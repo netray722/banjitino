@@ -145,9 +145,11 @@ Statistics rows and leaderboard entries lead to the same player profile as Roste
 
 | Viewer                                  | What the profile shows                                                                                                                 |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Teammate with standard Player access    | Identity and permitted participation totals only                                                                                       |
-| Self with personal access               | Overview, Progress, Game Log, Personal Bests, private Chemistry and Rivals, and permitted correction and profile actions               |
-| Owner or another viewer with `allStats` | Overview, Progress, Game Log and Personal Bests. Check management actions separately. Never show another player’s Chemistry or Rivals. |
+| Teammate with standard Player access    | Identity, Attendance totals, Chemistry and Rivals |
+| Self with personal access               | Overview, Progress, Game Log, Personal Bests and permitted correction and profile actions |
+| Owner or another viewer with `allStats` | Overview, Progress, Game Log and Personal Bests. Check management actions separately. |
+
+On player profiles, put Attendance in its own panel. Show totals without a disclosure arrow when the viewer cannot see dates. Require both shared results and historical lineups for [Chemistry and Rivals](#chemistry-and-rivals). These lists describe the selected player.
 
 Use the [My Progress layout](#overview-layout) for authorized profiles opened from Roster, Statistics and Leaderboards. Keep the player's name and Back button above the section controls, and show the card only on Overview. Viewers without access to a player's stats see the standalone card with permitted participation totals. Keep account credentials and sign-in settings in [My Account](#my-account).
 
@@ -157,7 +159,7 @@ Offer nightly leaderboards and awards for each Open Night under the existing ran
 
 Open Statistics on the current season’s **Per Game** table. Offer Night, Season including past seasons, and Career. Switch among Per Game, Totals, Advanced and Coverage. Keep the player column and headers visible while scrolling. Support player search and keyboard sorting. Show the active sort direction. Open the selected profile without losing table position.
 
-Put the table directly below the mode controls. Move the period summary into a compact footer below the table. Separate each count from its label and let the groups wrap on phones. For example, “18 players · Most games played 7 · 105 complete player lines”. Keep these totals scoped to the selected period even when search filters the rows.
+Keep shooting makes, attempts and percentage together in Per Game, Totals and Coverage. In Advanced, explain the selected column above the table. Show the period summary in a compact footer below the table. Separate each count from its label and let the groups wrap on phones. For example, “18 players · Most games played 7 · 105 complete player lines”. Keep these totals scoped to the selected period even when search filters the rows.
 
 Include every player who appeared in the selected period, including guests and players later archived. Night and Career include Open Nights. Season includes only the selected season’s nights. Retain participation when a game has no recorded statistics. Distinguish an empty period from a search with no matches. Keep a player with zero production visible.
 
@@ -170,6 +172,8 @@ Sorting is available with `allStats`. Apply the [ranking permission](pickup-five
 | Awards       | Select a night or season. Show category winners, including ties, and applicable qualification minimums.                                                                                      |
 
 Show the metric, unit, period and applicable game or shooting-attempt minimum. Give equal results the same rank and include tied winners. Never pad an empty podium. Show when nobody qualifies.
+
+Clutch Player uses the highest [Clutch Impact](pickup-five-advanced-stats.md#clutch) per appearance among players meeting the configured clutch minimum. The Closer counts verified game-winning shots, including finishes outside the clutch window. Require at least one. All-Around Ace rewards the highest average EFF with enough recorded games. Show each award’s criterion beside its winner. Iron Man counts all appearances, including games without a box score.
 
 ### MVP Race
 
@@ -380,14 +384,14 @@ On hover, keyboard focus or tap, show a tooltip with the date, game or night, co
 
 ## Chemistry and Rivals
 
-Within My Progress show two private career lists. Compute from completed games with known outcomes and actual shared appearances, including games without video. Count each game once per pair. Display avatar, name, personal W–L and win percentage.
+Show two career lists in My Progress and on authorized player profiles. Compute from completed games with known outcomes and actual shared appearances, including games without video. Count each game once per pair. Display avatar, name, the selected player’s W–L and win percentage.
 
 | List      | Eligible relationship                                                | Order                          |
 | --------- | -------------------------------------------------------------------- | ------------------------------ |
 | Chemistry | Played together at least five times and won more than half           | Highest win rate first         |
 | Rivals    | Played against each other at least five times and won less than half | Lowest personal win rate first |
 
-Break ties by more games. Filter before returning at most three entries per list. Never pad short lists. Show a friendly empty state. No search, expansion, reverse sorting, worst-teammate list or inspection of another member’s matchups. Shared historical lineups still allow manual inference.
+Break ties by more games. Show at most three entries per list. Never pad short lists. Explain the thresholds when no pair qualifies. Keep search, expansion, reverse sorting and losing teammate records out of these lists.
 
 **Acceptance example.** A 4–1 teammate qualifies, a 1–4 opponent qualifies, a 3–3 record qualifies for neither and a 4–0 record is too short.
 

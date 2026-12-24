@@ -11,7 +11,9 @@ export function statColumns(mode: StatisticsMode, advanced: string[]): StatColum
     { label: 'Win%', value: (r) => (r.gp ? r.wins / r.gp : undefined) },
     { label: 'Loss%', value: (r) => (r.gp ? (r.gp - r.wins) / r.gp : undefined) },
   ];
-  if (mode !== 'Advanced') {
+  if (mode === 'Advanced') {
+    for (const label of advanced) columns.push({ label, value: (r) => r.advanced[label] });
+  } else {
     for (const stat of KEYS) {
       const count = (r: BoardRow) => r.coverage[stat] ?? 0;
       columns.push({
@@ -23,10 +25,9 @@ export function statColumns(mode: StatisticsMode, advanced: string[]): StatColum
             : (r) => (mode === 'Totals' ? r.totals[stat] : r.averages[stat]),
         tieBreak: mode === 'Coverage' ? (a, b) => count(b) - count(a) : undefined,
       });
+      const rate = SHOOTING_RATES.get(stat);
+      if (rate) columns.push({ label: rate, value: (r) => r.advanced[rate] });
     }
-  }
-  for (const label of mode === 'Advanced' ? advanced : SHOOTING_RATES) {
-    columns.push({ label, value: (r) => r.advanced[label] });
   }
   return columns;
 }

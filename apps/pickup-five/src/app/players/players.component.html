@@ -47,11 +47,7 @@
       <app-my-progress [other]="!personal()" [overviewPlayer]="v" />
     } @else if (p.focusPlayer()) {
       @defer (on immediate) {
-        <pf-player-card
-          [edition]="p.season()?.cardEdition"
-          [player]="v"
-          [totals]="p.member()?.directory?.[v.id]"
-        />
+        <pf-player-card [edition]="p.season()?.cardEdition" [player]="v" />
       } @placeholder {
         <div
           class="loading-card profile-placeholder"
@@ -59,6 +55,8 @@
           aria-label="Loading player"
         ></div>
       }
+      <app-player-attendance [playerId]="v.id" />
+      <app-player-matchups [playerId]="v.id" />
     }
   }
   @if (managing() && canManage()) {

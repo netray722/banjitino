@@ -102,7 +102,7 @@ For lineup plus/minus, add the changes in team margin across the intervals when 
 | A, B, C, D | 0–1 | −2 |
 | E, F | Never played together | Unavailable |
 
-Keep the existing personal [Chemistry and Rivals](pickup-five-experience.md#chemistry-and-rivals) rules unchanged.
+Use the existing [Chemistry and Rivals](pickup-five-experience.md#chemistry-and-rivals) thresholds on personal and shared profiles.
 
 ### Team results and teammate comparisons
 

@@ -234,6 +234,32 @@ async function review(browser, theme, role) {
         case 'viewStats':
           return route.fulfill({ json: { role: state.role, games: [] } });
         case 'viewBoard': {
+          if (body.awards) {
+            assert.ok(body.ranked);
+            const rows = state.league.players.slice(0, 3).map(({ id }, i) => ({
+              id,
+              gp: 12 + i,
+              wins: 9,
+              averages: { pts: 9 - i, reb: 4 + i, ast: 3 - i },
+              coverage: { pts: 11, reb: 11, ast: 11 },
+              defenseGames: 11,
+              advanced: {
+                STOCKS: 1 + i,
+                'FG attempts': 42,
+                'FG%': 0.6 - i / 10,
+                '3P attempts': 24,
+                '3P%': 0.3 + i / 10,
+                'EFF games': 11,
+                EFF: 12 - i,
+              },
+              awardStats: {
+                clutch: [9, 4, 4][i],
+                appearances: [1, 5, 6][i],
+                winners: [1, 2, 3][i],
+              },
+            }));
+            return route.fulfill({ json: { role: state.role, rows } });
+          }
           const rows = body.ranked
             ? state.league.players.slice(0, 5).map(({ id }, i) => ({
                 id,
@@ -943,6 +969,14 @@ async function review(browser, theme, role) {
       }
       current.cardEdition = 1;
       Object.assign(example, saved);
+      const ids = state.league.players.map((p) => p.id);
+      state.membership.directory[ids[2]] = { nights: 1, games: 10, seasons: 1 };
+      state.league.nights[0].games = Array.from({ length: 10 }, (_, i) => ({
+        id: i + 1,
+        changes: [],
+        winner: i < 5 ? 0 : 1,
+        teams: i < 5 ? [[ids[2], ids[1]], [ids[4]]] : [[ids[2]], [ids[3]]],
+      }));
       await page.reload();
       await open('roster', page.locator('.person .player-card'));
       await page.locator('.person [data-border=Gold]').first().waitFor();
@@ -992,6 +1026,16 @@ async function review(browser, theme, role) {
       await page.locator('.person').nth(1).tap();
       await page.locator('app-players > .stack > pf-player-card').waitFor();
       assert.equal(await page.locator('app-my-progress').count(), 0);
+      const totals = page.locator('app-player-attendance');
+      assert.deepEqual(await totals.locator('dd').allTextContents(), ['1', '10', '1']);
+      assert.equal(await totals.locator('details,.tag').count(), 0);
+      const matchups = page.locator('app-player-matchups');
+      assert.deepEqual(await matchups.locator('.match strong').allTextContents(), [
+        'Taylor',
+        'Sam',
+      ]);
+      await measure('shared-profile', async () => {}, [1280, 375, 320]);
+      state.league.nights[0].games = [];
       await openAccount();
       await button('My Profile').tap();
       await page.locator('pf-avatar-editor').waitFor();
@@ -1194,11 +1238,19 @@ async function review(browser, theme, role) {
         .selectOption('Advanced Stats', { force: true });
       const analysis = page.locator('app-advanced-stats');
       await analysis.locator('.readiness').waitFor();
+      const impact = analysis.getByLabel('Impact measure');
+      await impact.selectOption('Box Impact');
+      await analysis.getByText(/Box Plus\/Minus/).waitFor();
+      await impact.selectOption('Adjusted Impact');
+      await analysis.getByText(/account for teammates and opponents/).waitFor();
       await analysis.getByRole('button', { name: 'Lineups', exact: true }).click();
       await analysis.getByText('83.3%', { exact: true }).first().waitFor();
       await measure('advanced-lineups', checkInlineRefresh, [1280, 375, 320]);
       await analysis.getByRole('button', { name: 'Clutch', exact: true }).click();
       await analysis.getByText(/Clutch Impact per appearance/).waitFor();
+      const arrow = analysis.locator('.table summary').first();
+      const marker = () => arrow.evaluate((el) => getComputedStyle(el, '::after').content);
+      assert.equal(await marker(), '""');
       assert.equal(
         await analysis
           .locator('.identity small')
@@ -1216,6 +1268,11 @@ async function review(browser, theme, role) {
         .first()
         .waitFor();
       await measure('advanced-clutch', checkInlineRefresh, [1280, 375, 320]);
+      assert.equal(await marker(), '""');
+      await page.getByLabel('Player view', { exact: true }).selectOption('Awards');
+      const clutch = page.locator('.awards article').filter({ hasText: 'Clutch Player' });
+      await clutch.getByText('Taylor, Alex', { exact: true }).waitFor();
+      await measure('awards', checkInlineRefresh, [1280, 375, 320]);
       stage = 'leaderboards';
       await page
         .getByLabel('Player view', { exact: true })
@@ -1258,7 +1315,8 @@ async function review(browser, theme, role) {
         async () => {
           assert.equal(await page.locator('.highlights .metrics article').count(), 3);
           assert.equal(await page.locator('app-players pf-player-card:visible').count(), 1);
-          assert.equal(await page.locator('.matchups, app-reviews').count(), 0);
+          assert.equal(await page.locator('app-reviews').count(), 0);
+          assert.equal(await page.locator('.matchups h2').count(), 2);
         },
         [1280, 375, 320],
       );

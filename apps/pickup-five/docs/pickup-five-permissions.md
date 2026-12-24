@@ -96,7 +96,7 @@ A player is helping tonight with attendance. The owner assigns a custom role for
 
 ## Visibility
 
-Default signed-in access. Enforce these boundaries before returning data, including direct requests, exports and refreshes. Admin entries refer to other players. The owner retains administrative authority. Personal matchup lists remain self-only.
+Default signed-in access. Enforce these boundaries before returning data, including direct requests, exports and refreshes. Admin entries refer to other players. The owner retains administrative authority. [Profile matchups](adr/0029-shared-matchups.md) use only results and lineups already visible to the viewer.
 
 | Information                                                                 | Self | Other players | Admin                                  |
 | --------------------------------------------------------------------------- | ---- | ------------- | -------------------------------------- |
@@ -110,7 +110,8 @@ Default signed-in access. Enforce these boundaries before returning data, includ
 | League table with column sorting                                            | No   | No            | With `allStats`                        |
 | Ranks, MVP scores, percentiles and awards                                   | No   | No            | With `allStats` and `viewRankings`     |
 | Membership table with status, preset or effective role and temporary expiry | No   | No            | With `invite`                          |
-| Chemistry, Rivals and personal positive lineup summaries                     | Yes  | No            | No                                     |
+| Chemistry and Rivals | Yes with history and lineups | Yes with history and lineups | With history and lineups |
+| Personal positive lineup summaries | Yes | No | No |
 | League Advanced Stats comparisons and With or Without You                    | No   | No            | With `allStats` and `viewRankings`      |
 | Data readiness report and experimental impact estimates                      | No   | No            | Owner only                             |
 | Internal ability ratings                                                    | No   | No            | Only with ratings permission           |

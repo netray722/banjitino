@@ -1,6 +1,5 @@
 import { Component, computed, input } from '@angular/core';
 import type { Player } from '../../../domain/pickup.types';
-import type { Participation } from '../../../domain/membership/membership.types';
 import { CardFigure } from './card-figure/card-figure.component';
 
 @Component({
@@ -31,5 +30,4 @@ export class PlayerCard {
   });
   readonly roster = input(false);
   readonly self = input(false);
-  readonly totals = input<Participation>();
 }
