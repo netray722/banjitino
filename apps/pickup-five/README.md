@@ -1,6 +1,6 @@
 # Pickup Five
 
-Open **Players → Advanced Stats** for player impact, clutch performance and lineup results. **My Progress → My advanced stats** opens a private summary. League comparisons require ranking access. The owner can expand **Data readiness** to review eligible games, validation results and ranking minimums. See the [formulas and coverage rules](docs/pickup-five-advanced-stats.md).
+Open **Players → Advanced Stats** for player impact, clutch performance and lineup results. Players with personal stats access see their own summary here. League comparisons require ranking access. The owner can expand **Data readiness** to review eligible games, validation results and ranking minimums. See the [formulas and coverage rules](docs/pickup-five-advanced-stats.md).
 
 Start with the [Pickup Five docs](docs/README.md) for the glossary, architecture decisions, permission map and rollout record.
 

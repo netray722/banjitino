@@ -48,6 +48,39 @@ section.card {
   gap: 24px;
 }
 
+section.card:has(.access-status) {
+  width: min(100%, 21rem);
+  gap: 16px;
+}
+.access-status {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  color: var(--soft);
+  font-size: 0.9rem;
+
+  &::before {
+    content: '';
+    width: min(100%, 11.5rem);
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(var(--orange) 0 0) center / 36% 100% no-repeat var(--line);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host-context(.shell:not(.still)) .access-status::before {
+    animation: check-access 1.1s ease-in-out infinite alternate;
+  }
+}
+@keyframes check-access {
+  from {
+    background-position: left;
+  }
+  to {
+    background-position: right;
+  }
+}
+
 @media (max-width: 32rem) {
   .member-login {
     position: relative;

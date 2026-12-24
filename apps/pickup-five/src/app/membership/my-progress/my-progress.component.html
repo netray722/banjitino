@@ -85,6 +85,7 @@
 } @else {
   <div class="stack">
     @let views = ['Overview', 'Progress', 'Game Log', 'Personal Bests'];
+    @let showAttendance = !other() || p.can('attendance');
     <div class="view-options">
       <select #view aria-label="Profile section" (change)="section.set(view.value)">
         @for (item of views; track item) {
@@ -106,7 +107,11 @@
       <div class="highlights" [class.with-card]="!!card">
         @if (card) {
           @defer (on immediate) {
-            <pf-player-card [player]="card" [edition]="p.season()?.cardEdition" />
+            <pf-player-card
+              [player]="card"
+              [edition]="p.season()?.cardEdition"
+              [totals]="showAttendance ? undefined : totals()"
+            />
           } @placeholder {
             <div class="card-placeholder" role="status" aria-label="Loading player"></div>
           }
@@ -163,7 +168,7 @@
           }
         </div>
       }
-      @if (!other() || p.can('attendance')) {
+      @if (showAttendance) {
         <details pfRemember="my-progress-2">
           <summary class="attendance">
             <span>Attendance</span>

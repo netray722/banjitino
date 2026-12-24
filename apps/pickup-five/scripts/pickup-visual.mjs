@@ -145,6 +145,7 @@ async function review(browser, theme, role) {
   let invitations = 0;
   let retriedProfile = false;
   let stage = 'initial';
+  const access = role === 'public' ? Promise.withResolvers() : undefined;
   const button = (name) => page.getByRole('button', { name, exact: true });
   page.setDefaultTimeout(7000);
   page.on('pageerror', (e) => failures.push(e.message));
@@ -182,7 +183,10 @@ async function review(browser, theme, role) {
             },
           ],
         });
-      if (!body) return route.fulfill({ json: state });
+      if (!body) {
+        await access?.promise;
+        return route.fulfill({ json: state });
+      }
       switch (body.type) {
         case 'logout':
           state = fixture('public');
@@ -207,6 +211,17 @@ async function review(browser, theme, role) {
             score: i === 0 ? [12, 17] : [17, 12],
             changes: [],
           }));
+          // A complete History timeline can be published without ticking fullLog.
+          games[1].score = [18, 16];
+          games[1].published = {
+            complete: true,
+            fullLog: false,
+            totals: {},
+            events: Array.from({ length: 17 }, (_, i) => ({
+              kind: 'two',
+              player: ids[(i % 2) * 5],
+            })),
+          };
           const advanced = advancedReport(
             state.league,
             [{ date: '2026-12-20', games }],
@@ -216,6 +231,8 @@ async function review(browser, theme, role) {
           state.revision++;
           return route.fulfill({ json: { role: state.role, advanced } });
         }
+        case 'viewStats':
+          return route.fulfill({ json: { role: state.role, games: [] } });
         case 'viewBoard': {
           const rows = body.ranked
             ? state.league.players.slice(0, 5).map(({ id }, i) => ({
@@ -370,7 +387,23 @@ async function review(browser, theme, role) {
   }
   try {
     if (role === 'public') {
-      await open('court', button('Sign in'));
+      const status = page.locator('app-owner-login .access-status');
+      try {
+        await open('court', status);
+        await measure(
+          'access-loading',
+          async (width) => {
+            assert.match(await status.innerText(), /Checking access/i);
+            const card = await page.locator('app-owner-login section').boundingBox();
+            assert.ok(card.height < 280, 'Access check should fit its content');
+            if (width === 661) await capture(stage);
+          },
+          [1280, 661, 375, 320],
+        );
+      } finally {
+        access.resolve();
+      }
+      await button('Sign in').waitFor();
       const googleHost = page.locator('app-sign-in .google');
       assert.equal(await googleHost.evaluate((el) => getComputedStyle(el).colorScheme), 'light');
       const password = page.locator('#sign-in-password');
@@ -944,11 +977,21 @@ async function review(browser, theme, role) {
       );
       assert.equal(await page.locator('.person .motion').count(), 0);
       await page.locator('.person').first().tap();
-      const facts = page.locator('pf-player-card .facts');
-      await facts.waitFor();
-      await page.locator('.view-options select').selectOption('Game Log');
-      await page.locator('app-my-progress h2').filter({ hasText: 'Game log' }).waitFor();
-      assert.ok(await facts.isVisible(), 'Roster profile keeps its card and totals');
+      await page.locator('.highlights.with-card .player-card').waitFor();
+      await page.locator('summary.attendance small').waitFor();
+      assert.equal(await page.locator('app-my-progress pf-player-card .facts').count(), 0);
+      for (const section of ['Progress', 'Game Log', 'Personal Bests']) {
+        await page.locator('.view-options select').selectOption(section);
+        await page
+          .locator('.view-options button[aria-pressed=true]')
+          .filter({ hasText: section })
+          .waitFor({ state: 'attached' });
+        assert.equal(await page.locator('app-players pf-player-card:visible').count(), 0);
+      }
+      await button('Back to Roster').tap();
+      await page.locator('.person').nth(1).tap();
+      await page.locator('app-players > .stack > pf-player-card').waitFor();
+      assert.equal(await page.locator('app-my-progress').count(), 0);
       await openAccount();
       await button('My Profile').tap();
       await page.locator('pf-avatar-editor').waitFor();
@@ -1020,6 +1063,8 @@ async function review(browser, theme, role) {
         page.locator('.view-options button'),
       );
       const bar = page.locator('.view-options');
+      const duplicate = page.getByText('My advanced stats', { exact: true });
+      if (role === 'player') assert.equal(await duplicate.count(), 0);
       async function alignedWithBar(selector) {
         const row = await bar.boundingBox();
         const content = await page.locator(selector).boundingBox();
@@ -1084,6 +1129,7 @@ async function review(browser, theme, role) {
         await page
           .locator('app-progress-chart select[aria-label="Statistic"]')
           .selectOption('Win%', { force: true });
+        assert.equal(await duplicate.count(), 0);
         await page.locator('.readout button').tap();
         await page.getByText('Cumulative win rate 66.7%', { exact: true }).waitFor();
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -1113,6 +1159,7 @@ async function review(browser, theme, role) {
             .locator('.view-options button[aria-pressed="true"]')
             .filter({ hasText: section })
             .waitFor();
+          assert.equal(await duplicate.count(), 0);
           assert.equal(await page.locator('app-players pf-player-card').count(), 0);
         }
         state.membership.directory[state.subject] = { nights: 1, games: 1, seasons: 0 };
@@ -1133,6 +1180,11 @@ async function review(browser, theme, role) {
         );
         await open('progress/1', page.locator('details[data-section="progress-1"][open]'));
         assert.equal(await page.locator('app-players pf-player-card').count(), 0);
+        await page
+          .getByLabel('Player view', { exact: true })
+          .selectOption('Advanced Stats', { force: true });
+        await page.getByText('Personal · Advanced Stats', { exact: true }).waitFor();
+        assert.equal(await page.locator('app-advanced-stats .rank').count(), 0);
       }
     }
     if (role === 'owner') {
@@ -1147,6 +1199,23 @@ async function review(browser, theme, role) {
       await measure('advanced-lineups', checkInlineRefresh, [1280, 375, 320]);
       await analysis.getByRole('button', { name: 'Clutch', exact: true }).click();
       await analysis.getByText(/Clutch Impact per appearance/).waitFor();
+      assert.equal(
+        await analysis
+          .locator('.identity small')
+          .filter({ hasText: /1 clutch appearance/ })
+          .count(),
+        10,
+      );
+      await analysis
+        .locator('details summary')
+        .filter({ hasText: /1 clutch appearance/ })
+        .first()
+        .click();
+      await analysis
+        .getByText(/1 of 6 games verified/)
+        .first()
+        .waitFor();
+      await measure('advanced-clutch', checkInlineRefresh, [1280, 375, 320]);
       stage = 'leaderboards';
       await page
         .getByLabel('Player view', { exact: true })
@@ -1180,6 +1249,24 @@ async function review(browser, theme, role) {
         },
         [1280, 681, 680, 430, 375],
       );
+      stage = 'roster profile';
+      await page.getByLabel('Player view', { exact: true }).selectOption('Roster');
+      await page.locator('.person').nth(1).tap();
+      await page.locator('.highlights.with-card .player-card').waitFor();
+      await measure(
+        'roster-profile',
+        async () => {
+          assert.equal(await page.locator('.highlights .metrics article').count(), 3);
+          assert.equal(await page.locator('app-players pf-player-card:visible').count(), 1);
+          assert.equal(await page.locator('.matchups, app-reviews').count(), 0);
+        },
+        [1280, 375, 320],
+      );
+      await page.locator('.view-options select').selectOption('Game Log');
+      await page.locator('app-my-progress h2').filter({ hasText: 'Game log' }).waitFor();
+      assert.equal(await page.locator('app-players pf-player-card:visible').count(), 0);
+      await button('Back to Roster').tap();
+      await page.locator('.person').first().waitFor();
     }
     if (role !== 'public') {
       stage = 'sign-out';

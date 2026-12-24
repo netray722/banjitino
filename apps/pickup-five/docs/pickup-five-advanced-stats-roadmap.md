@@ -42,7 +42,7 @@ Add [synergy and composition](pickup-five-advanced-stats.md#lineup-synergy), Wit
 - Use validated pregame expectations for synergy. Keep the observed win rate visible when the expected margin is unavailable.
 - Compare game-time position mixes and playstyle mixes separately. Count a multi-position player once. Show coverage for each breakdown.
 - Require five eligible games on each side of With or Without You and enforce ranking access. Keep the member’s positive lineup summaries, Chemistry and Rivals private.
-- Show personal trends in My Progress across Night, Season and Career. Keep performance off player cards.
+- Show personal trends in Advanced Stats across Night, Season and Career. Keep performance off player cards.
 
 **Acceptance checks.** Winning 17–14 against an expected margin of +1 gives +2 for that game. A 5-versus-4 sample cannot support With or Without You. Editing a profile leaves earlier composition unchanged. Revoking ranking access removes comparisons while preserving permitted personal trends.
 
