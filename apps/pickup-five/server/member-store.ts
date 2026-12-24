@@ -9,7 +9,8 @@ import type {
   MemberSummary,
   ChangeRequest,
 } from '../domain/membership/membership.types';
-import { personalGames, leagueView, participation } from './member-privacy';
+import { personalGames, leagueView } from './member-privacy';
+import { participation } from '../domain/membership/participation';
 
 export async function load(db: D1Database) {
   const [meta, parts] = await db.batch<Record<string, unknown>>([

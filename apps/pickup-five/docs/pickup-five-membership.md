@@ -85,7 +85,7 @@ Enforce access on the server before sending data, including initial loads, refre
 
 - Follow the [visibility matrix](pickup-five-permissions.md#visibility). Exclude other players’ individual lines, events, drafts, absence calendars and performance data from player responses. Shared lineups can reveal participation in individual games.
 - Allow the owner and users with `allStats` to browse and sort the full table of published player statistics. Require both `allStats` and `viewRankings` for delegated access to ranks, podiums, leaderboards, MVP scores, percentiles and awards. Keep rankings off by default for Admin. See [decision 0015](adr/0015-players-and-rankings.md).
-- Keep attendance rankings out of the shared roster. Return personal [Chemistry and Rivals](pickup-five-experience.md#chemistry-and-rivals) and positive lineup summaries only to the member they describe. Apply [Advanced Stats access rules](pickup-five-advanced-stats.md#views-and-privacy) to league comparisons.
+- Keep attendance rankings out of the shared roster. Members with shared results and lineup access can see [Chemistry and Rivals](pickup-five-experience.md#chemistry-and-rivals) on player profiles. Return private positive lineup summaries only to the member they describe. Apply [Advanced Stats access rules](pickup-five-advanced-stats.md#views-and-privacy) to league comparisons.
 - Balance teams on the server using existing league calculations. Return usable lineups without leaking private ratings, derived ability values or form data. Even a player’s own internal rating stays private by default.
 - Keep owner-only lockdown as an emergency override. Turning it off restores members-only access. Kiosks and non-owner sessions cannot access league data during lockdown.
 

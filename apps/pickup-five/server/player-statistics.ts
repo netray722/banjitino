@@ -1,5 +1,6 @@
 import type { Command, League } from '../domain/pickup.types';
 import { board } from '../domain/leaders/standings';
+import { clutchAwards } from '../domain/advanced/game-evidence';
 import { requireRule } from '../domain/scorebook/box-score';
 import type { LeagueViewer } from '../domain/membership/membership.types';
 
@@ -20,6 +21,7 @@ export function playerStatistics(league: League, viewer: LeagueViewer, data: Com
     league.mvpMinimums,
   );
   if (!ranked) rows.sort((a, b) => a.id - b.id);
+  const awards = ranked && data['awards'] === true ? clutchAwards(nights) : undefined;
   return rows.map((r) => {
     // Never include teammates, opponents or individual game histories in the table.
     const { id, gp, wins, complete, totals, averages, coverage, advanced } = r;
@@ -27,6 +29,7 @@ export function playerStatistics(league: League, viewer: LeagueViewer, data: Com
     return {
       ...r,
       games: [],
+      awardStats: awards?.get(id),
       defenseGames: r.games.filter((g) => g.stats.stl != null && g.stats.blk != null).length,
     };
   });

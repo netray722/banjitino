@@ -597,6 +597,7 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   assert.equal(table[0].rank, undefined);
   assert.equal(table[0].games, undefined);
   assert.equal(table[0].mvp, undefined);
+  assert.ok((await p.post('viewBoard', { awards: true })).rows.every((r) => !r.awardStats));
   assert.equal(view.membership.members.find((m) => m.player === 3).roleName, 'Admin');
   await p.post('viewBoard', { ranked: true }, 403);
   await q.post('viewBoard', {}, 403);
@@ -626,6 +627,16 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   const standings = (await owner.post('viewBoard', { ranked: true })).rows;
   assert.equal(typeof standings[0].mvp, 'number');
   assert.deepEqual(standings[0].games, []);
+  assert.ok(standings.every((r) => !r.awardStats));
+  const awards = (await owner.post('viewBoard', { ranked: true, awards: true })).rows;
+  for (const player of analysis.players) {
+    const row = awards.find((r) => r.id === player.id);
+    assert.deepEqual(row.games, []);
+    assert.equal(row.awardStats?.appearances ?? 0, player.appearances);
+    assert.equal(row.awardStats?.clutch, player.clutch);
+    assert.equal(row.awardStats?.winners ?? 0, player.winners);
+    assert.equal(row.awardStats?.logs, undefined);
+  }
   await p.post(
     'minimums',
     { minimums: view.league.minimums, mvpMinimums: { games: 1, attendance: 1, coverage: 1 } },

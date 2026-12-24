@@ -1,3 +1,28 @@
+.awards article {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.awards .eyebrow {
+  color: var(--accent);
+  font:
+    800 1.2rem 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.035em;
+}
+.awards b {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.awards .pending :is(b, strong) {
+  color: var(--soft);
+  font-weight: 500;
+}
+.awards small {
+  line-height: 1.4;
+}
 summary {
   display: flex;
   align-items: center;

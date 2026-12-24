@@ -1,0 +1,37 @@
+:host {
+  display: contents;
+}
+.attendance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.attendance small {
+  font-weight: 500;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0 0;
+  text-align: center;
+}
+dl div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+dl div + div {
+  border-left: 1px solid var(--line);
+}
+dt {
+  font-size: 0.85rem;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+dd {
+  margin: 0 0 4px;
+  font:
+    800 2rem/1 'Barlow Condensed',
+    sans-serif;
+}

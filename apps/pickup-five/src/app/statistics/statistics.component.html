@@ -19,6 +19,16 @@
       </button>
     }
   </div>
+  @if (mode() === 'Advanced' && !summary()) {
+    @let key = sort()?.label;
+    <small aria-live="polite">
+      @if (key && help[key]) {
+        <b>{{ key }}</b> · {{ help[key] }}
+      } @else {
+        Select a stat heading to sort and see what it means.
+      }
+    </small>
+  }
   <div class="scroll">
     <table [class.ranked]="!summary()" [class.unranked]="!showRank()">
       <thead>

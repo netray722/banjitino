@@ -137,9 +137,15 @@ fieldset {
   line-height: 1.5;
   padding: 0 4px;
 }
-.profile-placeholder {
+.profile-placeholder,
+app-player-matchups,
+app-player-attendance {
+  display: block;
   width: min(100%, 34rem);
   margin: auto;
+}
+app-player-attendance:empty {
+  display: none;
 }
 .refresh {
   position: relative;

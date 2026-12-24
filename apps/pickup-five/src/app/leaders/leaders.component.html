@@ -112,19 +112,17 @@
       }
     </div>
   } @else {
-    <p>
-      Minimums · {{ minimum().games }} games · {{ minimum().field }} FG attempts ·
-      {{ minimum().three }} 3PT attempts · {{ minimum().win }} games for win rate
-    </p>
-    <div class="cols">
+    <small>Minimums appear beside each category. Tied players share the award.</small>
+    <div class="cols awards">
       @for (a of awards(); track a.name) {
-        <div class="panel row">
-          <div>
-            <div class="eyebrow">{{ a.name }}</div>
-            <h3>{{ a.leaders }}</h3>
+        <article class="panel" [class.pending]="a.value === '—'">
+          <h3 class="eyebrow">{{ a.name }}</h3>
+          <div class="row">
+            <b>{{ a.leaders }}</b
+            ><strong>{{ a.value }}</strong>
           </div>
-          <strong>{{ a.value }}</strong>
-        </div>
+          <small>{{ a.criterion }}</small>
+        </article>
       }
     </div>
   }

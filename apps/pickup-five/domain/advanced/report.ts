@@ -12,7 +12,7 @@ import type {
 } from './advanced.types';
 import { components, efficiency, spread, sum } from './performance';
 import { combinations, comparisons } from './combinations';
-import { evidence } from './game-evidence';
+import { clutchSummary, evidence } from './game-evidence';
 import { impacts } from './impact';
 
 function accumulator() {
@@ -27,7 +27,6 @@ function accumulator() {
 }
 function playerRow(id: number, p: ReturnType<typeof accumulator>): PlayerStats {
   const logs = p.logs.filter((l) => l.played);
-  const total = sum(logs.map((l) => l.value!));
   const count = (k: keyof Line) => sum(logs.map((l) => l.line[k] ?? 0));
   const share = (k: keyof typeof p.shares) =>
     p.shares[k][1] ? (100 * p.shares[k][0]) / p.shares[k][1] : undefined;
@@ -57,11 +56,8 @@ function playerRow(id: number, p: ReturnType<typeof accumulator>): PlayerStats {
     pts: share('pts'),
     ast: share('ast'),
     reb: share('reb'),
-    clutch: logs.length ? total / logs.length : undefined,
-    appearances: logs.length,
+    ...clutchSummary(p.logs),
     verifiedGames: p.logs.length,
-    total,
-    winners: p.logs.filter((l) => l.winner).length,
     assists: p.logs.filter((l) => l.assist).length,
     shooting: count('fga') ? (100 * count('fgm')) / count('fga') : undefined,
     shots: count('fga'),

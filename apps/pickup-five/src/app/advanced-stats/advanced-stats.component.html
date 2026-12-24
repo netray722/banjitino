@@ -167,30 +167,62 @@
     @if (tab() !== 'Lineups') {
       @if (tab() === 'Clutch') {
         <p>
-          Clutch Impact per appearance · At least 14 on the board and within three before the play.
-          {{ r.limits.clutch }} appearances to qualify.
+          Clutch Impact per appearance averages your contributions in close finishes. A play counts
+          when either team has at least 14 points and the gap is three or less before the play.
+          Being on court for any such play counts once per game. {{ r.limits.clutch }} appearances
+          to qualify.
         </p>
+        <details>
+          <summary>How clutch plays score</summary>
+          <p>
+            Each point earns 1, a rebound 1.2, an assist 1.5 and a steal or block 2. Subtract 1.5
+            per turnover and 0.5 per missed shot or free throw. Game winners and winning assists are
+            tracked separately.
+          </p>
+        </details>
       } @else if (metric().includes('Impact')) {
         <p>
-          Estimated points above league average per game to 17.
           @if (metric() === 'Box Impact') {
-            Uses published production.
+            Box Impact estimates how scoring, rebounding, assists, defense and mistakes affect the
+            final margin. It uses Pickup Five’s own formula inspired by Box Plus/Minus (BPM).
           } @else {
-            Accounts for teammates and opponents.
+            Adjusted Impact starts with Box Impact and uses final scores from full five-on-five
+            games without substitutions to account for teammates and opponents.
           }
-          Offensive and defensive splits need independent validation.
+          A +2 means an estimated two-point improvement over a league-average player in a game to
+          17.
         </p>
       } @else if (metric() === 'Consistency') {
-        <p>Standard deviation of game EFF. Lower means less variation.</p>
+        <p>
+          How much efficiency (EFF) varies from game to game, measured by standard deviation. Lower
+          means steadier performance. A zero means identical EFF in every recorded game.
+        </p>
       } @else if (metric() === 'Efficiency') {
         <p>
-          Average EFF per recorded game. Open a row for trends and team shares.
+          Efficiency (EFF) per game adds points, rebounds, assists, steals and blocks, then
+          subtracts turnovers, missed field goals and missed free throws. Higher is better.
           @if (!r.boxReady && !r.validation) {
             Impact estimates are awaiting validation.
           }
         </p>
       } @else {
-        <p>Player total divided by team total across the same recorded games.</p>
+        <p>
+          @switch (metric()) {
+            @case ('Scoring share') {
+              Percentage of the team’s points scored by this player. Scoring 6 of 15 points gives
+              40%.
+            }
+            @case ('Assist share') {
+              Percentage of the team’s assists made by this player. Recording 3 of 6 assists gives
+              50%.
+            }
+            @case ('Rebound share') {
+              Percentage of the team’s rebounds grabbed by this player. Grabbing 4 of 16 rebounds
+              gives 25%.
+            }
+          }
+          Only games with a known team total count.
+        </p>
       }
       <div class="table">
         @for (row of rows().slice(0, limit()); track row.player.id) {
@@ -300,9 +332,13 @@
               }
               @if (v.trend.length) {
                 <h3>Nightly EFF</h3>
+                <small
+                  >Average efficiency per game that night. Bars run from −10 to 35. The number shows
+                  the actual average.</small
+                >
                 @for (t of v.trend; track t.date) {
                   <div class="entry">
-                    <span>{{ t.date }} · {{ t.games }} games</span
+                    <span>{{ t.date }} · {{ t.games }} {{ t.games === 1 ? 'game' : 'games' }}</span
                     ><meter min="-10" max="35" [value]="t.eff" [attr.aria-label]="t.date"></meter
                     ><strong>{{ number(t.eff) }}</strong>
                   </div>
@@ -318,7 +354,10 @@
         <button (click)="limit.update(more)">Show more players</button>
       }
     } @else if (r.ranked && group() === 'Composition') {
-      <p>Full teams grouped by preferences at game time. A multi-position player counts once.</p>
+      <p>
+        Win rate for full teams with the same mix of positions or playing styles at game time. A
+        multi-position player counts once.
+      </p>
       @for (m of mixes(); track m.kind + m.label) {
         <div class="entry">
           <span>{{ m.kind }} · {{ m.label }}</span
@@ -376,7 +415,7 @@
       <p>
         {{
           r.ranked
-            ? 'Win rate counts full games together. Plus/minus also includes shared time before and after substitutions.'
+            ? 'Win rate is the percentage of full games won together. Average margin is the point difference per scored game. Plus/minus adds up the score changes while everyone was on court, including partial games. Synergy shows how far the group beat or fell short of its predicted margin.'
             : 'Your qualifying combinations with a winning record.'
         }}
       </p>

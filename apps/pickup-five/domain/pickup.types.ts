@@ -221,6 +221,7 @@ export interface Appearance {
   margin?: number;
 }
 export interface BoardRow {
+  awardStats?: { clutch?: number; appearances: number; winners: number; total: number };
   defenseGames?: number;
   id: number;
   gp: number;

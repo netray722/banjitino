@@ -7,6 +7,8 @@ import { Component, DestroyRef, computed, inject, signal, OnInit } from '@angula
 import { Pickup } from '../pickup.service';
 import { CheckIn } from '../check-in/check-in.component';
 import { MyProgress } from '../membership/my-progress/my-progress.component';
+import { PlayerAttendance } from '../membership/player-attendance/player-attendance.component';
+import { PlayerMatchups } from '../membership/player-matchups/player-matchups.component';
 import { Statistics } from '../statistics/statistics.component';
 import { Leaders } from '../leaders/leaders.component';
 import { AdvancedStats } from '../advanced-stats/advanced-stats.component';
@@ -19,6 +21,8 @@ import { AdvancedStats } from '../advanced-stats/advanced-stats.component';
     PlayerCard,
     CheckIn,
     MyProgress,
+    PlayerAttendance,
+    PlayerMatchups,
     Statistics,
     Leaders,
     AdvancedStats,
@@ -160,6 +164,7 @@ export class Players implements OnInit {
     const ok = await this.p.send({
       type: 'viewBoard',
       ranked: this.tab() !== 'Statistics',
+      awards: this.tab() === 'Awards',
       season: this.period() === 'Season' ? this.season() : 0,
       night: this.period() === 'Night' ? this.night() : 0,
     });

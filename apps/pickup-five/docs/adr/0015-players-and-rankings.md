@@ -1,5 +1,7 @@
 # One Players page and separate ranking access
 
+The [shared matchup decision](0029-shared-matchups.md) supersedes the self-only rule for Chemistry and Rivals below.
+
 Approved for implementation. Revises the comparison rules in [0003](0003-private-progress.md) and extends [0013](0013-shared-participation.md). The effective role rules in [0012](0012-verified-claims-and-roles.md) still apply.
 
 Members need one way to find a player. The owner also needs to review many published lines without opening each profile. Place the roster, personal progress and league statistics under Players. Use the same player profile from every entry point, with sections determined by the viewer and the player selected.

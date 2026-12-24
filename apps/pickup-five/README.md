@@ -18,7 +18,7 @@ Run commands from the repository root. Start the app with `npm run dev -w pickup
    - To change a role before the player joins, choose **Manage → Edit preset role**. The link, QR code, email restriction and expiry stay the same.
    - Choose **Replace invitation** to invalidate the old link and start a new 48-hour period. Check the preselected role and enter any email restriction for the new invitation before sharing.
 4. With ten players, review lineups under **Court**, start play and select a player to substitute. A winner is sufficient to finish a game. Record stats under **History**. Save unfinished work as a draft. Confirm missing tracked counts are zero before publishing a complete box score. Review any mismatch and correct the lines, adopt the recorded score or explicitly keep the official score. Resolve winner conflicts first. Unknown values stay out of averages.
-5. Players use **Players → My Progress** to review personal results and request corrections. An independent reviewer approves or rejects the request with a reason. History shows both teams and highlights the member. Roster shares participation totals. My Progress includes private Chemistry, Rivals and nightly trends. Select a night for game detail.
+5. Players use **Players → My Progress** to review personal results and request corrections. An independent reviewer approves or rejects the request with a reason. History shows both teams and highlights the member. Roster profiles show Attendance totals, Chemistry and Rivals to members with shared results and lineup access. My Progress includes nightly trends. Select a night for game detail.
 
 ### Tracking participation
 

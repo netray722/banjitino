@@ -1,6 +1,8 @@
 import { SectionMemory } from '../../navigation/section-memory.directive';
 import { ChoiceSegments } from '../../navigation/choice-segments.component';
 import { PlayerCard } from '../../player-card/player-card.component';
+import { PlayerAttendance } from '../player-attendance/player-attendance.component';
+import { PlayerMatchups } from '../player-matchups/player-matchups.component';
 import { PlayerFace } from '../../player-face/player-face.component';
 import { ProgressChart } from '../progress-chart/progress-chart.component';
 import { Component, computed, inject, signal, input } from '@angular/core';
@@ -10,7 +12,16 @@ import { Reviews } from '../reviews/reviews.component';
 import type { Key, Player } from '../../../../domain/pickup.types';
 @Component({
   selector: 'app-my-progress',
-  imports: [SectionMemory, ChoiceSegments, ProgressChart, PlayerFace, PlayerCard, Reviews],
+  imports: [
+    SectionMemory,
+    ChoiceSegments,
+    ProgressChart,
+    PlayerFace,
+    PlayerCard,
+    PlayerAttendance,
+    PlayerMatchups,
+    Reviews,
+  ],
   templateUrl: './my-progress.component.html',
   styleUrl: './my-progress.component.scss',
 })
@@ -18,10 +29,6 @@ export class MyProgress {
   protected readonly p = inject(Pickup);
   readonly other = input(false);
   readonly overviewPlayer = input<Player>();
-  protected readonly totals = computed(() => {
-    const player = this.overviewPlayer();
-    return player ? this.p.member()?.directory?.[player.id] : undefined;
-  });
   readonly history = input(false);
   protected readonly sides = SIDES;
   protected readonly keys = KEYS;
@@ -31,24 +38,12 @@ export class MyProgress {
   protected readonly games = computed(() =>
     this.other() ? this.p.reviewedGames() : (this.p.member()?.games ?? []),
   );
-  protected readonly attendance = computed(() =>
-    this.other()
-      ? this.p
-          .league()
-          .nights.filter((n) => n.attendance.includes(this.p.focusPlayer()))
-          .map((n) => n.date)
-      : this.p.member()?.attendance,
-  );
   protected readonly mine = signal(false);
   protected readonly nightFilter = signal(-1);
   protected readonly seasonNames = computed(
     () => new Map(this.p.league().seasons.map((s) => [s.id, s.name])),
   );
   protected readonly byGame = computed(() => new Map(this.games().map((g) => [g.id, g])));
-  protected readonly lists = computed(() => [
-    { name: 'Chemistry', entries: this.p.member()?.chemistry },
-    { name: 'Rivals', entries: this.p.member()?.rivals },
-  ]);
   protected readonly nights = computed(() =>
     this.p
       .league()

@@ -2,6 +2,7 @@ import { EMPTY, BLANK } from '../pickup.constants';
 import type { Game, Night, Play, Teams } from '../pickup.types';
 import type { LeagueViewer } from '../membership/membership.types';
 import { advancedReport } from './report';
+import { clutchAwards } from './game-evidence';
 import { impacts } from './impact';
 import { comparisons } from './combinations';
 import { forgetPlaystyle } from './composition';
@@ -64,6 +65,19 @@ it('counts a complete History timeline that reaches 16–16', () => {
     logs: [],
   });
   expect(g.published!.fullLog).toBe(false);
+});
+it('uses the same verified plays for awards and Clutch without returning game logs', () => {
+  const g = finish();
+  g.published!.fullLog = false;
+  const incomplete = finish();
+  incomplete.published!.events.pop();
+  const games = [g, { ...incomplete, id: 2 }, game({ id: 3 })];
+  const awards = clutchAwards([{ date: '2026-01-01', free: true, games } as Night]);
+  for (const { id, appearances, clutch, winners, total } of report(games).players) {
+    expect(awards.get(id)).toEqual({ appearances, clutch, winners, total });
+  }
+  expect(awards.get(1)).toMatchObject({ appearances: 1, clutch: 4, winners: 1 });
+  expect(clutchAwards([]).size).toBe(0);
 });
 it('replays an unchecked History lineup change at the recorded boundary', () => {
   const g = finish();
