@@ -19,6 +19,11 @@ function gameView(game: Game, c: LeagueViewer): Game {
   const result = structuredClone(game);
   delete result.composition;
   delete result.scoringRun;
+  if (c.can('manageHistory', 'recordStats', 'editStats', 'publishStats')) {
+    if (game.draft) result.recordingStatus = 'Draft';
+    else if (game.published)
+      result.recordingStatus = game.published.complete ? 'Complete' : 'Partial';
+  }
   if (!c.can('allStats')) {
     delete result.published;
     if (!c.can('recordStats', 'editStats', 'publishStats')) {

@@ -1,192 +1,150 @@
-@if (selected(); as game) {
-  <app-scorebook [game]="game" [night]="night()!" (close)="edit(0)" />
+@if (selected(); as item) {
+  <app-scorebook [game]="item.game" [night]="item.night" (close)="edit(0)" />
 } @else {
   <div class="stack">
-    <h1>History</h1>
-    <div class="pair">
-      <label
-        >Show<select #pfChoice1 (change)="changeSeason(+$any($event.target).value)">
-          <option value="-1" [selected]="filter() === -1">All Nights</option>
-          <option value="0" [selected]="filter() === 0">Open Nights</option>
-          @for (s of p.league().seasons; track s.id) {
-            <option [value]="s.id" [selected]="filter() === s.id">
-              Season Nights · {{ s.name }}
-            </option>
-          }</select
-        ><pf-segments [field]="pfChoice1"
-      /></label>
-      <label
-        >Night<select #pfChoice2 (change)="p.selectedNight.set(+$any($event.target).value)">
-          @for (n of nights(); track n.id) {
-            <option [value]="n.id" [selected]="night()?.id === n.id">
-              {{ n.date }} · {{ n.name }}
-              @if (filter() === -1) {
-                · {{ n.season ? 'Season Night' : 'Open Night' }}
-              }
-            </option>
-          }</select
-        ><pf-segments [field]="pfChoice2"
-      /></label>
-    </div>
-    @if (p.can('manageHistory', 'deleteHistory')) {
-      @for (key of [night()?.id ?? season() ?? 0]; track key) {
-        <app-history-controls [season]="current()" [night]="night()" />
+    <div class="row">
+      <h1>History</h1>
+      @if (manager()) {
+        <app-history-controls
+          [season]="seasons().get(filter()) ?? current()?.season ?? p.season()"
+        />
       }
-    }
-    @if (night(); as n) {
-      <section class="panel stack">
-        <div class="row">
-          <h2>{{ n.name }}</h2>
-          <span class="tag"
-            >{{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}</span
+    </div>
+    <div class="archive" [class.wide]="wide()">
+      <aside class="stack" aria-label="Find a night">
+        <div class="filters">
+          <select
+            aria-label="Filter nights"
+            #season
+            (change)="changeFilter(+season.value, feed.mine(), '')"
           >
-        </div>
-        <p>
-          {{ n.date }} · {{ n.season ? 'Season Night · ' + current()?.name : 'Open Night' }}
-          @if (p.can('attendance')) {
-            · {{ n.attendance.length }} players
+            <option value="-1" [selected]="filter() === -1">All Nights</option>
+            <option value="0" [selected]="filter() === 0">Open Nights</option>
+            @for (s of p.league().seasons; track s.id) {
+              <option [value]="s.id" [selected]="filter() === s.id">
+                Season Nights · {{ s.name }}
+              </option>
+            }
+          </select>
+          <button
+            class="calendar"
+            aria-label="Filter by date"
+            [attr.aria-expanded]="calendar()"
+            (click)="calendar.set(!calendar()); changeFilter(filter(), feed.mine(), '')"
+          >
+            <pf-icon name="calendar" />
+          </button>
+          @if (calendar()) {
+            <input
+              aria-label="Night date"
+              type="date"
+              #date
+              [value]="feed.date()"
+              (change)="changeFilter(filter(), feed.mine(), date.value)"
+            />
+            <button
+              aria-label="Clear date"
+              (click)="changeFilter(filter(), feed.mine(), ''); calendar.set(false)"
+            >
+              Clear
+            </button>
           }
-        </p>
-      </section>
-      @for (item of games(); track item.g.id) {
-        @let g = item.g;
-        <details
-          pfRemember="history-1"
-          class="game"
-          [attr.data-section]="'game-' + g.id"
-          (toggle)="auditGame($event, g)"
-          (dragover)="dragged() && $event.preventDefault()"
-          (drop)="drop(item.num - 1)"
-        >
-          <summary>
-            <small
-              [draggable]="n.closed && p.can('manageHistory')"
-              [attr.title]="
-                n.closed && p.can('manageHistory')
-                  ? 'Drag to reorder or use the game number in the Game menu'
-                  : null
-              "
-              (dragstart)="dragged.set(g)"
-              (dragend)="dragged.set(undefined)"
-            >
-              @if (n.closed && p.can('manageHistory')) {
-                ⠿
-              }
-              Game {{ item.num }}</small
-            ><strong [class.won]="g.winner === 0">White</strong
-            ><b>{{ g.score?.join(' – ') ?? 'vs' }}</b
-            ><strong [class.won]="g.winner === 1">Black</strong
-            ><small class="outcome">
-              @if (g.name) {
-                {{ g.name }} ·
-              }
-              {{ sides[g.winner] }} won{{ g.draft ? ' · Draft' : '' }}</small
-            >
-          </summary>
-          <div class="stack">
-            <div class="row">
-              <div>
-                <div class="eyebrow">
-                  Game {{ item.num }} ·
-                  @if (g.name) {
-                    {{ g.name }} ·
-                  }
-                  {{
-                    g.draft
-                      ? 'Draft'
-                      : g.published
-                        ? g.published.complete
-                          ? 'Complete'
-                          : 'Partial'
-                        : 'Awaiting stats'
-                  }}
-                </div>
-                <h2>{{ sides[g.winner] }} won {{ g.score?.join(' – ') }}</h2>
-              </div>
-              @if (p.canRecord(g)) {
-                <button class="primary" (click)="edit(g.id)">
-                  {{ g.published || g.draft ? 'Edit stats' : 'Record stats' }}
+          @if (p.subject() && p.can('ownStats')) {
+            <div class="switch">
+              @for (mine of [false, true]; track mine) {
+                <button
+                  [class.selected]="mine === feed.mine()"
+                  [attr.aria-pressed]="mine === feed.mine()"
+                  (click)="changeFilter(filter(), mine, feed.date())"
+                >
+                  {{ mine ? 'My games' : 'All games' }}
                 </button>
-              } @else if (g.draft && p.can('publishStats')) {
-                <button class="primary" (click)="edit(g.id)">Review draft</button>
               }
             </div>
-            @if (p.can('manageHistory', 'deleteHistory')) {
-              <app-history-controls [game]="g" [night]="n" [season]="current()" />
-            }
-            @for (team of item.all; track $index; let i = $index) {
-              <div>
-                <h3>{{ sides[i] }}</h3>
-                @if (g.published) {
-                  <div class="scroll">
-                    <table>
-                      <tr>
-                        <th>Player</th>
-                        @for (k of keys; track k) {
-                          <th>{{ labels[k] }}</th>
-                        }
-                        <th>FG%</th>
-                        <th>3P%</th>
-                        <th>FT%</th>
-                        <th>eFG%</th>
-                      </tr>
-                      @for (id of team; track id) {
-                        <tr>
-                          <td>
-                            <button class="text" (click)="p.visit(id)">{{ p.name(id) }}</button>
-                          </td>
-                          @for (k of keys; track k) {
-                            <td>{{ item.lines[id][k] ?? '—' }}</td>
-                          }
-                          @for (v of shooting(item.lines[id]); track $index) {
-                            <td>{{ display(v, true) }}</td>
-                          }
-                        </tr>
-                      }
-                      <tfoot
-                        appTeamTotal
-                        [team]="team"
-                        [lines]="item.lines"
-                        [keys]="keys"
-                        [side]="i"
-                        [score]="g.score"
-                      ></tfoot>
-                    </table>
-                  </div>
-                } @else {
-                  <div class="actions">
-                    @for (id of team; track id) {
-                      <button class="text" (click)="p.visit(id)">{{ p.name(id) }}</button>
-                    }
-                  </div>
+          }
+        </div>
+        @if (wide()) {
+          <nav aria-label="Nights">
+            @for (item of nights(); track item.n.id) {
+              <button
+                class="link jump"
+                [attr.aria-current]="item === current() ? 'true' : null"
+                (click)="feed.select(item.n.id)"
+              >
+                <span
+                  >{{ item.n.date | date: 'MMM d, y' }}<small>{{ item.n.name }}</small></span
+                >
+                @if (item.wins + item.losses) {
+                  <b>{{ item.wins }}W {{ item.losses }}L</b>
                 }
-              </div>
+              </button>
             }
-            @if (p.can('result') && (!n.closed || p.can('manageHistory'))) {
-              <details>
-                <summary>Correct result</summary>
-                <div class="pair">
-                  <label
-                    >Winner<select #pfChoice3 #winner>
-                      <option value="0">White</option>
-                      <option value="1" [selected]="g.winner === 1">Black</option></select
-                    ><pf-segments [field]="pfChoice3"
-                  /></label>
-                  <label>White<input type="number" #w [value]="g.score?.[0] ?? ''" /></label>
-                  <label>Black<input type="number" #b [value]="g.score?.[1] ?? ''" /></label>
-                  <button (click)="correct(g, winner.value, w.value, b.value)">
-                    Apply correction
-                  </button>
-                </div>
-              </details>
+          </nav>
+        }
+      </aside>
+      <div class="stack feed">
+        @for (item of visible(); track item.n.id) {
+          @let n = item.n;
+          @let open = expanded(n.id);
+          <section class="stack night">
+            <header>
+              <div>
+                <h2>
+                  @if (wide()) {
+                    {{ n.date | date: 'EEEE, MMM d, y' }} · {{ n.name }}
+                  } @else {
+                    <button class="link" [attr.aria-expanded]="open" (click)="toggleNight(n.id)">
+                      {{ n.date | date: 'EEE, MMM d, y' }} · {{ n.name }}
+                      <pf-icon [name]="open ? 'down' : 'right'" />
+                    </button>
+                  }
+                </h2>
+                <small
+                  >{{ item.season ? 'Season Night · ' + item.season.name : 'Open Night' }} ·
+                  {{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}
+                  @if (p.can('attendance')) {
+                    · {{ n.attendance.length }} players
+                  }
+                </small>
+              </div>
+              @if (item.wins + item.losses) {
+                <b
+                  class="record"
+                  [attr.aria-label]="
+                    'Your record, ' + item.wins + ' wins, ' + item.losses + ' losses'
+                  "
+                  >{{ item.wins }}W {{ item.losses }}L</b
+                >
+              }
+              @if (manager() && open) {
+                <app-history-controls [night]="n" [season]="item.season" />
+              }
+            </header>
+            @if (open) {
+              @for (game of item.games; track game.g.id) {
+                <app-history-game
+                  [game]="game.g"
+                  [number]="game.number"
+                  [night]="n"
+                  [me]="game.me"
+                  (edit)="edit($event)"
+                />
+              } @empty {
+                <p class="panel">Results will appear here after the first game.</p>
+              }
+            }
+          </section>
+        } @empty {
+          <div class="panel stack" role="status">
+            @if (feed.date() || feed.mine() || filter() !== -1) {
+              <p>No games match these filters.</p>
+              <button (click)="feed.reset(); calendar.set(false)">Show all nights</button>
+            } @else {
+              <p>No results yet.</p>
             }
           </div>
-        </details>
-      } @empty {
-        <p class="panel">Results will appear here after the first game.</p>
-      }
-    } @else {
-      <p class="panel">No nights match this filter.</p>
-    }
+        }
+      </div>
+    </div>
   </div>
 }

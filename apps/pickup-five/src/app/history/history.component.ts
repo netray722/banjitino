@@ -1,85 +1,116 @@
-import { SectionMemory } from '../navigation/section-memory.directive';
-import { ChoiceSegments } from '../navigation/choice-segments.component';
-import { Component, inject, computed, signal } from '@angular/core';
-import { Pickup, display, readScore } from '../pickup.service';
+import { DatePipe } from '@angular/common';
+import { Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent } from 'rxjs';
+import { Pickup } from '../pickup.service';
 import { HistoryControls } from './history-controls/history-controls.component';
-import { TeamTotal } from '../scorebook/team-total/team-total.component';
+import { HistoryGame } from './history-game/history-game.component';
+import { SportIcon } from '../sport-icon/sport-icon.component';
 import { Scorebook } from '../scorebook/scorebook.component';
-import { KEYS, LABELS, SIDES } from '../../../domain/pickup.constants';
-import { box, shooting } from '../../../domain/scorebook/box-score';
-import type { Game } from '../../../domain/pickup.types';
+
 @Component({
   selector: 'app-history',
-  imports: [SectionMemory, ChoiceSegments, TeamTotal, Scorebook, HistoryControls],
+  imports: [DatePipe, SportIcon, Scorebook, HistoryControls, HistoryGame],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
 export class History {
   protected readonly p = inject(Pickup);
-  protected readonly display = display;
-
+  protected readonly feed = this.p.feed;
+  private readonly desktop = window.matchMedia?.('(min-width: 960px)');
+  protected readonly wide = signal(this.desktop?.matches ?? false);
+  protected readonly calendar = signal(!!this.feed.date());
+  protected readonly manager = computed(
+    () => this.p.can('lineups') && this.p.can('manageHistory', 'deleteHistory'),
+  );
+  protected readonly seasons = computed(
+    () => new Map(this.p.league().seasons.map((s) => [s.id, s])),
+  );
   protected readonly filter = computed(() => {
-    const id = this.p.selectedSeason();
-    return id > 0 && !this.p.league().seasons.some((s) => s.id === id) ? -1 : id;
+    const id = this.feed.season();
+    return id > 0 && !this.seasons().has(id) ? -1 : id;
   });
-  protected readonly current = computed(() => {
-    const id = this.filter() === -1 ? (this.night()?.season ?? this.p.season()?.id) : this.filter();
-    return this.p.league().seasons.find((s) => s.id === id);
-  });
-  protected readonly season = computed(() => this.current()?.id);
-  protected readonly dragged = signal<Game | undefined>(undefined);
+  protected readonly personal = computed(
+    () => new Map(this.p.can('ownStats') ? this.p.member()?.games.map((g) => [g.id, g]) : []),
+  );
   protected readonly nights = computed(() =>
     this.p
       .league()
-      .nights.filter((n) => this.filter() === -1 || n.season === this.filter())
-      .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
+      .nights.filter(
+        (n) =>
+          (this.filter() === -1 || n.season === this.filter()) &&
+          (!this.feed.date() || this.feed.date() === n.date),
+      )
+      .map((n) => {
+        const games = n.games
+          .map((g, i) => ({ g, number: i + 1, me: this.personal().get(g.id) }))
+          .filter((item) => !this.feed.mine() || item.me)
+          .reverse();
+        const played = games.filter((item) => item.me);
+        const wins = played.filter((item) => item.me?.won).length;
+        return {
+          n,
+          games,
+          wins,
+          losses: played.length - wins,
+          season: this.seasons().get(n.season),
+        };
+      })
+      .filter(
+        (item) => item.games.length || (!this.feed.mine() && (this.manager() || this.p.admin())),
+      )
+      .sort((a, b) => b.n.date.localeCompare(a.n.date) || b.n.id - a.n.id),
   );
-  protected readonly night = computed(
-    () => this.nights().find((n) => n.id === this.p.selectedNight()) ?? this.nights()[0],
+  protected readonly current = computed(
+    () => this.nights().find((item) => item.n.id === this.feed.current()) ?? this.nights()[0],
   );
-  protected readonly games = computed(
-    () =>
-      this.night()
-        ?.games.map((g, i) => ({ g, num: i + 1, ...box(g, g.published, this.night()!.free) }))
-        .reverse() ?? [],
-  );
-  protected readonly selected = computed(() =>
-    this.night()?.games.find(
-      (g) =>
-        g.id === this.p.editing() &&
-        (this.p.canRecord(g) || (g.draft && this.p.can('publishStats'))),
-    ),
-  );
-  protected auditGame(event: Event, game: Game) {
-    if ((event.target as HTMLDetailsElement).open && game.published && this.p.can('allStats'))
-      void this.p.send({ type: 'viewGame', id: game.id });
-  }
-  protected readonly shooting = shooting;
-  protected readonly labels = LABELS;
-  protected readonly keys = KEYS;
-  protected readonly sides = SIDES;
-  protected changeSeason(id: number) {
-    this.p.selectedSeason.set(id);
-    this.p.selectedNight.set(0);
-  }
-  protected drop(index: number) {
-    const g = this.dragged(),
-      n = this.night();
-    this.dragged.set(undefined);
-    if (g && n?.closed && n.games.includes(g) && n.games[index] !== g)
-      void this.p.send(
-        { type: 'editGame', id: g.id, name: g.name, night: n.id, index },
-        'Games reordered',
-      );
-  }
-  protected correct(g: Game, winner: string, a: string, b: string) {
-    if (confirm('Update the official result? Published stats return to draft for review.'))
-      void this.p.send(
-        { type: 'result', id: g.id, winner: +winner, score: readScore(a, b) },
-        'Updated',
-      );
-  }
+  protected readonly visible = computed(() => {
+    const current = this.current();
+    return this.wide() && current ? [current] : this.nights();
+  });
+  protected readonly selected = computed(() => {
+    const id = this.p.editing();
+    if (!id || !this.p.can('lineups')) return;
+    const night = this.p.league().nights.find((n) => n.games.some((g) => g.id === id));
+    const game = night?.games.find((g) => g.id === id);
+    if (night && game && (this.p.canRecord(game) || (game.draft && this.p.can('publishStats'))))
+      return { night, game };
+    return;
+  });
   private returnScroll = 0;
+
+  constructor() {
+    if (this.desktop)
+      fromEvent(this.desktop, 'change')
+        .pipe(takeUntilDestroyed())
+        .subscribe(() => this.wide.set(!!this.desktop?.matches));
+    afterNextRender(() => {
+      const id = this.feed.focusGame;
+      if (!id) return;
+      this.feed.focusGame = 0;
+      const target = document.getElementById('history-game-' + id);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'center' });
+    });
+  }
+
+  protected changeFilter(season: number, mine: boolean, date: string) {
+    this.feed.season.set(season);
+    this.feed.mine.set(mine);
+    this.feed.date.set(date);
+    this.feed.select();
+  }
+
+  protected expanded(id: number) {
+    return this.wide() || (this.feed.nights()?.includes(id) ?? this.current()?.n.id === id);
+  }
+
+  protected toggleNight(id: number) {
+    const open = this.feed.nights() ?? [this.current()!.n.id];
+    this.feed.nights.set(open.includes(id) ? open.filter((i) => i !== id) : [...open, id]);
+    this.feed.current.set(id);
+  }
+
   protected edit(id: number) {
     if (id) this.returnScroll = window.scrollY;
     this.p.editing.set(id);

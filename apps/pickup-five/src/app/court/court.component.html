@@ -315,7 +315,7 @@
     </div>
     <div class="results">
       @for (r of past.games.slice(-3).reverse(); track r.id) {
-        <button class="card row" (click)="p.showNight(past.id)">
+        <button class="card row" (click)="p.showNight(past.id, r.id)">
           <small
             >Game {{ past.games.length - $index }}
             @if (r.name) {

@@ -3,11 +3,10 @@ import { ChoiceSegments } from '../../navigation/choice-segments.component';
 import { PlayerCard } from '../../player-card/player-card.component';
 import { PlayerAttendance } from '../player-attendance/player-attendance.component';
 import { PlayerMatchups } from '../player-matchups/player-matchups.component';
-import { PlayerFace } from '../../player-face/player-face.component';
 import { ProgressChart } from '../progress-chart/progress-chart.component';
 import { Component, computed, inject, signal, input } from '@angular/core';
 import { Pickup, display } from '../../pickup.service';
-import { KEYS, LABELS, SIDES } from '../../../../domain/pickup.constants';
+import { KEYS, LABELS } from '../../../../domain/pickup.constants';
 import { Reviews } from '../reviews/reviews.component';
 import type { Key, Player } from '../../../../domain/pickup.types';
 @Component({
@@ -16,7 +15,6 @@ import type { Key, Player } from '../../../../domain/pickup.types';
     SectionMemory,
     ChoiceSegments,
     ProgressChart,
-    PlayerFace,
     PlayerCard,
     PlayerAttendance,
     PlayerMatchups,
@@ -29,34 +27,12 @@ export class MyProgress {
   protected readonly p = inject(Pickup);
   readonly other = input(false);
   readonly overviewPlayer = input<Player>();
-  readonly history = input(false);
-  protected readonly sides = SIDES;
   protected readonly keys = KEYS;
   protected readonly labels = LABELS;
   protected readonly display = display;
   protected readonly section = signal(this.p.section() ? 'Game Log' : 'Overview');
   protected readonly games = computed(() =>
     this.other() ? this.p.reviewedGames() : (this.p.member()?.games ?? []),
-  );
-  protected readonly mine = signal(false);
-  protected readonly nightFilter = signal(-1);
-  protected readonly seasonNames = computed(
-    () => new Map(this.p.league().seasons.map((s) => [s.id, s.name])),
-  );
-  protected readonly byGame = computed(() => new Map(this.games().map((g) => [g.id, g])));
-  protected readonly nights = computed(() =>
-    this.p
-      .league()
-      .nights.filter((n) => this.nightFilter() === -1 || n.season === this.nightFilter())
-      .map((n) => ({
-        ...n,
-        games: n.games
-          .map((g, i) => ({ ...g, number: i + 1 }))
-          .filter((g) => !this.mine() || this.byGame().has(g.id)),
-      }))
-      .filter((n) => n.games.length)
-      .slice()
-      .sort((a, b) => b.date.localeCompare(a.date)),
   );
   protected readonly insights = computed(() => {
     const games = this.games(),

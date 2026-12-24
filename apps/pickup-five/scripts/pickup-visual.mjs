@@ -188,6 +188,10 @@ async function review(browser, theme, role) {
         return route.fulfill({ json: state });
       }
       switch (body.type) {
+        case 'viewGame':
+          assert.ok(state.access.permissions.includes('allStats'));
+          assert.equal(body.id, state.league.nights[0].games[0].id);
+          return route.fulfill({ json: state });
         case 'logout':
           state = fixture('public');
           return route.fulfill({ json: { role: 'public' } });
@@ -759,7 +763,30 @@ async function review(browser, theme, role) {
       await dialog.waitFor({ state: 'hidden' });
       assert.deepEqual(state.league.nights[0].games[0].score, [17, 15]);
       await open('history', page.locator('app-history'));
-      await measure('history');
+      await page.locator('.scorecard').tap();
+      await page.locator('app-history .lineups').waitFor();
+      await measure('history', undefined, [1280, 960, 862, 768, 390, 375, 320]);
+      await button('Game 1 actions').tap();
+      await button('Correct result').tap();
+      await button('Apply correction').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+      const result = state.league.nights[0].games[0];
+      result.published = {
+        events: [],
+        complete: false,
+        totals: { [result.teams[0][0]]: { pts: 4 } },
+      };
+      state.revision++;
+      await page.reload();
+      await page.locator('.scorecard').tap();
+      await button('Box Score').tap();
+      await page.locator('app-history tfoot').first().waitFor();
+      assert.equal(await page.locator('app-history tfoot').count(), 2);
+      await measure('history-box-score', undefined, [1280, 375, 320]);
+      delete result.published;
+      state.revision++;
+      await page.reload();
       await open('settings/games', button('End night'));
       page.once('dialog', (d) => d.accept());
       await button('End night').tap();
@@ -801,10 +828,10 @@ async function review(browser, theme, role) {
       await open('history', page.locator('app-history'));
       const filter = page.locator('app-history select').first();
       await filter.selectOption('0');
-      await page.locator('app-history h2').filter({ hasText: 'Community' }).waitFor();
-      assert.equal(await page.locator('app-history select').nth(1).locator('option').count(), 1);
+      await page.getByRole('heading', { name: /Community/ }).waitFor();
+      assert.equal(await page.locator('app-history .night').count(), 1);
       await filter.selectOption('1');
-      await page.locator('app-history h2').filter({ hasText: 'Saturday' }).waitFor();
+      await page.getByRole('heading', { name: /Saturday/ }).waitFor();
       await measure('season-history', undefined, [375, 320]);
       await open('settings/games', button('End night'));
       page.once('dialog', (d) => d.accept());
@@ -1218,11 +1245,60 @@ async function review(browser, theme, role) {
         await page.locator('details:has(> summary.attendance) .tag').waitFor();
         assert.equal(await total.count(), 1);
         await capture('attendance');
-        await open(
-          'history',
-          page.locator('app-my-progress').filter({ hasNot: page.locator('.view-options') }),
+        const night = state.league.nights[0];
+        const ids = state.league.players.map((p) => p.id);
+        night.season = 0;
+        night.games = [
+          {
+            id: 1,
+            teams: [ids.slice(0, 5), ids.slice(5, 10)],
+            winner: 0,
+            score: [17, 14],
+            changes: [],
+          },
+          { id: 2, teams: [ids.slice(1, 5), ids.slice(5, 10)], winner: 1, changes: [] },
+        ];
+        state.revision++;
+        await page.reload();
+        const recent = page.locator('.results button').filter({ hasText: 'Game 1' });
+        await open('court', recent);
+        await recent.tap();
+        await page.locator('.personal a').waitFor();
+        assert.equal(await page.locator('#history-game-1').getAttribute('aria-expanded'), 'true');
+        assert.equal(await page.locator('#history-game-2').getAttribute('aria-expanded'), 'false');
+        await page.evaluate(() => window.scrollTo(0, 0));
+        assert.equal(
+          await page.locator('app-history .lineups button, app-history .status').count(),
+          0,
         );
-        await open('progress/1', page.locator('details[data-section="progress-1"][open]'));
+        await measure(
+          'history',
+          async () => {
+            await targets('app-history button:visible, app-history a:visible');
+            const badge = await page.locator('app-history .result').boundingBox();
+            assert.ok(badge.width > badge.height);
+          },
+          [320, 375, 768, 960, 1280],
+        );
+        await button('Filter by date').tap();
+        await page.getByLabel('Night date').fill('2026-12-21');
+        await button('Show all nights').waitFor();
+        await button('Clear date').tap();
+        await page.getByLabel('Filter nights').selectOption('0');
+        await button('My games').tap();
+        await page.locator('#history-game-2').waitFor({ state: 'detached' });
+        assert.equal(await page.locator('app-history .scorecard').count(), 1);
+        await page.locator('.personal a').scrollIntoViewIfNeeded();
+        const top = await page.evaluate(() => window.scrollY);
+        await page.locator('.personal a').tap();
+        await page.locator('details[data-section="progress-1"][open]').waitFor();
+        await page.goBack();
+        await page.locator('.personal a').waitFor();
+        await page.waitForFunction((y) => Math.abs(window.scrollY - y) < 2, top);
+        assert.equal(await page.getByLabel('Filter nights').inputValue(), '0');
+        assert.equal(await button('My games').getAttribute('aria-pressed'), 'true');
+        await page.locator('.personal a').tap();
+        await page.locator('details[data-section="progress-1"][open]').waitFor();
         assert.equal(await page.locator('app-players pf-player-card').count(), 0);
         await page
           .getByLabel('Player view', { exact: true })

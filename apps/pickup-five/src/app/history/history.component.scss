@@ -2,36 +2,112 @@
   display: block;
   min-width: 0;
 }
-
-.game small[draggable='true'] {
-  cursor: grab;
+.archive,
+.filters,
+.switch,
+header {
+  display: grid;
+  gap: var(--section-gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
 }
-.game small {
+.wide {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+}
+.filters,
+header {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.calendar {
+  width: 48px;
+  height: 48px;
+  --icon: 21px;
+}
+.switch {
+  grid-column: 1/-1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+.switch button {
+  padding-inline: 6px;
+  min-height: 48px;
+}
+nav {
+  display: grid;
+  gap: 6px;
+}
+.jump {
+  min-height: var(--row);
+  padding: var(--row-padding) 14px;
+  border-radius: 12px;
+  justify-content: space-between;
+  font-size: 1em;
+}
+.jump,
+h2 button.link {
+  width: 100%;
+  color: var(--fg);
+  text-align: left;
   overflow-wrap: anywhere;
 }
-.game > summary {
-  display: grid;
-  grid-template-columns: auto 1fr auto 1fr;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
+.jump:hover {
+  background: var(--hover);
 }
-.game > summary b {
-  font: 800 1.65em 'Barlow Condensed';
+.jump[aria-current] {
+  color: var(--accent);
+  background: var(--tint);
 }
-.game .won {
+.jump small {
+  display: block;
+  margin-top: 4px;
+}
+b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 0.9em;
+}
+.record {
   color: var(--accent);
 }
-.outcome {
-  grid-column: 2/5;
-  font-weight: 500;
+.night {
+  gap: 12px;
 }
-
-@media (max-width: 550px) {
-  .pair label {
-    flex-basis: 100%;
+.night + .night {
+  border-top: 1px solid var(--line);
+  padding-top: var(--row-padding);
+}
+header {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+header > :last-child:not(:first-child) {
+  grid-column-end: -1;
+}
+h2 button.link {
+  font: inherit;
+  justify-content: space-between;
+  --icon: 18px;
+}
+h2 button:hover {
+  color: var(--accent);
+}
+small {
+  color: var(--soft);
+}
+@media (max-width: 520px) {
+  h2 {
+    font-size: 1.35em;
   }
-  .game > summary {
-    font-size: 0.92em;
+  header:has(app-history-controls) .record {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  header app-history-controls {
+    grid-row: 1;
+    grid-column: 3;
   }
 }

@@ -377,6 +377,7 @@ test('migrate, invite, auto-approve, sign in, isolate records and protect owner 
   assert.deepEqual(s.league.previous, {});
   assert.deepEqual(s.league.nights[0].games[0].teams, [[3], [4]]);
   assert.equal(s.league.nights[0].games[0].published, undefined);
+  assert.equal(s.league.nights[0].games[0].recordingStatus, undefined);
   assert.deepEqual(s.league.nights[0].attendance, []);
   await member.get('?backup', 403);
   await member.get('?activity', 403);
@@ -661,10 +662,13 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   assert.equal((await p.get()).role, 'player');
   await owner.post('saveRole', {
     name: 'Coach',
-    permissions: ['court', 'history', 'teams', 'lineups'],
+    permissions: ['court', 'history', 'teams', 'lineups', 'recordStats'],
   });
   const custom = (await owner.get()).settings.roles.find((r) => r.name === 'Coach');
   await owner.post('assign', { id: 3, role: custom.id });
+  const recorded = (await p.get()).league.nights[0].games[0];
+  assert.equal(recorded.recordingStatus, 'Partial');
+  assert.equal(recorded.published, undefined);
   await owner.post('deleteRole', { role: custom.id }, 400);
   await p.post('saveRole', { role: custom.id, name: 'Coach', permissions: ['ratings'] }, 400);
   await owner.post('assign', { id: 3, role: 'player' });

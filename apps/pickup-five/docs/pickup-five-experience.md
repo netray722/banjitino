@@ -325,7 +325,13 @@ Members with profile editing access can request a change to their registered nam
 
 Label each night **Season Night** with the season name or **Open Night**. Offer **All Nights**, **Season Nights** with a season selector, and **Open Nights**. An Open Night in the middle of a season appears under All Nights and Open Nights only. Keep this filter independent of All games and My games.
 
-Offer All games and My games. Show date, final score and expandable named teams with avatars even to members who sat out. Mark the member with “You” and a personal W/L badge only when they played. Show only their own published line and a link to their details. Check that a nonparticipant receives no individual lines.
+Use one results feed for all roles. Start with the latest matching night and list the newest game first without renumbering games. Show the date, name, total game count and the member’s win–loss record when they played. On phones allow multiple nights and games to stay expanded. On desktop, use about 30% of the width for filters and night navigation and 70% for the selected night. Offer a calendar date filter alongside the night filter. Switching between All games and My games preserves both filters.
+
+Keep White on the left and Black on the right. Identify the winner in words, including when the score was not recorded. Count those wins and losses. Mark personal results only for participants. When lineup access is granted, show both teams with avatars, registered names and available jersey numbers. Mark the member with “You” and list substitutes separately only when identifiable. Keep names and avatars read-only.
+
+Show members their own published PTS, REB, AST, STL and BLK with a link to the corresponding Game Log entry. Opening a result from Court expands that game. Back from Game Log restores filters, expanded nights and games, and scroll position. A member who sat out sees no personal line.
+
+Default to Lineups. Offer the published Box Score only with lineup and individual statistics access. Audit opening it. Keep recording status and direct scorebook actions limited to authorized staff. A status alone grants no access to a published sheet. Group historical records, seasons and Trash under History actions. Put night edits, adding games and game order under night actions. Keep game edits, result corrections and moving a game to Trash under game actions. Preserve the separate permissions and closed-night rules for each action.
 
 Keep the [shared roster](#roster-and-player-profiles) free of individual matchup lookup, participation rankings and detailed absence calendars. Apply the [visibility matrix](pickup-five-permissions.md#visibility) on the server.
 

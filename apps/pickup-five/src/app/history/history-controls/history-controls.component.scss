@@ -9,3 +9,18 @@
 .danger {
   margin-inline-start: auto;
 }
+
+.icon {
+  background: var(--raised);
+  font-size: 1.35em;
+}
+.icon:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.sheet {
+  overflow-wrap: anywhere;
+}
+label[draggable] {
+  cursor: grab;
+}

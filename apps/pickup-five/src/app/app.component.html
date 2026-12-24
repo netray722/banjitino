@@ -122,14 +122,10 @@
         } @else {
           @switch (view()) {
             @case ('history') {
-              @if (p.admin() && p.can('lineups')) {
-                @defer (on immediate) {
-                  <app-history />
-                } @placeholder {
-                  <div class="pf-skeleton" role="status" aria-label="Loading history"></div>
-                }
-              } @else {
-                <app-my-progress [history]="true" />
+              @defer (on immediate) {
+                <app-history />
+              } @placeholder {
+                <div class="pf-skeleton" role="status" aria-label="Loading history"></div>
               }
             }
             @case ('players') {

@@ -114,6 +114,8 @@ export interface ScoreTracker {
   undone: CourtEvent[];
 }
 export interface Game {
+  // Read-only recording status for staff who cannot see the published sheet.
+  recordingStatus?: 'Partial' | 'Complete' | 'Draft';
   scoringRun?: number[];
   composition?: Record<number, Pick<Player, 'positions' | 'playstyle'>>;
   name?: string;
