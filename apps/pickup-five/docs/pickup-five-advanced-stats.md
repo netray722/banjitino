@@ -14,7 +14,7 @@ Open **Players → Advanced Stats** on the current season. Offer Night, Season (
 | Clutch | Clutch Impact, shooting, defense, game winners, game-winning assists and a game log |
 | Lineups | Best five, groups of two through four, win rates, margins, plus/minus, synergy, composition, comebacks, scoring runs and With or Without You |
 
-In **My Progress**, show personal metrics, trends and a limited selection of qualifying positive combinations involving the signed-in player. Keep these summaries private to that player. Respect historical lineup access before naming teammates. Do not include other players’ impact scores or league ranks in personal responses. Keep performance off the [player card](adr/0027-simple-player-card.md).
+In the personal **Advanced Stats** view, show personal metrics, trends and a limited selection of qualifying positive combinations involving the signed-in player. Keep these summaries private to that player. Respect historical lineup access before naming teammates. Do not include other players’ impact scores or league ranks in personal responses. Keep performance off the [player card](adr/0027-simple-player-card.md).
 
 Apply the [Players access checks](pickup-five-permissions.md#players-access-checks) on the server to all views, game logs and exports. League comparisons, named leaders and With or Without You require ranking access. An authorized league viewer can inspect a group’s record without opening another member’s private summary. Only the owner can see the data readiness report or experimental estimates. This restriction also applies when an estimate describes the signed-in player.
 
@@ -63,6 +63,8 @@ For scoring, assist and rebound shares, divide the player’s total by the team�
 Measure consistency by the standard deviation of [per-game EFF](pickup-five-experience.md#my-progress) across eligible games. Lower values mean less variation. Show the number of contributing games so readers can distinguish a short run from a sustained pattern.
 
 ## Clutch
+
+Use a published timeline when the scoring plays reproduce the final score, the lineup changes can be verified and the individual counts agree with the box score. History can preserve a complete timeline even when **Full play-by-play recorded** was left unchecked. Evaluate these games using the saved plays without changing the original checkbox or asking a scorer to republish. Totals alone cannot establish a clutch appearance.
 
 Check the score immediately **before** each play. The higher score must be at least 14 and the gap at most three. Recheck on every play, even if the game has already entered or left that range.
 

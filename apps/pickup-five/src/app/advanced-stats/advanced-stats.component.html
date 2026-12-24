@@ -202,12 +202,18 @@
               }
               <div class="identity">
                 <strong>{{ names([v.id]) }}</strong>
-                <small
-                  >{{ row.status }} · {{ row.n }}
-                  {{
-                    tab() === 'Clutch' ? 'clutch appearances' : 'of ' + v.games + ' games'
-                  }}</small
-                >
+                <small>
+                  @if (tab() !== 'Clutch') {
+                    {{ row.status }} · {{ row.n }} of {{ v.games }} games
+                  } @else if (!v.verifiedGames) {
+                    No verified play-by-play
+                  } @else if (!row.n) {
+                    No clutch plays while on court
+                  } @else {
+                    {{ row.status }} · {{ row.n }} clutch
+                    {{ row.n === 1 ? 'appearance' : 'appearances' }}
+                  }
+                </small>
               </div>
               <b class="value"
                 >{{ number(row.value, tab() !== 'Clutch' && metric().includes('Impact'))
@@ -216,7 +222,11 @@
                 }}</b
               >
             </summary>
-            @if (tab() === 'Clutch') {
+            @if (tab() === 'Clutch' && !v.verifiedGames) {
+              <p>
+                No published timeline matches the score, lineup and player totals for this period.
+              </p>
+            } @else if (tab() === 'Clutch') {
               <div class="grid">
                 <div>
                   <strong>{{ number(v.total) }}</strong>Total credit
@@ -235,8 +245,8 @@
                 </div>
               </div>
               <small
-                >{{ v.logs.length }} verified game logs · Winning baskets earn no extra
-                bonus.</small
+                >{{ v.verifiedGames }} of {{ v.games }} games verified · Winning baskets earn no
+                extra bonus.</small
               >
               @for (log of v.logs; track log.id) {
                 <div class="entry">

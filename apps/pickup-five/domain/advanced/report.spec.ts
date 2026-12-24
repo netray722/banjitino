@@ -48,6 +48,48 @@ it('uses the pre-play score, credits the helper and keeps zero appearances', () 
   expect(scorer.pts).toBe(100);
   expect(scorer.reb).toBeUndefined();
 });
+it('counts a complete History timeline that reaches 16–16', () => {
+  const g = finish();
+  g.published!.fullLog = false;
+  const r = report([g]);
+  expect(r.players.map((p) => p.appearances)).toEqual(Array(10).fill(1));
+  expect(r.players[1]).toMatchObject({ clutch: 3.5, assists: 1 });
+  expect(r.teams[0].run).toBe(2);
+  expect(report([g], person).players[0]).toMatchObject({ clutch: 4, winners: 1 });
+  const restricted = report([g, game({ id: 2 })], { ...person, can: (key) => key === 'ownStats' });
+  expect(restricted.players[0]).toMatchObject({
+    verifiedGames: 1,
+    games: 2,
+    appearances: 1,
+    logs: [],
+  });
+  expect(g.published!.fullLog).toBe(false);
+});
+it('replays an unchecked History lineup change at the recorded boundary', () => {
+  const g = finish();
+  const change: Play = { kind: 'sub', player: 5, other: 11, score: [12, 12] };
+  g.published!.fullLog = false;
+  g.published!.events.splice(12, 0, change);
+  g.roster = { starters: teams, subs: [[11], []] };
+  const r = report([g]);
+  expect(r.players.find((p) => p.id === 5)?.appearances).toBe(0);
+  expect(r.players.find((p) => p.id === 11)?.appearances).toBe(1);
+  change.score = [10, 12];
+  expect(report([g]).players.every((p) => p.appearances === 0)).toBe(true);
+});
+it('does not reconstruct missing scoring plays from hand-entered totals', () => {
+  const g = finish();
+  g.published!.fullLog = false;
+  g.published!.events.pop();
+  g.published!.totals = { 1: { pts: 18, fgm: 9, fga: 9 }, 2: { ast: 1 } };
+  expect(report([g]).players.every((p) => !p.verifiedGames)).toBe(true);
+  g.published!.events = [];
+  expect(report([g]).players.every((p) => !p.logs.length)).toBe(true);
+  const draft = finish();
+  draft.draft = draft.published;
+  delete draft.published;
+  expect(report([draft]).players.every((p) => !p.logs.length)).toBe(true);
+});
 it('reconciles timeline changes and does not invent corrected events', () => {
   const g = finish();
   g.published!.totals = { 2: { stl: 2 } };

@@ -9,7 +9,7 @@
       <span>PICKUP <i>FIVE</i></span>
     </h1>
     @if (p.loading()) {
-      <div class="pf-skeleton" role="status" aria-label="Checking access"></div>
+      <div class="access-status" role="status">Checking access…</div>
     } @else if (!p.online()) {
       <p role="status">Can’t verify access. Reconnecting…</p>
     } @else {
@@ -17,7 +17,7 @@
         @defer (on immediate) {
           <app-sign-in />
         } @placeholder {
-          <div class="pf-skeleton" role="status" aria-label="Checking access"></div>
+          <div class="access-status" role="status">Loading sign-in…</div>
         } @error {
           <p role="alert">Could not load sign-in. Reload to retry.</p>
         }

@@ -327,7 +327,7 @@ Keep the [shared roster](#roster-and-player-profiles) free of individual matchup
 
 ## My Progress
 
-Include a private [Advanced Stats summary](pickup-five-advanced-stats.md#views-and-privacy) with personal trends and qualifying positive lineup combinations. Keep these combinations out of other viewers’ profile views.
+Keep [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy) in its own Players view. Omit the Advanced Stats panel from all four My Progress sections.
 
 Keep My Progress in Players. Open `#progress` at that view. For `#progress/<gameId>`, open Game Log with the requested game expanded when authorized. Keep the originating History view available on Back.
 

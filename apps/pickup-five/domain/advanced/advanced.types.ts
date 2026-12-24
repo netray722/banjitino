@@ -65,6 +65,7 @@ export interface PlayerStats {
   clutch?: number;
   total: number;
   appearances: number;
+  verifiedGames: number;
   winners: number;
   assists: number;
   shooting?: number;

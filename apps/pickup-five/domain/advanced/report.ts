@@ -59,6 +59,7 @@ function playerRow(id: number, p: ReturnType<typeof accumulator>): PlayerStats {
     reb: share('reb'),
     clutch: logs.length ? total / logs.length : undefined,
     appearances: logs.length,
+    verifiedGames: p.logs.length,
     total,
     winners: p.logs.filter((l) => l.winner).length,
     assists: p.logs.filter((l) => l.assist).length,

@@ -1,4 +1,4 @@
-import type { Game, Line, Lines, Score, Teams } from '../pickup.types';
+import type { Game, Lines, Score, Teams } from '../pickup.types';
 import { CORE } from '../pickup.constants';
 import { box, record, replace } from '../scorebook/box-score';
 import type { ClutchLog, TeamResult } from './advanced.types';
@@ -53,9 +53,28 @@ export function evidence(game: Game, free: boolean, date: string) {
   ) as Teams;
   const active: Teams = [[...start[0]], [...start[1]]];
   const stints: { teams: Teams; delta: number }[] = [];
-  const fullLog = !!sheet?.fullLog && !result.conflict && !result.mismatch && !!game.score;
+  // History can publish complete play-by-play without the optional fullLog
+  // checkbox. Verify the running score independently of manual box totals.
+  const end = result.timeline.at(-1);
+  const verifiedScore =
+    !!(sheet?.complete || sheet?.fullLog) &&
+    !!game.score &&
+    !!end &&
+    end[0] === game.score[0] &&
+    end[1] === game.score[1] &&
+    !result.conflict &&
+    !result.mismatch;
+  const reliableSubstitutions =
+    sheet?.fullLog ||
+    events.every(
+      (event, index) =>
+        event.kind !== 'sub' ||
+        !event.score ||
+        event.score.every((value, side) => value === result.timeline[index][side]),
+    );
   const consistent =
-    fullLog &&
+    verifiedScore &&
+    reliableSubstitutions &&
     confirmed.every(Boolean) &&
     result.all
       .flat()
@@ -81,11 +100,13 @@ export function evidence(game: Game, free: boolean, date: string) {
     const before: Score = result.timeline[i - 1] ?? [0, 0],
       after = result.timeline[i];
     if (event.kind === 'sub') {
-      boundary(fullLog ? before : sheet?.fullLog ? undefined : event.score);
+      boundary(
+        verifiedScore && reliableSubstitutions ? before : sheet?.fullLog ? undefined : event.score,
+      );
       replace(active, event);
       continue;
     }
-    if (!fullLog) continue;
+    if (!verifiedScore) continue;
     const delta = after[0] - before[0] - (after[1] - before[1]);
     if (delta) run.push(delta);
     if (!consistent || hitTarget) continue;
@@ -122,7 +143,7 @@ export function evidence(game: Game, free: boolean, date: string) {
         played: !!line,
       });
     }
-  const teams = teamResults(game, date, result.all, fullLog ? run : (game.scoringRun ?? []));
+  const teams = teamResults(game, date, result.all, verifiedScore ? run : (game.scoringRun ?? []));
   return {
     full,
     confirmed,
