@@ -1,4 +1,5 @@
 import { appearanceSchema } from './appearance';
+import { forgetPlaystyle } from '../domain/advanced/composition';
 import { z } from 'zod';
 import { accessDigest } from './organizer-access';
 import { guarded } from './member-store';
@@ -232,6 +233,7 @@ export async function memberAction(t: Transaction, raw: unknown) {
       );
       guarded(t, 'DELETE FROM photo_uploads WHERE actor=? AND ', subject);
       guarded(t, 'INSERT OR IGNORE INTO unclaimed_history SELECT ? WHERE ', subject);
+      forgetPlaystyle(league, subject);
       delete self.nickname;
       delete self.photo;
       t.saveLeague = true;

@@ -119,6 +119,10 @@ function merge(l: League, id: number, dup: number) {
         !(gameIncludes(g, dup) && gameIncludes(g, id)),
         'Both profiles appear in the same game.',
       );
+      if (g.composition?.[dup]) {
+        g.composition[id] = g.composition[dup];
+        delete g.composition[dup];
+      }
       for (const roster of [g.roster, g.draft?.roster, g.published?.roster])
         if (roster)
           for (const team of [...roster.starters, ...roster.subs])
@@ -422,6 +426,13 @@ export function apply(
           finish(l, n, a.winner, score);
           const game = n.games.at(-1)!;
           if (tracker?.basket === 1) game.basket = 1;
+          if (tracker?.mode === 'Live') {
+            game.scoringRun = tracker.events.map(
+              (e) =>
+                (e.side ? -1 : 1) *
+                (e.kind === 'free' ? 1 : tracker.basket + Number(e.kind === 'three')),
+            );
+          }
           if (tracker?.mode === 'Advanced' && live) {
             game.draft = liveDraft(live);
             box(game, game.draft, n.free, true);

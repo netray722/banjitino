@@ -600,6 +600,29 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   assert.equal(view.membership.members.find((m) => m.player === 3).roleName, 'Admin');
   await p.post('viewBoard', { ranked: true }, 403);
   await q.post('viewBoard', {}, 403);
+  for (const member of [p, q]) {
+    const { advanced } = await member.post('viewAdvanced', { ranked: true, owner: true, id: 3 });
+    assert.equal(advanced.ranked, false);
+    assert.deepEqual(
+      advanced.players.map((x) => x.id),
+      [member === p ? 3 : 4],
+    );
+    assert.equal(advanced.validation, undefined);
+    assert.equal(advanced.coverage, undefined);
+    assert.deepEqual(advanced.comparisons, []);
+    assert.deepEqual(advanced.teams, []);
+    await member.post(
+      'advancedMinimums',
+      { limits: { box: 2, adjusted: 3, clutch: 1, small: 1, large: 1 } },
+      403,
+    );
+  }
+  const limits = { box: 11, adjusted: 21, clutch: 4, small: 4, large: 2 };
+  await owner.post('advancedMinimums', { limits });
+  const analysis = (await owner.post('viewAdvanced')).advanced;
+  assert.equal(analysis.ranked, true);
+  assert.ok(analysis.coverage.length > 0);
+  assert.deepEqual(analysis.limits, limits);
   const standings = (await owner.post('viewBoard', { ranked: true })).rows;
   assert.equal(typeof standings[0].mvp, 'number');
   assert.deepEqual(standings[0].games, []);
@@ -769,6 +792,12 @@ test('run a night with a guest kiosk and server-balanced teams, then close it', 
   assert.deepEqual(live.score, [2, 0]);
   assert.equal(live.tracker.events.length, 0);
   await p.post('finish', { winner: 0, score: [2, 0] });
+  const recorded = (await owner.get()).league.nights.at(-1).games.at(-1);
+  assert.deepEqual(recorded.scoringRun, [2]);
+  assert.equal(Object.keys(recorded.composition).length, 10);
+  assert.equal((await spectator.get()).league.nights.at(-1).games.at(-1).composition, undefined);
+  assert.equal((await owner.post('viewAdvanced', { night: court.id })).advanced.teams[0].run, 2);
+  await kiosk.post('viewAdvanced', {}, 403);
   await p.post('closeNight');
   assert.equal((await p.get()).role, 'player');
   await kiosk.get('', 403);

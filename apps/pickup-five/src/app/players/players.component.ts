@@ -9,10 +9,20 @@ import { CheckIn } from '../check-in/check-in.component';
 import { MyProgress } from '../membership/my-progress/my-progress.component';
 import { Statistics } from '../statistics/statistics.component';
 import { Leaders } from '../leaders/leaders.component';
+import { AdvancedStats } from '../advanced-stats/advanced-stats.component';
 
 @Component({
   selector: 'app-players',
-  imports: [ChoiceSegments, SportIcon, PlayerCard, CheckIn, MyProgress, Statistics, Leaders],
+  imports: [
+    ChoiceSegments,
+    SportIcon,
+    PlayerCard,
+    CheckIn,
+    MyProgress,
+    Statistics,
+    Leaders,
+    AdvancedStats,
+  ],
   templateUrl: './players.component.html',
   styleUrl: './players.component.scss',
 })
@@ -53,6 +63,9 @@ export class Players implements OnInit {
     ...(this.p.subject() && this.p.can('ownStats') ? ['My Progress'] : []),
     'Roster',
     ...(this.p.can('allStats') ? ['Statistics'] : []),
+    ...(this.p.rankings() || (this.p.subject() && this.p.can('ownStats'))
+      ? ['Advanced Stats']
+      : []),
     ...(this.p.rankings() ? ['Leaderboards', 'MVP Race', 'Awards'] : []),
   ]);
   protected readonly tab = computed(() => {
@@ -136,7 +149,8 @@ export class Players implements OnInit {
     if (this.loading()) return;
     this.failed.set(false);
     if (!refresh) this.p.boardRows.set([]);
-    if (!this.p.can('allStats') || ['My Progress', 'Roster'].includes(this.tab())) return;
+    if (!this.p.can('allStats') || ['My Progress', 'Roster', 'Advanced Stats'].includes(this.tab()))
+      return;
     if (
       (this.period() === 'Night' && !this.night()) ||
       (this.period() === 'Season' && !this.season())

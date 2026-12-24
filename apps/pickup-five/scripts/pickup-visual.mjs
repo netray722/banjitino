@@ -14,6 +14,7 @@ const bundle = buildSync({
   stdin: {
     contents: `
     export { apply } from './domain/league';
+    export { advancedReport } from './domain/advanced/report';
     export { startingAvatar, seasonBorder } from './domain/player-face/card';
     export { EMPTY } from './domain/pickup.constants';
     export { DEFAULT_ROLES } from './domain/organizer/access.constants';
@@ -25,7 +26,7 @@ const bundle = buildSync({
   platform: 'node',
   format: 'esm',
 });
-const { apply, startingAvatar, seasonBorder, EMPTY, DEFAULT_ROLES } = await import(
+const { apply, advancedReport, startingAvatar, seasonBorder, EMPTY, DEFAULT_ROLES } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
 );
 
@@ -197,6 +198,24 @@ async function review(browser, theme, role) {
           row.emailBound = !!body.email;
           return route.fulfill({ json: { ...state, key: 'synthetic-' + ++invitations } });
         }
+        case 'viewAdvanced': {
+          const ids = state.league.players.slice(0, 10).map((p) => p.id);
+          const games = Array.from({ length: 6 }, (_, i) => ({
+            id: 900 + i,
+            teams: [ids.slice(0, 5), ids.slice(5)],
+            winner: i === 0 ? 1 : 0,
+            score: i === 0 ? [12, 17] : [17, 12],
+            changes: [],
+          }));
+          const advanced = advancedReport(
+            state.league,
+            [{ date: '2026-12-20', games }],
+            { ...state, can: () => true },
+            body.personal,
+          );
+          state.revision++;
+          return route.fulfill({ json: { role: state.role, advanced } });
+        }
         case 'viewBoard': {
           const rows = body.ranked
             ? state.league.players.slice(0, 5).map(({ id }, i) => ({
@@ -279,6 +298,13 @@ async function review(browser, theme, role) {
       await verify(width);
       if (width === 375 || width === 1280) await capture(stage);
     }
+  }
+  async function checkInlineRefresh() {
+    const refresh = button('Refresh');
+    const box = await refresh.boundingBox();
+    const heading = await refresh.locator('..').locator('h1,h2').boundingBox();
+    assert.ok(box.width >= 44 && box.width <= 48 && box.height >= 44);
+    assert.ok(box.y < heading.y + heading.height && box.y + box.height > heading.y, stage);
   }
   async function capture(name) {
     await page.screenshot({
@@ -636,7 +662,8 @@ async function review(browser, theme, role) {
       await page.getByText('No matching players.', { exact: true }).waitFor();
       assert.equal(await page.getByText('No games yet').count(), 0);
       await findPlayer.fill('');
-      await measure('statistics', undefined, [1280, 375]);
+      await measure('statistics', checkInlineRefresh, [1280, 375, 320]);
+      await page.setViewportSize({ width: 375, height: 844 });
       await page.getByLabel('Player view', { exact: true }).selectOption('Roster', { force: true });
       await button('Manage roster').waitFor();
       await button('Manage roster').tap();
@@ -1109,6 +1136,17 @@ async function review(browser, theme, role) {
       }
     }
     if (role === 'owner') {
+      stage = 'advanced stats';
+      await page
+        .getByLabel('Player view', { exact: true })
+        .selectOption('Advanced Stats', { force: true });
+      const analysis = page.locator('app-advanced-stats');
+      await analysis.locator('.readiness').waitFor();
+      await analysis.getByRole('button', { name: 'Lineups', exact: true }).click();
+      await analysis.getByText('83.3%', { exact: true }).first().waitFor();
+      await measure('advanced-lineups', checkInlineRefresh, [1280, 375, 320]);
+      await analysis.getByRole('button', { name: 'Clutch', exact: true }).click();
+      await analysis.getByText(/Clutch Impact per appearance/).waitFor();
       stage = 'leaderboards';
       await page
         .getByLabel('Player view', { exact: true })

@@ -1,4 +1,5 @@
 import { BackStack } from './navigation/back-stack';
+import type { AdvancedReport } from '../../domain/advanced/advanced.types';
 import type { Activity, Permission } from '../../domain/organizer/access.types';
 import { Service, computed, signal, inject, DestroyRef } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -58,6 +59,7 @@ export class Pickup {
   readonly preview = signal(false);
   readonly playersView = signal('');
   readonly boardRows = signal<BoardRow[]>([]);
+  readonly advanced = signal<AdvancedReport | undefined>(undefined);
   readonly rankings = computed(() => this.can('allStats') && this.can('viewRankings'));
   readonly reviewedGames = signal<PersonalGame[]>([]);
   readonly editing = signal(0);
@@ -252,6 +254,7 @@ export class Pickup {
     return undefined;
   }
   private accept(s: Snapshot) {
+    if (s.revision !== this.state().revision) this.advanced.set(undefined);
     if (
       this.interrupted &&
       (s.subject !== this.interrupted.subject || !s.access?.permissions.includes('ownProfile'))
@@ -264,6 +267,7 @@ export class Pickup {
       JSON.stringify(s.access) !== JSON.stringify(this.state().access)
     ) {
       this.boardRows.set([]);
+      this.advanced.set(undefined);
       this.stack.reset();
       this.lastSettingsSection = undefined;
       this.routeScroll.clear();
@@ -339,7 +343,10 @@ export class Pickup {
       !this.stack.discardDrafts()
     )
       return false;
-    if (this.preview() && !['viewBoard', 'viewStats', 'viewGame'].includes(data.type)) {
+    if (
+      this.preview() &&
+      !['viewBoard', 'viewStats', 'viewGame', 'viewAdvanced'].includes(data.type)
+    ) {
       this.error.set('Read-only Player preview. Exit preview to make changes.');
       return false;
     }
@@ -348,8 +355,16 @@ export class Pickup {
     this.message.set('');
     ++this.request;
     try {
+      const before = this.state();
       const reply = await firstValueFrom(
-        this.http.post<Snapshot & { key?: string; games?: PersonalGame[]; rows?: BoardRow[] }>(
+        this.http.post<
+          Snapshot & {
+            key?: string;
+            games?: PersonalGame[];
+            rows?: BoardRow[];
+            advanced?: AdvancedReport;
+          }
+        >(
           this.api,
           { ...data, revision: this.state().revision },
           { headers: this.previewHeaders, timeout: 20000 },
@@ -370,6 +385,17 @@ export class Pickup {
           this.accept({ league: EMPTY, revision: -1, role: reply.role });
         if (data.type !== 'viewStats' && data.type !== 'viewGame') this.editing.set(0);
         await this.refresh(true);
+        const current = this.state();
+        if (
+          reply.advanced &&
+          current.revision === before.revision + 1 &&
+          current.role === before.role &&
+          current.subject === before.subject &&
+          current.permissionsKey === before.permissionsKey &&
+          current.owner === before.owner &&
+          JSON.stringify(current.access) === JSON.stringify(before.access)
+        )
+          this.advanced.set(reply.advanced);
       }
       this.message.set(msg);
       if (msg)

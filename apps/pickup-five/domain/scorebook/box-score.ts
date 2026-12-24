@@ -35,7 +35,7 @@ export function participants(start: Teams, events: Play[]) {
 function add(line: Line, key: Key, n = 1) {
   line[key] = (line[key] ?? 0) + n;
 }
-function record(lines: Lines, active: Teams, e: Play, free: boolean, basket: number) {
+export function record(lines: Lines, active: Teams, e: Play, free: boolean, basket: number) {
   const side: Side = active[0].includes(e.player) ? 0 : 1;
   const team = active[side],
     opponents = active[1 - side];

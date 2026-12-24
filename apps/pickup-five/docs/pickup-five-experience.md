@@ -123,7 +123,7 @@ A signed-in owner with a linked player chooses **Avatar → Preview as Player**.
 
 ## Players
 
-Offer My Progress, Roster, Statistics, Leaderboards, MVP Race and Awards according to the [viewer’s permissions](pickup-five-permissions.md#players-access-checks). A standard Player sees My Progress and Roster. Keep My Progress available to linked administrators with personal statistics access. Use secondary tabs where they fit and a labeled view selector on narrow screens. Omit the selector when only one view is available.
+Offer My Progress, Roster, Statistics, [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), Leaderboards, MVP Race and Awards according to the [viewer’s permissions](pickup-five-permissions.md#players-access-checks). A standard Player sees My Progress, Roster and their own Advanced Stats. Keep My Progress available to linked administrators with personal statistics access. Use secondary tabs where they fit and a labeled view selector on narrow screens. Omit the selector when only one view is available.
 
 | First visit this session                                    | Open        |
 | ----------------------------------------------------------- | ----------- |
@@ -326,6 +326,8 @@ Offer All games and My games. Show date, final score and expandable named teams 
 Keep the [shared roster](#roster-and-player-profiles) free of individual matchup lookup, participation rankings and detailed absence calendars. Apply the [visibility matrix](pickup-five-permissions.md#visibility) on the server.
 
 ## My Progress
+
+Include a private [Advanced Stats summary](pickup-five-advanced-stats.md#views-and-privacy) with personal trends and qualifying positive lineup combinations. Keep these combinations out of other viewers’ profile views.
 
 Keep My Progress in Players. Open `#progress` at that view. For `#progress/<gameId>`, open Game Log with the requested game expanded when authorized. Keep the originating History view available on Back.
 

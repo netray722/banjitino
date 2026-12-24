@@ -7,6 +7,19 @@
       </button>
     } @else if (tab() === 'Roster' && canManage() && !managing()) {
       <button class="primary" (click)="manage(true)">Manage roster</button>
+    } @else if (
+      !managing() && ['Statistics', 'Leaderboards', 'MVP Race', 'Awards'].includes(tab())
+    ) {
+      <button
+        class="icon refresh"
+        [class.refreshing]="loading()"
+        [attr.aria-label]="failed() ? 'Retry' : 'Refresh'"
+        [title]="(failed() ? 'Retry ' : 'Refresh ') + tab()"
+        [disabled]="p.busy()"
+        (click)="reload(true)"
+      >
+        <pf-icon name="refresh" />
+      </button>
     }
   </div>
   @if (tabs().length > 1) {
@@ -47,6 +60,14 @@
     }
     @if (personal() || p.can('allStats')) {
       <app-my-progress [other]="!personal()" [overviewPlayer]="p.focusPlayer() ? undefined : v" />
+      @if (personal() && tab() === 'My Progress' && !p.focusPlayer()) {
+        <details class="panel">
+          <summary #summary>My advanced stats</summary>
+          @defer (on interaction(summary)) {
+            <app-advanced-stats [personal]="true" />
+          }
+        </details>
+      }
     }
   }
   @if (managing() && canManage()) {
@@ -144,6 +165,12 @@
           <p>No matching players.</p>
         }
       </div>
+    } @else if (tab() === 'Advanced Stats') {
+      @defer (on immediate) {
+        <app-advanced-stats />
+      } @placeholder {
+        <p role="status">Loading advanced stats…</p>
+      }
     } @else if (tab() !== 'My Progress') {
       <div class="filters">
         @if (tab() === 'Statistics') {
@@ -199,14 +226,6 @@
             }</select
           ><pf-segments [field]="pfChoice6" />
         }
-        <button
-          class="refresh"
-          [class.refreshing]="loading()"
-          [disabled]="p.busy()"
-          (click)="reload(true)"
-        >
-          {{ failed() ? 'Retry' : 'Refresh' }}
-        </button>
       </div>
       @if (failed()) {
         <p role="alert">

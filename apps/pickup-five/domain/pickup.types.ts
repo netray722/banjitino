@@ -114,6 +114,8 @@ export interface ScoreTracker {
   undone: CourtEvent[];
 }
 export interface Game {
+  scoringRun?: number[];
+  composition?: Record<number, Pick<Player, 'positions' | 'playstyle'>>;
   name?: string;
   free?: boolean;
   roster?: Roster;
@@ -183,6 +185,7 @@ export interface MvpMinimums {
   coverage: number;
 }
 export interface League {
+  advancedMinimums?: import('./advanced/advanced.types').AdvancedMinimums;
   mvpMinimums?: MvpMinimums;
   trash?: TrashItem[];
   players: Player[];
