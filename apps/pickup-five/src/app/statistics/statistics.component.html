@@ -70,7 +70,7 @@
         } @empty {
           <tr>
             <td [attr.colspan]="columns().length + (summary() || !showRank() ? 0 : 1)">
-              No games yet
+              {{ filtered() ? 'No matching players.' : 'No games yet' }}
             </td>
           </tr>
         }

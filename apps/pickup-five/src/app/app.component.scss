@@ -67,3 +67,16 @@ fieldset {
 #accountMenu button:focus-visible {
   background: var(--hover);
 }
+
+.toast[role='status'] {
+  top: auto;
+  bottom: 20px;
+}
+@media (max-width: 850px) {
+  .toast[role='status'] {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  main:has(.dock) .toast[role='status'] {
+    bottom: calc(150px + env(safe-area-inset-bottom));
+  }
+}

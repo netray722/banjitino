@@ -1,0 +1,39 @@
+@let season = active();
+<form
+  #open
+  pfDraft
+  #openGuard="pfDraft"
+  class="stack"
+  [class.panel]="!modal()"
+  (submit)="$event.preventDefault(); start(open, openGuard)"
+>
+  <div>
+    <h2>Start a night</h2>
+    <p>Open Nights count toward nightly and career results only.</p>
+  </div>
+  @if (season) {
+    <label
+      >Night type
+      <select name="season">
+        <option [value]="season.id">Season Night · {{ season.name }}</option>
+        <option value="0">Open Night</option>
+      </select>
+    </label>
+  } @else {
+    <strong>Open Night</strong><input type="hidden" name="season" value="0" />
+  }
+  <div class="pair">
+    <label>Night name<input required name="name" placeholder="Friday pickup" /></label
+    ><label>Date<input type="date" required name="date" [value]="today" /></label>
+  </div>
+  <label><input type="checkbox" name="free" /> Enable free throws</label>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <div class="actions">
+    @if (modal()) {
+      <button type="button" [disabled]="p.busy()" (click)="cancelled.emit()">Cancel</button>
+    }
+    <button class="primary" [disabled]="p.busy()">Start a night</button>
+  </div>
+</form>

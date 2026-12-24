@@ -6,16 +6,16 @@ Approved design for [Pickup Five membership](pickup-five-membership.md). Use the
 
 For signed-in members, use one navigation bar in the desktop header and a fixed bottom bar on mobile. Keep the Pickup Five wordmark on one line. Show only destinations the effective role can use. Keep theme and avatar controls reachable. Keep the restricted kiosk and display screens separate.
 
-Use the top-right avatar menu for account actions. Put **My Profile** first and separate **Sign out** at the bottom. Show **My Progress** for linked members with personal access and **Preview as Player** for linked owners. Keep the shortcut to My Profile on the member’s own player card. Keep account actions out of the Settings header and footer.
+Order the top-right avatar menu as **My Profile**, **My Account**, **Device preferences**, **Preview as Player** and a separated **Sign out**. Offer preview only to linked owners. Keep [My Progress](#my-progress) under [Players](#players) and omit it from the avatar menu. Keep account actions out of the Settings header and footer.
 
 | Destination | What belongs here                                                                               |
 | ----------- | ----------------------------------------------------------------------------------------------- |
 | Court       | Check-in, teams, queue, live games and scoring                                                  |
-| Players     | Registration, roster management, player profiles, statistics and rankings                       |
+| Players     | My Progress, registration, roster management, player profiles, statistics and rankings          |
 | History     | Past nights, games, results and authorized box score work                                       |
 | Settings    | League configuration, membership, roles and system controls. Hide when no section is available. |
 
-Remove the separate header links for My Progress, Roster and Statistics. Keep links from tasks such as check-in to the appropriate player action. Avoid duplicating the management screen in Settings.
+Keep links from tasks such as check-in to the appropriate player action. Keep roster management in [Roster](#roster-and-player-profiles).
 
 Keep the orange accent, circular avatars and light and dark themes. Use condensed sports lettering for branding and major headings. Use legible text for names, controls and numeric data. Align columns, reduce empty panel space and use consistent tabs, badges and menus.
 
@@ -55,6 +55,21 @@ Use one switch for two spacing levels across Pickup Five. Reduce card padding, g
 **Acceptance check.** Open Device preferences as a Player and as the Owner. Switch Compact spacing on and off without leaving the panel. Measure the change in row heights and section gaps in the panel and representative lists on Court, Players, History and Settings where permitted. Reload to check persistence. Repeat on a phone and desktop with Large text enabled. Labels must remain readable and touch targets must stay separate.
 
 ## Court and registration
+
+### Court before and during play
+
+Match the main action and information to the current stage. Show actions only to members who can use them. Keep the courtside display read-only and the kiosk limited to attendance and registration.
+
+| Stage | What to show |
+| --- | --- |
+| No active night | A compact jersey illustration, **Start a night** and **Register** where permitted, then recent results with one History link. Hide the empty lineup, scoreboard and queue. |
+| Check-in | Show arrivals once, with the number still needed for ten. Offer **Check me in** to eligible members, then show their checked-in status. Distinguish organizer check-in from self check-in. |
+| Teams ready | Label the two proposed lineups **Proposed teams**. Show who is waiting and let authorized organizers review the teams and start the game. |
+| Live game | Give the scoreboard, **On court** lineups and **Up next** queue priority. Keep the current scoring mode, pause state and permitted scoring or finishing actions visible. |
+
+**Start a night** opens a dialog on Court for organizers with permission. Ask for the night name, date, night type and free-throw setting. Default to today, use the [night type rules](#season-nights-and-open-nights) and leave free throws off initially. On success, close the dialog and show check-in immediately on Court. Cancel returns to idle Court. Keep entered values on failure.
+
+**Acceptance check.** With no active night, a player can reach recent results without scrolling past ten empty spots. With nine checked in, show nine players once and “1 more to play”. With eleven and a proposal, show ten assigned and one waiting. Only use “On court” once the game starts. Finishing a game returns to the stage that matches the next lineup.
 
 ### Season Nights and Open Nights
 
@@ -108,7 +123,7 @@ A signed-in owner with a linked player chooses **Avatar → Preview as Player**.
 
 ## Players
 
-Offer My Progress, Roster, Statistics, Leaderboards, MVP Race and Awards in one place. Filter before rendering. A standard Player sees My Progress and Roster. Linked administrators keep My Progress with personal access. Use secondary tabs where they fit and a labeled view selector on narrow screens.
+Offer My Progress, Roster, Statistics, Leaderboards, MVP Race and Awards according to the [viewer’s permissions](pickup-five-permissions.md#players-access-checks). A standard Player sees My Progress and Roster. Keep My Progress available to linked administrators with personal statistics access. Use secondary tabs where they fit and a labeled view selector on narrow screens. Omit the selector when only one view is available.
 
 | First visit this session                                    | Open        |
 | ----------------------------------------------------------- | ----------- |
@@ -116,15 +131,17 @@ Offer My Progress, Roster, Statistics, Leaderboards, MVP Race and Awards in one 
 | Registration or attendance helper without league statistics | Roster      |
 | Standard Player                                             | My Progress |
 
-Remember the last permitted view during the session. Returning from a profile restores the originating view, period, search, filters, sort and scroll position. If access changes, discard restricted content and choose an available view. Clear remembered state on sign-out.
+Remember the last permitted view during the session. An explicit link to a view or game takes priority over the remembered tab. Returning from a profile restores the originating view, period, search, filters, sort and scroll position. If access changes, discard restricted content and choose an available view. Clear remembered state on sign-out.
 
 ### Roster and player profiles
 
-Display active players in a searchable grid with position filters. Each roster entry shows the same complete, static [player card](#player-card) as the player profile. Selecting a card opens the profile. Keep the “You” marker and permitted management actions distinct from the card details.
+Display active players in a searchable grid with position filters. Each roster entry shows the same complete, static [player card](#player-card) as the player profile. Selecting a card opens the profile. Mark the member’s own card with “You”.
+
+Show **Manage roster** only on Roster and only to members with a permitted management action. Inside, offer **Add player** to members with registration access. Keep registration shortcuts on Court and at check-in. Remove the general **Manage** button from individual profiles.
 
 Use one card per row on phones, two on tablets and three on wide desktops when space permits. Preserve the landscape proportions and keep player names legible at every size.
 
-Statistics rows and leaderboard entries lead to the same player profile. My Progress opens that profile for the signed-in member. Keep the card above the available sections. Show additional participation totals only to viewers with access.
+Statistics rows and leaderboard entries lead to the same player profile as Roster. My Progress opens the signed-in member’s own player profile. Keep the card above the available sections and the shortcut to My Profile on the member’s own card. Show additional participation totals only to viewers with access.
 
 | Viewer                                  | What the profile shows                                                                                                                 |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,13 +149,15 @@ Statistics rows and leaderboard entries lead to the same player profile. My Prog
 | Self with personal access               | Overview, Progress, Game Log, Personal Bests, private Chemistry and Rivals, and permitted correction and profile actions               |
 | Owner or another viewer with `allStats` | Overview, Progress, Game Log and Personal Bests. Check management actions separately. Never show another player’s Chemistry or Rivals. |
 
-Use the Overview for per-game highlights, shooting, participation and a trend preview. Keep administrative actions in a separate menu. Keep account credentials and sign-in settings out of other players’ profiles.
+Use the Overview for per-game highlights, shooting, participation and a trend preview. Keep account credentials and sign-in settings in [My Account](#my-account).
 
 ### Statistics and rankings
 
 Offer nightly leaderboards and awards for each Open Night under the existing ranking permissions and nightly minimums. Keep Open Nights out of season leaderboards, season awards and the MVP Race.
 
-Open Statistics on the current season’s **Per Game** table. Put summary highlights above the table. Offer Night, Season including past seasons, and Career. Switch among Per Game, Totals, Advanced and Coverage. Keep the player column and headers visible while scrolling. Support player search and keyboard sorting. Show the active sort direction. Open the selected profile without losing table position.
+Open Statistics on the current season’s **Per Game** table. Offer Night, Season including past seasons, and Career. Switch among Per Game, Totals, Advanced and Coverage. Keep the player column and headers visible while scrolling. Support player search and keyboard sorting. Show the active sort direction. Open the selected profile without losing table position.
+
+Put the table directly below the mode controls. Move the period summary into a compact footer below the table. Separate each count from its label and let the groups wrap on phones. For example, “18 players · Most games played 7 · 105 complete player lines”. Keep these totals scoped to the selected period even when search filters the rows.
 
 Include every player who appeared in the selected period, including guests and players later archived. Night and Career include Open Nights. Season includes only the selected season’s nights. Retain participation when a game has no recorded statistics. Distinguish an empty period from a search with no matches. Keep a player with zero production visible.
 
@@ -228,9 +247,13 @@ Give buttons, links, icon actions and checkbox labels a touch area of at least 4
 
 For all forms, show field errors next to their inputs and associate them with the relevant field. Focus the first invalid field on submission. Preserve entered values for correction and clear stale errors when changing modes. Keep service errors separate from field validation.
 
-Use segments for two to four short choices where they fit. For four short view choices such as the Statistics modes and My Progress sections, prefer one row, then a balanced two-by-two grid on phones. Switch to a labeled dropdown when labels no longer fit. Preserve the current selection on resize. Keep the separate Players view selector on narrow screens.
+Use segments for two to four short choices where they fit. For four short view choices such as the Statistics modes and My Progress sections, prefer one row, then a balanced two-by-two grid on phones. Switch to a labeled dropdown when labels no longer fit. Preserve the current selection on resize. Keep the separate Players view selector on narrow screens when multiple views are available.
 
-Use a dropdown for five to ten choices. Add search at eleven choices. Show the current value and a checkmark. On mobile, use a titled bottom sheet for long lists. Support arrows, Enter, Escape and touch. Dismissal preserves the value and restores focus. Keep actions in action menus.
+Use a simple dropdown for 5–15 choices. At 16 or more, add one search field with a label that names the choices, such as **Search metrics**. Keep the current value on the trigger. Mark the selected row with a subtle highlight and checkmark. Omit the redundant title and repeated value above the list. Align the field and rows with consistent spacing. Give keyboard focus a clear outline inside the menu.
+
+On desktop, open beside the trigger and keep the menu within the viewport. On phones, open long lists in an accessibly labeled bottom sheet. Focus the sheet when it opens by touch so the keyboard stays closed until the member taps search. Support arrows, Enter, Escape and touch. Dismissal preserves the value and restores focus. Keep actions in action menus.
+
+**Acceptance check.** The 12 leaderboard metrics and 15 correction statistics open without search. A 16th choice enables search. Verify the selected row remains visible and the keyboard stays closed when opening the 20 chart metrics by touch.
 
 The whole heading toggles each independent section. Rotate the right chevron over 180 ms unless motion is reduced. Restore ordinary sections when returning in the same session. Start sensitive and destructive sections collapsed and clear remembered state at sign-out. Give checkboxes a 20 px outline, contrasting tick, independent focus ring and a clickable row at least 44 px tall. Use switches for immediate settings.
 
@@ -240,19 +263,31 @@ Back dismisses the top overlay, then leaves the current detail. Keep the previou
 
 Show progress on the active action while registering, creating an invitation or saving a profile. Prevent duplicate requests. On failure, keep the draft and place retry guidance beside the submit action.
 
+### Loading and refreshing
+
+Keep headings, filters and navigation in place while data arrives. On first load or a change of period, reserve the space for cards, tables and charts with matching placeholders. Announce loading to screen readers without inserting a visible line of text above the content.
+
+During a refresh of the same view and period, keep authorized data visible and show progress inside the existing refresh control. Clear restricted content immediately on sign-out or loss of access. On failure, offer a retry and identify any retained results as out of date.
+
+**Acceptance check.** Slow the connection and open Statistics, Leaderboards and MVP Race. The controls stay in place. Show no temporary zero totals or empty states. After loading, distinguish “No games yet” from “No matching players” and show only the applicable message.
+
 ## Sign-in and Profile
 
 - On phones, place the orange Pickup Five logo and form directly on the page with subtle court markings above the logo. Keep the centered card on wider screens. Reserve condensed sports lettering for branding and major headings.
 - Keep the welcome text, Google button, “or use email” divider, labeled email and password fields, orange **Sign in** button, email code link and “New player? Ask an admin for an invite.” in that order. Place **Forgot password?** beside the password label and the accessible show/hide button inside the field. Match control widths and keep autofilled text legible.
-- Use the [Google-rendered button](https://developers.google.com/identity/gsi/web/reference/js-reference#theme) for sign-in, invitation claims and linking in Profile. Center the logo with **Continue with Google** in a pill. Match the app theme with `outline_dark` or `outline` and fit the available width up to Google’s 400 px limit. Hide the divider when Google is unavailable.
+- Use the [Google-rendered button](https://developers.google.com/identity/gsi/web/reference/js-reference#theme) for sign-in, invitation claims and linking in My Account. Center the logo with **Continue with Google** in a pill. Match the app theme with `outline_dark` or `outline` and fit the available width up to Google’s 400 px limit. Hide the divider when Google is unavailable.
 - Carry the design through invitation confirmation, account creation, code entry and password reset. Verify narrow screens, keyboard navigation, visible focus, errors and autofill. No recovery link for owners on the public screen. Test normal owner entry and separate emergency access independently.
 - Send branded HTML and plain text for verification, sign-in and recovery. State the purpose, show the existing code as large high-contrast selectable digits, preserve leading zeros and allow copying as one code. Include the 10-minute expiry, never-share warning and instructions to ignore unsolicited mail. Test both formats with images disabled.
 
 ### My Profile
 
-Show the saved player card with **Customize** and the authorized **My Progress** shortcut. Keep account settings behind the gear. Members with profile editing access can change their avatar, playstyle and preferred positions. Keep the registered name and jersey number read-only. Changes to those fields follow the roster approval process.
+Open **My Profile** directly to the player card and permitted controls. On wide screens, place the live preview on the left and the full editor on the right. On narrow screens, stack them in normal page flow with the card first. Never pin the card over the choices. Keep the registered name and jersey number read-only.
 
-**Customize** opens one screen with the live card preview at the top, followed by avatar choices, playstyle and preferred positions. Place **Save** and **Cancel** at the bottom. Keep all choices on this screen without tabs or additional menus. Save publishes the private draft across devices. Cancel and Back protect unsaved edits. Keep the draft on a failed save so the member can retry. Device preferences stay local.
+Members with editing access can change avatar choices, playstyle and preferred positions immediately. Show **Save** and **Cancel** when the draft differs from the saved card. Save publishes the draft across devices. Cancel restores the saved card. Protect unsaved edits on Back and keep the draft if saving fails.
+
+On phones, show **Preview card** only while the card is offscreen. Keep the button clear of the options, save actions and bottom navigation. Open a temporary preview of the current draft. Dismissing it restores focus and the editing position without saving or discarding changes.
+
+**Acceptance check.** At 375 px, scroll and tab from Hairstyle through Preferred positions. Every option and its focus outline stays visible when focused. At 1280 px, verify that the preview updates alongside the controls. In both layouts, changing an option and restoring its saved value hides the save actions.
 
 #### Player card
 
@@ -274,6 +309,12 @@ Use [the current season’s card design](adr/0027-simple-player-card.md#seasonal
 - One of those Season Nights is corrected to an Open Night. Both cards now show Silver and `LV. 7`.
 - When the next season begins, the player starts with the Standard border and keeps `LV. 7` and their chosen avatar.
 
+### My Account
+
+Open **My Account** directly from the avatar menu. Remove the gear from My Profile. Group sign-in and security options, league information and **My requests** here. Keep [Delete account](pickup-five-membership.md#delete-account) separate and collapsed.
+
+Members with profile editing access can request a change to their registered name or jersey number. Keep the approved values on the card until approval. Show the member’s own profile and statistics requests with their status and any review reason. Preserve account access for members without card editing permission. Keep owner recovery and read-only preview restrictions in place.
+
 ## History and Roster
 
 Label each night **Season Night** with the season name or **Open Night**. Offer **All Nights**, **Season Nights** with a season selector, and **Open Nights**. An Open Night in the middle of a season appears under All Nights and Open Nights only. Keep this filter independent of All games and My games.
@@ -283,6 +324,8 @@ Offer All games and My games. Show date, final score and expandable named teams 
 Keep the [shared roster](#roster-and-player-profiles) free of individual matchup lookup, participation rankings and detailed absence calendars. Apply the [visibility matrix](pickup-five-permissions.md#visibility) on the server.
 
 ## My Progress
+
+Keep My Progress in Players. Open `#progress` at that view. For `#progress/<gameId>`, open Game Log with the requested game expanded when authorized. Keep the originating History view available on Back.
 
 Use the same chart in My Progress and authorized individual player views. Default to current Season and Efficiency (EFF). Offer metric and period selectors, including past seasons, Career and Night. Allow selection of recorded box score metrics including shooting percentages. Keep recent games, personal bests, participation and correction requests accessible.
 

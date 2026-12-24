@@ -1,37 +1,62 @@
-:host {
-  display: block;
-  max-width: 36rem;
-  margin: auto;
-}
 fieldset {
   margin: 0;
   padding: 0;
   border: none;
   min-width: 0;
 }
-.progress {
-  text-align: center;
-  font-weight: 700;
-  padding: 10px;
-  font-size: 0.925rem;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.layout {
+  display: grid;
+  gap: var(--section-gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
 }
-details p,
-details strong {
-  display: block;
-  margin-bottom: 14px;
-  overflow-wrap: anywhere;
+.showcase {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
 }
-.risk {
-  color: var(--danger, #ffab95);
+.tools .preview-card {
+  display: none;
 }
-.launch,
-.actions {
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+dialog {
+  width: min(100%, 38rem);
+  margin-inline: auto;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+}
+@media (min-width: 960px) {
+  .editable {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .editable .showcase {
+    position: sticky;
+    top: 88px;
+  }
+}
+@media (max-width: 959px) {
+  .tools {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    min-height: 52px;
+    background: var(--panel);
+    flex-wrap: wrap;
+  }
+  .tools .preview-card.offscreen {
+    display: flex;
+  }
+  form :is(button, input) {
+    scroll-margin-top: 90px;
+  }
+}
+form .actions {
   display: grid;
   gap: 10px;
-}
-.actions {
   grid-template-columns: 1fr 1fr;
 }
 .options {
@@ -62,25 +87,7 @@ legend {
   color: var(--fg);
   font-size: 1rem;
 }
-.gear {
-  padding: 10px;
-}
-.heading {
-  justify-content: space-between;
-}
+
 [role='alert'] {
   color: var(--danger);
-}
-@media (min-height: 640px) {
-  .editing {
-    position: sticky;
-    top: 8px;
-    z-index: 2;
-    width: min(100%, 55vh);
-    margin-inline: auto;
-    filter: drop-shadow(0 6px 10px #06142436);
-  }
-  .options button {
-    scroll-margin-top: 34vh;
-  }
 }

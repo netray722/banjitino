@@ -25,6 +25,9 @@ export class ChoiceMenu {
   private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
   private release?: () => void;
   protected readonly field = signal<HTMLSelectElement | null>(null);
+  protected readonly searchable = computed(
+    () => Array.from(this.field()?.options ?? []).filter((o) => !o.hidden).length >= 16,
+  );
   protected readonly term = signal('');
   protected readonly filtered = computed(() => {
     const text = this.term().toLowerCase().trim();
@@ -118,7 +121,9 @@ export class ChoiceMenu {
         .querySelector<HTMLElement>('button[aria-pressed=true]')
         ?.scrollIntoView({ block: 'nearest' });
       (
-        box.querySelector<HTMLElement>('input') ??
+        (e instanceof KeyboardEvent || innerWidth > 850
+          ? box.querySelector<HTMLElement>('input')
+          : null) ??
         box.querySelector<HTMLElement>('button[aria-pressed=true]:not(:disabled)') ??
         box.querySelector<HTMLElement>('button.option:not(:disabled)')
       )?.focus();

@@ -20,6 +20,8 @@ export class Players implements OnInit {
   protected readonly p = inject(Pickup);
   private readonly stack = inject(BackStack);
   private endManagement?: () => void;
+  protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
   protected readonly managing = signal(false);
   protected readonly filters = inject(PlayerListState).filters();
   protected readonly search = this.filters.search;
@@ -109,6 +111,8 @@ export class Players implements OnInit {
   ngOnInit() {
     if (this.p.page() === 'progress' && this.tabs().includes('My Progress'))
       this.p.playersView.set('My Progress');
+    if (this.p.page() === 'statistics' && this.tabs().includes('Statistics'))
+      this.p.playersView.set('Statistics');
     if (this.p.page() === 'roster') this.p.playersView.set('Roster');
     if (this.period() === 'Season' && !this.season()) this.period.set(this.defaultPeriod());
     this.reload();
@@ -128,20 +132,25 @@ export class Players implements OnInit {
     this.query.set('');
     this.reload();
   }
-  protected reload() {
-    this.p.boardRows.set([]);
+  protected async reload(refresh = false) {
+    if (this.loading()) return;
+    this.failed.set(false);
+    if (!refresh) this.p.boardRows.set([]);
     if (!this.p.can('allStats') || ['My Progress', 'Roster'].includes(this.tab())) return;
     if (
       (this.period() === 'Night' && !this.night()) ||
       (this.period() === 'Season' && !this.season())
     )
       return;
-    void this.p.send({
+    this.loading.set(true);
+    const ok = await this.p.send({
       type: 'viewBoard',
       ranked: this.tab() !== 'Statistics',
       season: this.period() === 'Season' ? this.season() : 0,
       night: this.period() === 'Night' ? this.night() : 0,
     });
+    this.failed.set(!ok);
+    this.loading.set(false);
   }
 
   protected manage(open: boolean) {

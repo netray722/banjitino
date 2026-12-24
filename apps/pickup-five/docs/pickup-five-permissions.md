@@ -75,7 +75,8 @@ Only a linked owner can start [Preview as Player](pickup-five-experience.md#prev
 
 | Effective access                     | Allowed views and actions                                                                                                                                      |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ownStats` and linked player         | My Progress opens the viewer’s own player profile.                                                                                                             |
+| `ownStats` and linked player         | View My Progress under Players independently of card editing access.                                                                                           |
+| `ownProfile` and linked player       | Customize the card in My Profile and request registered name or jersey changes in My Account.                                                                  |
 | `allStats` alone                     | Review any published player profile and the league table. Search and sort by any visible column. Omit rank numbers, award winners, MVP scores and percentiles. |
 | `viewRankings` without `allStats`    | No league table or rankings. Personal access still follows `ownStats`.                                                                                         |
 | Owner or `allStats` + `viewRankings` | Include Leaderboards, MVP Race, Awards, ranks, podiums, score breakdowns and percentiles.                                                                      |

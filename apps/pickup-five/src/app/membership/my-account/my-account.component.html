@@ -1,0 +1,57 @@
+@if (player(); as v) {
+  @if (!p.preview()) {
+    @let m = p.member();
+    <div class="stack">
+      <h1>My Account</h1>
+      @if (p.can('ownProfile')) {
+        <details pfRemember="member-profile-1">
+          <summary>League information</summary>
+          <p>Registered name and jersey changes need approval.</p>
+          <form
+            class="stack"
+            (submit)="
+              $event.preventDefault();
+              p.send(
+                { type: 'requestProfile', name: name.value, jersey: +jersey.value },
+                'Request submitted'
+              )
+            "
+          >
+            <label>Registered name<input #name required maxlength="60" [value]="v.name" /></label>
+            <label
+              >Jersey number<input
+                #jersey
+                required
+                type="number"
+                min="0"
+                max="999"
+                [value]="v.jersey"
+            /></label>
+            <button>Request approval</button>
+          </form>
+        </details>
+      }
+      @if (m?.requests?.length) {
+        <app-reviews />
+      }
+      <details>
+        <summary>Account and security</summary>
+        <strong>{{ m?.email }}</strong>
+        <p>
+          Email codes enabled · Password {{ m?.password ? 'set' : 'not set' }} · Google
+          {{ m?.google ? 'linked' : 'unlinked' }}
+        </p>
+        <app-sign-in [link]="true" />
+      </details>
+
+      <details>
+        <summary class="risk">Delete account</summary>
+        <p>
+          Your league record and registered name will remain. This removes your login and returns
+          the player to Unclaimed.
+        </p>
+        <button class="danger" (click)="remove()">Delete account</button>
+      </details>
+    </div>
+  }
+}

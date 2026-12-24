@@ -1,3 +1,4 @@
+import { StartNight } from '../court/start-night/start-night.component';
 import { DraftGuard } from '../navigation/draft-guard.directive';
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { ChoiceSegments } from '../navigation/choice-segments.component';
@@ -14,6 +15,7 @@ import { board } from '../../../domain/leaders/standings';
 @Component({
   selector: 'app-organizer',
   imports: [
+    StartNight,
     DraftGuard,
     SectionMemory,
     ChoiceSegments,
@@ -104,23 +106,11 @@ export class Organizer {
     if ((await this.p.send({ type: 'login', password })) && this.p.role() === 'admin')
       location.hash = 'settings';
   }
-  protected async create(form: HTMLFormElement, historical: boolean, guard: DraftGuard) {
-    const f = new FormData(form);
-    const ok = await this.p.send(
-      {
-        type: 'night',
-        name: f.get('name'),
-        date: f.get('date'),
-        historical,
-        season: Number(f.get('season')),
-        free: f.has('free'),
-      },
-      'Night created',
-    );
-    if (ok) {
+  protected async createPast(form: HTMLFormElement, guard: DraftGuard) {
+    if (await this.p.createNight(form, true)) {
       form.reset();
       guard.saved();
-      if (historical) this.p.showNight(this.p.league().nights.at(-1)!.id);
+      this.p.showNight(this.p.league().nights.at(-1)!.id);
     }
   }
   protected confirm(type: string, msg: string, id?: number, date?: string) {

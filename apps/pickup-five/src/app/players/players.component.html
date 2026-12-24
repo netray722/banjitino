@@ -5,29 +5,29 @@
       <button class="pf-back" (click)="back()">
         <pf-icon name="left" />Back to {{ p.origin() || tab() }}
       </button>
-    } @else if (canManage() && !managing()) {
-      <button class="primary" (click)="manage(true)">
-        {{ p.can('register') ? 'Add / manage players' : 'Manage roster' }}
-      </button>
+    } @else if (tab() === 'Roster' && canManage() && !managing()) {
+      <button class="primary" (click)="manage(true)">Manage roster</button>
     }
   </div>
-  <div class="views" aria-label="Player views">
-    @for (t of tabs(); track t) {
-      <button [disabled]="p.busy()" [attr.aria-pressed]="tab() === t" (click)="select(t)">
-        {{ t }}
-      </button>
-    }
-  </div>
-  <select
-    class="mobile"
-    aria-label="Player view"
-    [disabled]="p.busy()"
-    (change)="select($any($event.target).value, $any($event.target))"
-  >
-    @for (t of tabs(); track t) {
-      <option [selected]="tab() === t">{{ t }}</option>
-    }
-  </select>
+  @if (tabs().length > 1) {
+    <div class="views" aria-label="Player views">
+      @for (t of tabs(); track t) {
+        <button [disabled]="p.busy()" [attr.aria-pressed]="tab() === t" (click)="select(t)">
+          {{ t }}
+        </button>
+      }
+    </div>
+    <select
+      class="mobile"
+      aria-label="Player view"
+      [disabled]="p.busy()"
+      (change)="select($any($event.target).value, $any($event.target))"
+    >
+      @for (t of tabs(); track t) {
+        <option [selected]="tab() === t">{{ t }}</option>
+      }
+    </select>
+  }
 
   @if (!managing() && profile(); as v) {
     @let d = p.member()?.directory?.[v.id];
@@ -35,10 +35,10 @@
       <pf-player-card [edition]="p.season()?.cardEdition" [player]="v" [totals]="d">
         @if (v.id === p.subject()) {
           <a href="#profile" class="btn">My Profile</a>
-        } @else if (canManage()) {
-          <button (click)="manage(true)">Manage</button>
         }
       </pf-player-card>
+    } @placeholder {
+      <div class="loading-card profile-placeholder" role="status" aria-label="Loading player"></div>
     }
     @if (personal() || p.can('allStats')) {
       <app-my-progress [other]="!personal()" />
@@ -57,7 +57,7 @@
       @defer (on immediate) {
         <app-check-in [management]="true" />
       } @placeholder {
-        <p>Loading roster…</p>
+        <div class="pf-skeleton" role="status" aria-label="Loading roster"></div>
       }
       @if (p.can('merge')) {
         <details>
@@ -194,29 +194,53 @@
             }</select
           ><pf-segments [field]="pfChoice6" />
         }
-        <button [disabled]="p.busy()" (click)="reload()">Refresh</button>
+        <button
+          class="refresh"
+          [class.refreshing]="loading()"
+          [disabled]="p.busy()"
+          (click)="reload(true)"
+        >
+          {{ failed() ? 'Retry' : 'Refresh' }}
+        </button>
       </div>
-      @if (p.busy()) {
-        <small role="status">Loading statistics…</small>
+      @if (failed()) {
+        <p role="alert">
+          {{
+            p.boardRows().length
+              ? 'Refresh failed. Results may be out of date.'
+              : 'Could not load results. Try again.'
+          }}
+        </p>
       }
-      @if (tab() === 'Statistics') {
-        <div class="numbers panel">
-          <span>{{ p.boardRows().length }}<small>Players</small></span>
-          <span>{{ games() }}<small>Most games played</small></span>
-          <span>{{ completions() }}<small>Complete player lines</small></span>
-        </div>
-        @if (!rows().length && query()) {
-          <p>No matching players.</p>
-        }
-        <app-statistics
-          [rows]="rows()"
-          [showRank]="false"
-          [(mode)]="filters.mode"
-          [(sort)]="filters.sort"
-        />
-      } @else if (p.rankings()) {
-        @defer (on immediate) {
-          <app-leaders [view]="tab()" [rows]="rows()" [nightly]="period() === 'Night'" />
+      @if (loading() && !p.boardRows().length) {
+        <div class="pf-skeleton" role="status" aria-label="Loading results"></div>
+      } @else if (!failed() || p.boardRows().length) {
+        @if (tab() === 'Statistics') {
+          <app-statistics
+            [filtered]="p.boardRows().length > 0"
+            [rows]="rows()"
+            [showRank]="false"
+            [(mode)]="filters.mode"
+            [(sort)]="filters.sort"
+          />
+          @if (p.boardRows().length) {
+            <footer class="period-summary" aria-label="Period totals">
+              <span
+                >{{ p.boardRows().length }}
+                {{ p.boardRows().length === 1 ? 'player' : 'players' }}</span
+              >
+              <span
+                >Most games played <strong>{{ games() }}</strong></span
+              >
+              <span>{{ completions() }} complete player lines</span>
+            </footer>
+          }
+        } @else if (p.rankings()) {
+          @defer (on immediate) {
+            <app-leaders [view]="tab()" [rows]="rows()" [nightly]="period() === 'Night'" />
+          } @placeholder {
+            <div class="pf-skeleton" role="status" aria-label="Loading rankings"></div>
+          }
         }
       }
     }

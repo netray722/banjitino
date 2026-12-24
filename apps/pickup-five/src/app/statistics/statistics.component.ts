@@ -14,6 +14,7 @@ export class Statistics {
   protected readonly p = inject(Pickup);
   readonly rows = input<BoardRow[]>([]);
   readonly showRank = input(true);
+  readonly filtered = input(false);
   readonly summary = input(false);
 
   protected readonly modes = STATISTICS_MODES;

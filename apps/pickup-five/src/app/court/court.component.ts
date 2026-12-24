@@ -1,3 +1,4 @@
+import { StartNight } from './start-night/start-night.component';
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { DevicePreferences } from '../device-preferences';
 import { PlayerFace } from '../player-face/player-face.component';
@@ -23,7 +24,7 @@ import { waiting, select } from '../../../domain/court/rotation';
 import { lineup } from '../../../domain/scorebook/box-score';
 @Component({
   selector: 'app-court',
-  imports: [SectionMemory, SportIcon, PlayerFace, TeamJersey],
+  imports: [StartNight, SectionMemory, SportIcon, PlayerFace, TeamJersey],
   templateUrl: './court.component.html',
   styleUrl: './court.component.scss',
 })
@@ -48,6 +49,7 @@ export class Court {
   );
 
   protected readonly device = inject(DevicePreferences);
+  protected readonly starting = signal(false);
   protected readonly slots = Array.from({ length: 10 }, (_, i) => i);
   protected readonly action = signal(0);
   protected readonly visible = signal(false);

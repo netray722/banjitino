@@ -189,7 +189,16 @@ async function review(browser, theme, role) {
                 coverage: { pts: 10 },
                 advanced: {},
               }))
-            : [];
+            : state.league.players.slice(0, 3).map(({ id }) => ({
+                id,
+                gp: 2,
+                wins: 1,
+                complete: 2,
+                averages: { pts: 8 },
+                totals: { pts: 16 },
+                coverage: { pts: 2 },
+                advanced: {},
+              }));
           return route.fulfill({ json: { role: state.role, rows } });
         }
         case 'night':
@@ -293,6 +302,8 @@ async function review(browser, theme, role) {
     await targets('#accountMenu button');
     const options = menu.getByRole('button');
     assert.equal(await options.first().innerText(), 'My Profile');
+    assert.equal(await options.nth(1).innerText(), 'My Account');
+    assert.equal(await menu.getByText('My Progress').count(), 0);
     assert.equal(await options.last().innerText(), 'Sign out');
     assert.equal(await button('Preview as Player').count(), role === 'owner' ? 1 : 0);
   }
@@ -597,6 +608,23 @@ async function review(browser, theme, role) {
       await page.setViewportSize({ width: 375, height: 844 });
     }
     if (role === 'owner') {
+      await openAccount();
+      await button('My Account').tap();
+      await page.getByRole('heading', { name: 'My Account' }).waitFor();
+      await measure('my-account', undefined, [1280, 375, 320]);
+      await open('players', page.locator('app-statistics'));
+      assert.equal(await button('Manage roster').count(), 0);
+      await page.locator('app-statistics + .period-summary').waitFor();
+      const findPlayer = page.getByLabel('Search statistics');
+      await findPlayer.fill('no such player');
+      await page.getByText('No matching players.', { exact: true }).waitFor();
+      assert.equal(await page.getByText('No games yet').count(), 0);
+      await findPlayer.fill('');
+      await measure('statistics', undefined, [1280, 375]);
+      await page.getByLabel('Player view', { exact: true }).selectOption('Roster', { force: true });
+      await button('Manage roster').waitFor();
+      await button('Manage roster').tap();
+      await page.getByText('＋ Add player', { exact: true }).waitFor();
       await open('check-in/register', page.locator('.number-choice button'));
       await measure('registration', async () => {
         const submit = await button('Register & check in').boundingBox();
@@ -685,9 +713,31 @@ async function review(browser, theme, role) {
       page.once('dialog', (d) => d.accept());
       await button('Close season').tap();
       await button('Create season').waitFor();
-      await liveForm.locator('[name=name]').fill('Between seasons');
+      await open('court', button('Start a night'));
+      assert.equal(await page.locator('.upnext,.slots,.points').count(), 0);
+      await measure('idle-court', undefined, [1280, 375]);
       await button('Start a night').tap();
-      await button('End night').waitFor();
+      stage = 'start night on Court';
+      const start = page.getByRole('dialog', { name: 'Start a night' });
+      await start.locator('[name=name]').fill('Between seasons');
+      await measure('start-night', undefined, [1280, 320, 375]);
+      await start.getByRole('button', { name: 'Start a night' }).tap();
+      await page.getByText('Check-in open', { exact: true }).waitFor();
+      assert.equal(await page.locator('.upnext,.points').count(), 0);
+      assert.ok(page.url().endsWith('#court'));
+      await measure(
+        'arrivals',
+        async () => {
+          const boxes = await page
+            .locator('.dock .btn')
+            .evaluateAll((els) => els.map((el) => el.scrollWidth - el.clientWidth));
+          assert.ok(
+            boxes.every((diff) => diff <= 1),
+            'Court actions fit',
+          );
+        },
+        [1280, 375, 320],
+      );
       assert.equal(state.league.nights.at(-1).season, 0);
     }
     if (role === 'player') {
@@ -854,21 +904,33 @@ async function review(browser, theme, role) {
       await page.locator('pf-player-card footer:visible').first().waitFor();
       await openAccount();
       await button('My Profile').tap();
-      await button('Customize').waitFor();
-      const cardWidths = [1280, 862, 768, 390, 320, 375];
-      await measure('my-card', () => targets('.launch button'), cardWidths);
-      await button('Customize').tap();
       await page.locator('pf-avatar-editor').waitFor();
+      assert.equal(await button('Customize').count(), 0);
+      assert.equal(await button('Save').count(), 0);
+      const cardWidths = [1280, 862, 768, 390, 320, 375];
+
       await measure(
         'editor',
         async () => {
           await targets('pf-avatar-editor button, app-member-profile .options button');
           const card = await page.locator('.player-card').boundingBox();
           assert.ok(card.width > card.height);
+          const panel = await page.locator('app-member-profile form').boundingBox();
+          assert.ok(
+            card.x + card.width <= panel.x || card.y + card.height <= panel.y,
+            'Card must not cover the editor',
+          );
           assert.equal(await page.locator('pf-avatar-editor button').count(), 33);
         },
         cardWidths,
       );
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await button('Preview card').tap();
+      const preview = page.getByRole('dialog', { name: 'Player card preview' });
+      await preview.locator('.player-card').waitFor();
+      await capture('preview-card');
+      await button('Close preview').tap();
+      await preview.waitFor({ state: 'hidden' });
       await button('Defender').tap();
       await button('Jersey color Violet').tap();
       const draft = page.locator('pf-player-card .style');
@@ -892,21 +954,24 @@ async function review(browser, theme, role) {
       assert.equal((await draft.textContent()).trim(), 'Defender');
       await capture('retry');
       await button('Save').tap();
-      await button('Customize').waitFor();
+      await button('Save').waitFor({ state: 'hidden' });
       await page
         .locator('.account pf-face ' + violet)
         .first()
         .waitFor();
       assert.equal((await draft.textContent()).trim(), 'Defender');
-      await button('Customize').tap();
+
       await button('Playmaker').tap();
       page.once('dialog', (d) => d.accept());
       await button('Cancel').tap();
-      await button('Customize').waitFor();
+      await button('Save').waitFor({ state: 'hidden' });
       assert.equal((await draft.textContent()).trim(), 'Defender');
     }
     if (role === 'player' || role === 'owner') {
-      await open(role === 'player' ? 'progress' : 'players', page.locator('.view-options button'));
+      await open(
+        role === 'player' ? 'progress' : 'statistics',
+        page.locator('.view-options button'),
+      );
       const choice = page.locator('.view-options button').nth(1);
       stage = 'select-player-view';
       await choice.tap();
@@ -955,6 +1020,15 @@ async function review(browser, theme, role) {
         .selectOption('Leaderboards', { force: true });
       const places = page.locator('app-leaders .place');
       await places.nth(4).waitFor();
+      await page.setViewportSize({ width: 1280, height: 844 });
+      await page.getByLabel('Leaderboard metric', { exact: true }).click();
+      const metrics = page.getByRole('dialog', { name: 'Leaderboard metric' });
+      await metrics.waitFor();
+      assert.equal(await metrics.locator('input').count(), 0);
+      assert.equal(await metrics.locator('button.option[aria-pressed=true]').count(), 1);
+      await capture('metrics');
+      await page.keyboard.press('Escape');
+      await metrics.waitFor({ state: 'hidden' });
       await measure(
         'leaderboards',
         async (width) => {

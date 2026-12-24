@@ -28,6 +28,9 @@ Someone using the app without signing in. A **visitor** might already be a **pla
 **Account**\
 A person’s sign-in identity, linked to one **roster record**. Several sign-in methods can belong to the same **account**.
 
+**My Account**\
+The private area where a **member** manages sign-in and **account deletion**, requests changes to their **registered name** or **jersey number**, and tracks their requests.
+
 **Device preferences**\
 The display and feedback choices for Pickup Five in one browser on one device. They are separate from a **member’s** shared **player card** and league settings.
 
@@ -139,7 +142,7 @@ The current lineup, waiting queue and live game state that members can follow du
 Dates, game counts, scores, named historical lineups and participation totals visible to **members**. Keeping individual performance out of **shared results** discourages teammate blame, stat padding, public comparisons and unnecessary competition.
 
 **My Progress**\
-The shortcut in [Players](docs/pickup-five-experience.md#navigation) and the avatar menu that opens a **member’s** own profile. It gives them a private view of their participation, recent games, personal bests and trends.
+The private view in [Players](docs/pickup-five-experience.md#players) where a **member** reviews their participation, recent games, personal bests, trends, **Chemistry** and **Rivals**.
 
 **Statistics**\
 The Players view where the **owner** and authorized **members** can review published performance across the roster. Sorting a column changes the table order without assigning **official rankings**.
@@ -172,7 +175,7 @@ The illustrated character that represents a **player**, including a **guest**. T
 The number assigned to a **player** on the league roster. It identifies them on both their **player card** and the jersey worn by their **avatar**.
 
 **My Profile**\
-The personal space where a **member** customizes their **player card** and manages their **account**. **My Progress** is where they review their basketball performance.
+The personal space where a **member** previews their **player card** and customizes their **avatar**, **playstyle** and **preferred positions**.
 
 **Player card**\
 The static landscape card that identifies a **player** by their **registered name**, **jersey number** and **avatar**. The roster and profile show the same **playstyle**, **preferred positions**, **season border** and **level**.

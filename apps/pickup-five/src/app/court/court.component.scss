@@ -155,3 +155,66 @@ summary {
     font-size: 0.8em;
   }
 }
+
+.hero.idle {
+  min-height: 0;
+  padding: 22px 12px;
+}
+.idle-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 5vw, 80px);
+  text-align: center;
+}
+.idle-art h2 {
+  font: italic 800 clamp(26px, 4vw, 46px)/1 'Barlow Condensed';
+  color: white;
+}
+.idle-art p {
+  margin: 6px 0 0;
+  color: #e0e1e4;
+  font-size: 0.9em;
+}
+.idle-art pf-jersey {
+  position: static;
+  flex: none;
+  width: clamp(48px, 10vw, 102px);
+}
+.idle-art pf-jersey:last-child {
+  transform: rotate(10deg);
+}
+.dashboard.arrivals {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 600px) {
+  .hero.idle {
+    padding-top: 36px;
+  }
+}
+
+.night-title {
+  flex-wrap: wrap;
+}
+.night-title h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .night-title .eyebrow {
+    width: 100%;
+    font-weight: 700;
+    font-size: 0.78em;
+    color: var(--accent);
+  }
+  .dock.triple .btn {
+    padding: 10px 4px;
+    flex: 1;
+    min-width: 0;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+  .dock.triple pf-icon {
+    display: none;
+  }
+}

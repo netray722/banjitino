@@ -218,6 +218,20 @@ export class Pickup {
       void this.stack.navigate('history');
     }
   }
+  createNight(form: HTMLFormElement, historical: boolean) {
+    const f = new FormData(form);
+    return this.send(
+      {
+        type: 'night',
+        name: f.get('name'),
+        date: f.get('date'),
+        historical,
+        season: Number(f.get('season')),
+        free: f.has('free'),
+      },
+      'Night created',
+    );
+  }
   async saveProfile(draft: ProfileDraft) {
     const subject = this.subject();
     if (subject && this.page() === 'profile') this.interrupted = { subject, draft };
