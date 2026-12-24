@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PLAYSTYLES } from './player-face/catalog.constants';
 import { KEYS, POSITIONS } from './pickup.constants';
 const number = z.int().nonnegative();
 const id = number.positive();
@@ -94,6 +95,16 @@ const tracker = z.object({
   undone: z.array(courtEvent).max(1000),
 });
 const game = z.object({
+  scoringRun: z.array(z.int().min(-3).max(3)).max(1000).optional(),
+  composition: z
+    .record(
+      z.string().regex(/^[1-9]\d*$/),
+      z.object({
+        positions: player.shape.positions,
+        playstyle: z.enum(PLAYSTYLES).optional(),
+      }),
+    )
+    .optional(),
   name: name.optional(),
   free: z.boolean().optional(),
   roster: roster.optional(),
@@ -188,7 +199,16 @@ const season = z.object({
   end: date.optional(),
   archive: z.array(archived).optional(),
 });
+const minimumGames = id.max(10000);
+export const advancedMinimums = z.strictObject({
+  box: minimumGames,
+  adjusted: minimumGames,
+  clutch: minimumGames,
+  small: minimumGames,
+  large: minimumGames,
+});
 export const backup = z.object({
+  advancedMinimums: advancedMinimums.optional(),
   players: z.array(player.extend({ id, archived: z.boolean().optional() })),
   seasons: z.array(season),
   trash: z

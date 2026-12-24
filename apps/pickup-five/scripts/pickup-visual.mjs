@@ -14,6 +14,7 @@ const bundle = buildSync({
   stdin: {
     contents: `
     export { apply } from './domain/league';
+    export { advancedReport } from './domain/advanced/report';
     export { startingAvatar, seasonBorder } from './domain/player-face/card';
     export { EMPTY } from './domain/pickup.constants';
     export { DEFAULT_ROLES } from './domain/organizer/access.constants';
@@ -25,7 +26,7 @@ const bundle = buildSync({
   platform: 'node',
   format: 'esm',
 });
-const { apply, startingAvatar, seasonBorder, EMPTY, DEFAULT_ROLES } = await import(
+const { apply, advancedReport, startingAvatar, seasonBorder, EMPTY, DEFAULT_ROLES } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
 );
 
@@ -196,6 +197,24 @@ async function review(browser, theme, role) {
           if (body.type === 'editInviteRole') return route.fulfill({ json: state });
           row.emailBound = !!body.email;
           return route.fulfill({ json: { ...state, key: 'synthetic-' + ++invitations } });
+        }
+        case 'viewAdvanced': {
+          const ids = state.league.players.slice(0, 10).map((p) => p.id);
+          const games = Array.from({ length: 6 }, (_, i) => ({
+            id: 900 + i,
+            teams: [ids.slice(0, 5), ids.slice(5)],
+            winner: i === 0 ? 1 : 0,
+            score: i === 0 ? [12, 17] : [17, 12],
+            changes: [],
+          }));
+          const advanced = advancedReport(
+            state.league,
+            [{ date: '2026-12-20', games }],
+            { ...state, can: () => true },
+            body.personal,
+          );
+          state.revision++;
+          return route.fulfill({ json: { role: state.role, advanced } });
         }
         case 'viewBoard': {
           const rows = body.ranked
@@ -1109,6 +1128,17 @@ async function review(browser, theme, role) {
       }
     }
     if (role === 'owner') {
+      stage = 'advanced stats';
+      await page
+        .getByLabel('Player view', { exact: true })
+        .selectOption('Advanced Stats', { force: true });
+      const analysis = page.locator('app-advanced-stats');
+      await analysis.locator('.readiness').waitFor();
+      await analysis.getByRole('button', { name: 'Lineups', exact: true }).click();
+      await analysis.getByText('83.3%', { exact: true }).first().waitFor();
+      await measure('advanced-lineups', async () => {}, [1280, 375, 320]);
+      await analysis.getByRole('button', { name: 'Clutch', exact: true }).click();
+      await analysis.getByText(/Clutch Impact per appearance/).waitFor();
       stage = 'leaderboards';
       await page
         .getByLabel('Player view', { exact: true })

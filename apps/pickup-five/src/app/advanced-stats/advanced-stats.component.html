@@ -1,0 +1,419 @@
+<div class="analysis">
+  <header>
+    <div>
+      <small>{{ report()?.ranked ? 'League' : 'Personal' }} · Advanced Stats</small>
+      <h2>{{ tab() }}</h2>
+    </div>
+    <div class="actions">
+      <select
+        aria-label="Advanced period"
+        [disabled]="p.busy()"
+        (change)="period.set($any($event.target).value); load()"
+      >
+        @for (item of ['Season', 'Night', 'Career']; track item) {
+          @if (item === 'Career' || (item === 'Season' ? season() : nights().length)) {
+            <option [selected]="item === period()">{{ item }}</option>
+          }
+        }
+      </select>
+      @if (period() === 'Season') {
+        <select
+          aria-label="Advanced season"
+          [disabled]="p.busy()"
+          (change)="season.set(+$any($event.target).value); load()"
+        >
+          @for (s of p.league().seasons; track s.id) {
+            <option [value]="s.id" [selected]="season() === s.id">{{ s.name }}</option>
+          }
+        </select>
+      }
+      @if (period() === 'Night') {
+        <select
+          aria-label="Advanced night"
+          [disabled]="p.busy()"
+          (change)="night.set(+$any($event.target).value); load()"
+        >
+          @for (n of nights(); track n.id) {
+            <option [value]="n.id" [selected]="night() === n.id">
+              {{ n.date }} · {{ n.name }}
+            </option>
+          }
+        </select>
+      }
+      <button [disabled]="p.busy()" (click)="load()">Refresh</button>
+    </div>
+  </header>
+  <div class="modes">
+    @for (mode of modes; track mode) {
+      <button
+        [attr.aria-pressed]="mode === tab()"
+        (click)="tab.set(mode); limit.set(25); query.set('')"
+      >
+        {{ mode }}
+      </button>
+    }
+  </div>
+  @if (loading()) {
+    <p role="status">Reviewing recorded games…</p>
+  } @else if (report(); as r) {
+    @if (r.coverage && p.owner()) {
+      <details class="readiness">
+        <summary>
+          Data readiness <span>{{ r.games }} games · Owner only</span>
+        </summary>
+        <div class="grid">
+          @for (c of r.coverage; track c.label) {
+            <div>
+              <strong>{{ c.count }} / {{ r.games }}</strong> {{ c.label }}
+              <progress
+                [value]="c.count"
+                [max]="r.games || 1"
+                [attr.aria-label]="c.label"
+              ></progress>
+              <small
+                >{{ r.games ? number((100 * c.count) / r.games) + '%' : '—' }}
+                @if (c.count !== r.games) {
+                  · {{ c.reason }}
+                }
+              </small>
+            </div>
+          }
+        </div>
+        @if (r.validation; as v) {
+          <h3>Impact validation</h3>
+          <p>
+            {{ v.games }} predictions across {{ v.checkpoints }} time windows. Mean absolute margin
+            error in points, lower is better.
+          </p>
+          @for (line of v.formats; track line) {
+            <p>{{ line }}</p>
+          }
+          <p>
+            {{ v.stablePlayers }} of {{ v.variedPlayers }} players with varied lineups have stable
+            estimates. Offensive and defensive splits ·
+            {{ v.splitReady ? 'Validated' : 'Awaiting evidence' }}
+          </p>
+          <p>
+            Box Impact · {{ v.boxReady ? 'Validated' : 'Experimental' }} / Adjusted Impact ·
+            {{ v.adjustedReady ? 'Validated' : 'Experimental' }}
+          </p>
+          <small
+            >Validation needs 50 predictions, three windows, 20 predictions per scoring format and
+            stable estimates for varied lineups. Box must beat an even prediction. Adjusted must
+            also beat Box.</small
+          >
+        }
+        <form (submit)="save($event)">
+          <h3>Ranking minimums</h3>
+          <div class="grid">
+            @for (key of keys; track key) {
+              <label
+                >{{ labels[key]
+                }}<input
+                  type="number"
+                  min="1"
+                  max="10000"
+                  required
+                  [value]="edit()[key]"
+                  (input)="change(key, $any($event.target).valueAsNumber)"
+              /></label>
+            }
+          </div>
+          <button type="submit" [disabled]="p.busy()">Save minimums</button>
+        </form>
+      </details>
+    }
+    <div class="filters">
+      @if (tab() === 'Player Impact') {
+        <select
+          aria-label="Impact measure"
+          (change)="metric.set($any($event.target).value); limit.set(25)"
+        >
+          @for (m of metrics(); track m) {
+            <option [selected]="metric() === m">{{ m }}</option>
+          }
+        </select>
+      }
+      @if (tab() === 'Lineups' && r.ranked) {
+        <select
+          aria-label="Lineup measure"
+          (change)="group.set($any($event.target).value); limit.set(25); query.set('')"
+        >
+          @for (g of groupModes; track g) {
+            <option [selected]="group() === g">{{ g }}</option>
+          }
+        </select>
+      }
+      @if (r.ranked && (tab() !== 'Lineups' || group() !== 'Composition')) {
+        <input
+          type="search"
+          placeholder="Find a player"
+          aria-label="Filter advanced stats"
+          [value]="query()"
+          (input)="query.set($any($event.target).value); limit.set(25)"
+        />
+      }
+    </div>
+    @if (tab() !== 'Lineups') {
+      @if (tab() === 'Clutch') {
+        <p>
+          Clutch Impact per appearance · At least 14 on the board and within three before the play.
+          {{ r.limits.clutch }} appearances to qualify.
+        </p>
+      } @else if (metric().includes('Impact')) {
+        <p>
+          Estimated points above league average per game to 17.
+          @if (metric() === 'Box Impact') {
+            Uses published production.
+          } @else {
+            Accounts for teammates and opponents.
+          }
+          Offensive and defensive splits need independent validation.
+        </p>
+      } @else if (metric() === 'Consistency') {
+        <p>Standard deviation of game EFF. Lower means less variation.</p>
+      } @else if (metric() === 'Efficiency') {
+        <p>
+          Average EFF per recorded game. Open a row for trends and team shares.
+          @if (!r.boxReady && !r.validation) {
+            Impact estimates are awaiting validation.
+          }
+        </p>
+      } @else {
+        <p>Player total divided by team total across the same recorded games.</p>
+      }
+      <div class="table">
+        @for (row of rows().slice(0, limit()); track row.player.id) {
+          @let v = row.player;
+          <details>
+            <summary>
+              @if (r.ranked) {
+                <b class="rank">{{ row.rank || '–' }}</b>
+              }
+              <div class="identity">
+                <strong>{{ names([v.id]) }}</strong>
+                <small
+                  >{{ row.status }} · {{ row.n }}
+                  {{
+                    tab() === 'Clutch' ? 'clutch appearances' : 'of ' + v.games + ' games'
+                  }}</small
+                >
+              </div>
+              <b class="value"
+                >{{ number(row.value, tab() !== 'Clutch' && metric().includes('Impact'))
+                }}{{
+                  tab() !== 'Clutch' && metric().includes('share') && row.value != null ? '%' : ''
+                }}</b
+              >
+            </summary>
+            @if (tab() === 'Clutch') {
+              <div class="grid">
+                <div>
+                  <strong>{{ number(v.total) }}</strong
+                  >Total credit
+                </div>
+                <div>
+                  <strong>{{ v.shooting == null ? '—' : number(v.shooting) + '%' }}</strong
+                  >FG · {{ v.shots }} attempts
+                </div>
+                <div>
+                  <strong>{{ v.steals }} / {{ v.blocks }}</strong
+                  >Steals / blocks
+                </div>
+                <div>
+                  <strong>{{ v.winners }} / {{ v.assists }}</strong
+                  >Winners / winning assists
+                </div>
+              </div>
+              <small
+                >{{ v.logs.length }} verified game logs · Winning baskets earn no extra
+                bonus.</small
+              >
+              @for (log of v.logs; track log.id) {
+                <div class="entry">
+                  <span
+                    >{{ log.date }} · Game {{ log.id }}
+                    @if (log.winner) {
+                      · Game winner
+                    }
+                    @if (log.assist) {
+                      · Winning assist
+                    }</span
+                  ><strong>{{ log.played ? number(log.value) : 'Outside clutch' }}</strong>
+                </div>
+              }
+            } @else {
+              <div class="grid">
+                <div>
+                  <strong>{{ number(v.efficiency) }}</strong
+                  >EFF · {{ v.effGames }} games
+                </div>
+                <div>
+                  <strong>{{ number(v.consistency) }}</strong
+                  >EFF variation
+                </div>
+                <div>
+                  <strong>{{ v.pts == null ? '—' : number(v.pts) + '%' }}</strong
+                  >Scoring share
+                </div>
+                <div>
+                  <strong>{{ v.ast == null ? '—' : number(v.ast) + '%' }}</strong
+                  >Assist share
+                </div>
+                <div>
+                  <strong>{{ v.reb == null ? '—' : number(v.reb) + '%' }}</strong
+                  >Rebound share
+                </div>
+              </div>
+              @if (v.impact?.components?.length) {
+                @if (v.impact?.offense != null) {
+                  <div class="grid">
+                    <div>
+                      <strong>{{ number(v.impact?.offense, true) }}</strong
+                      >Offensive impact
+                    </div>
+                    <div>
+                      <strong>{{ number(v.impact?.defense, true) }}</strong
+                      >Defensive impact
+                    </div>
+                  </div>
+                }
+                <h3>Box contributions</h3>
+                <small>Weighted averages before calibration</small>
+                @for (x of v.impact!.components; track $index) {
+                  <div class="entry">
+                    {{ components[$index] }}<strong>{{ number(x, true) }}</strong>
+                  </div>
+                }
+              }
+              @if (v.trend.length) {
+                <h3>Nightly EFF</h3>
+                @for (t of v.trend; track t.date) {
+                  <div class="entry">
+                    <span>{{ t.date }} · {{ t.games }} games</span
+                    ><meter min="-10" max="35" [value]="t.eff" [attr.aria-label]="t.date"></meter
+                    ><strong>{{ number(t.eff) }}</strong>
+                  </div>
+                }
+              }
+            }
+          </details>
+        } @empty {
+          <p>No players match this period and filter.</p>
+        }
+      </div>
+      @if (rows().length > limit()) {
+        <button (click)="limit.update(more)">Show more players</button>
+      }
+    } @else if (r.ranked && group() === 'Composition') {
+      <p>Full teams grouped by preferences at game time. A multi-position player counts once.</p>
+      @for (m of mixes(); track m.kind + m.label) {
+        <div class="entry">
+          <span>{{ m.kind }} · {{ m.label }}</span
+          ><b>{{ m.wins }}–{{ m.games - m.wins }} · {{ number((100 * m.wins) / m.games) }}%</b>
+        </div>
+      } @empty {
+        <p>No complete game-time snapshots in this period.</p>
+      }
+    } @else if (r.ranked && group() === 'Team runs') {
+      <p>
+        Longest unanswered scoring runs. Comebacks require a win after trailing by five or more.
+      </p>
+      @for (t of runs().slice(0, limit()); track $index) {
+        <div class="entry">
+          <div>
+            {{ names(t.ids)
+            }}<small
+              >{{ t.date }} · Game {{ t.id }} ·
+              {{
+                t.comeback ? 'Comeback from ' + t.deficit + ' down' : t.win ? 'Win' : 'Loss'
+              }}</small
+            >
+          </div>
+          <b>{{ t.run }}–0</b>
+        </div>
+      } @empty {
+        <p>No verified scoring sequences.</p>
+      }
+      @if (runs().length > limit()) {
+        <button (click)="limit.update(more)">Show more runs</button>
+      }
+    } @else if (r.ranked && group() === 'With or Without You') {
+      <p>
+        Average EFF with and without each teammate. At least five games in each group. Differences
+        alone cannot establish cause.
+      </p>
+      @for (c of pairs().slice(0, limit()); track $index) {
+        <div class="entry">
+          <div>
+            {{ names([c.id]) }}<small>Playing with {{ names([c.other]) }}</small>
+          </div>
+          <div>
+            With {{ number(c.withEff) }} ({{ c.withGames }})<small
+              >Without {{ number(c.withoutEff) }} ({{ c.withoutGames }})</small
+            >
+          </div>
+        </div>
+      } @empty {
+        <p>No pairs qualify in this period.</p>
+      }
+      @if (pairs().length > limit()) {
+        <button (click)="limit.update(more)">Show more pairs</button>
+      }
+    } @else {
+      <p>
+        {{
+          r.ranked
+            ? 'Win rate counts full games together. Plus/minus also includes shared time before and after substitutions.'
+            : 'Your qualifying combinations with a winning record.'
+        }}
+      </p>
+      <div class="table">
+        @for (g of lineups().slice(0, limit()); track g.ids.join(',')) {
+          <details>
+            <summary>
+              @if (r.ranked) {
+                <b class="rank">{{ g.rank || '–' }}</b>
+              }
+              <div class="identity">
+                <strong>{{ names(g.ids) }}</strong
+                ><small
+                  >{{ g.wins }}–{{ g.games - g.wins }} · {{ g.games }} games ·
+                  {{
+                    g.qualified
+                      ? g.games >= 2 * g.min
+                        ? 'Established'
+                        : 'Qualified'
+                      : 'Provisional · ' + (g.min - g.games) + ' more needed'
+                  }}</small
+                >
+              </div>
+              <b class="value">{{ g.rate == null ? '—' : number(100 * g.rate) + '%' }}</b>
+            </summary>
+            <div class="grid">
+              <div>
+                <strong>{{ g.scored ? number(g.margin, true) : '—' }}</strong
+                >Avg. margin · {{ g.scored }} games
+              </div>
+              <div>
+                <strong>{{ g.intervalGames ? number(g.pm, true) : '—' }}</strong
+                >Plus/minus · {{ g.intervalGames }} games
+              </div>
+              <div>
+                <strong>{{ number(g.synergy, true) }}</strong
+                >Synergy · {{ g.expectedGames }} predictions
+              </div>
+            </div>
+          </details>
+        } @empty {
+          <p>No qualifying combinations for this selection.</p>
+        }
+      </div>
+      @if (lineups().length > limit()) {
+        <button (click)="limit.update(more)">Show more groups</button>
+      }
+    }
+  } @else {
+    <p role="status">Refresh to load the latest eligible games.</p>
+  }
+</div>

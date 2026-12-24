@@ -1,5 +1,7 @@
 # Pickup Five
 
+Open **Players → Advanced Stats** for player impact, clutch performance and lineup results. **My Progress → My advanced stats** opens a private summary. League comparisons require ranking access. The owner can expand **Data readiness** to review eligible games, validation results and ranking minimums. See the [formulas and coverage rules](docs/pickup-five-advanced-stats.md).
+
 Start with the [Pickup Five docs](docs/README.md) for the glossary, architecture decisions, permission map and rollout record.
 
 See the [membership specification](docs/pickup-five-membership.md) and [setup, migration and rollback guide](docs/pickup-five-release.md). This branch uses migrations through [0012](docs/pickup-five-release.md#interactive-player-cards). Players start with a stable random avatar and the All-around playstyle. Members can customize their character, playstyle and preferred positions under **My Profile**. Open **My Account** from the avatar menu for sign-in methods and requests to change a registered name or jersey number. Both Open Nights and Season Nights count toward level. Only completed Season Nights with a check-in advance the border. Existing invitations keep their expiry and start with Player. Migration 0007 signs out existing sessions, upgrades eligible pending claims and assigns avatar IDs. Review disputed claims before applying it. Migration 0005 turns lockdown on, retires old logins and starts existing players unclaimed. Back up any development data you want to keep before using `npm start`, which applies local migrations.

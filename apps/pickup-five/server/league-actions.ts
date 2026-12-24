@@ -1,4 +1,7 @@
 import { apply } from '../domain/league';
+import { advancedMinimums } from '../domain/league-schema';
+import { captureComposition } from './game-composition';
+import { forgetPlaystyle } from '../domain/advanced/composition';
 import { requireRule } from '../domain/scorebook/box-score';
 import type { Command, League } from '../domain/pickup.types';
 import { describeChange, historyTarget } from './activity';
@@ -9,6 +12,12 @@ import type { Transaction } from './member.types';
 
 export async function leagueAction(t: Transaction, data: Command) {
   const { db, league, writer, owner, can, subject } = t;
+  if (data.type === 'advancedMinimums') {
+    requireRule(owner, 'Private access not permitted.');
+    league.advancedMinimums = advancedMinimums.parse(data['limits']);
+    t.saveLeague = true;
+    return 'Updated Advanced Stats ranking minimums';
+  }
   if (data.type === 'setLockdown') {
     requireRule(owner && typeof data['enabled'] === 'boolean', 'Owner access required.');
     t.statements.push(
@@ -111,6 +120,10 @@ export async function leagueAction(t: Transaction, data: Command) {
     requireRule(sheet?.complete === true, 'Publish a complete box score or save a draft.');
   }
   const updated = apply(league, data, t.role, t.access.permissions, owner);
+  if (data.type === 'finish') {
+    const game = updated.nights.find((n) => n.id === nightId)?.games.at(-1);
+    if (game) await captureComposition(db, updated, game);
+  }
   if (data.type === 'restore') {
     const accounts = await db
       .prepare("SELECT player FROM members WHERE status!='pending'")
@@ -127,6 +140,7 @@ export async function leagueAction(t: Transaction, data: Command) {
       .prepare('SELECT player FROM unclaimed_history')
       .all<{ player: number }>();
     for (const { player } of deleted.results) {
+      forgetPlaystyle(updated, player);
       const p = updated.players.find((p) => p.id === player);
       if (p) {
         const current = league.players.find((old) => old.id === player);

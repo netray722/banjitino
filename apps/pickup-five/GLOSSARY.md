@@ -142,13 +142,13 @@ The current lineup, waiting queue and live game state that members can follow du
 Dates, game counts, scores, named historical lineups and participation totals visible to **members**. Keeping individual performance out of **shared results** discourages teammate blame, stat padding, public comparisons and unnecessary competition.
 
 **My Progress**\
-The private view in [Players](docs/pickup-five-experience.md#players) where a **member** reviews their participation, recent games, personal bests, trends, **Chemistry** and **Rivals**.
+The private view in [Players](docs/pickup-five-experience.md#players) where a **member** reviews participation, recent games, personal bests, trends, **Chemistry**, **Rivals** and personal **Advanced Stats**.
 
 **Statistics**\
 The Players view where the **owner** and authorized **members** can review published performance across the roster. Sorting a column changes the table order without assigning **official rankings**.
 
 **Official rankings**\
-League-assigned places in Leaderboards and the **MVP Race**. The **owner** can view them, while other **members** need [separate ranking permission](docs/adr/0015-players-and-rankings.md) in addition to access to league-wide **statistics**.
+League-assigned places in Leaderboards, the **MVP Race** and **Advanced Stats**. The **owner** can view them, while other **members** need [separate ranking permission](docs/adr/0015-players-and-rankings.md) in addition to access to league-wide **statistics**.
 
 **MVP Race**\
 Season standings based on weighted performance and participation. A provisional player has a score but no rank until they qualify. See the [qualification rules](docs/pickup-five-experience.md#mvp-race).
@@ -161,6 +161,78 @@ The percentage of completed games a **player** won among those they played with 
 
 **Efficiency (EFF)**\
 A personal box score measure of contributions less missed shots and turnovers. See the [formula](docs/pickup-five-experience.md#my-progress).
+
+**Advanced Stats**\
+The [Players view](docs/pickup-five-advanced-stats.md) for Player Impact, Clutch and Lineups. The Advanced table in **Statistics** remains a separate view.
+
+**Data readiness report**\
+The **owner’s** summary of which games support each measure in **Advanced Stats** and why other games were excluded.
+
+**Player impact**\
+The estimated change in a team’s scoring margin over a full game to 17 when a **player** takes the place of a league-average player. Zero represents league average.
+
+**Box impact**\
+An estimate of **player impact** based on complete published **box scores**.
+
+**Adjusted impact**\
+An estimate of **player impact** that starts from **box impact** and accounts for the **player’s** teammates and opponents.
+
+**Clutch play**\
+A play that starts with at least one team on 14 or more points and the teams no more than three points apart.
+
+**Clutch appearance**\
+A game in which a **player** was on the court for at least one **clutch play**.
+
+**Clutch impact**\
+A **player’s** average [weighted contribution](docs/pickup-five-advanced-stats.md#clutch-impact-score) per **clutch appearance**, including offense and defense.
+
+**Game winner**\
+The score that wins the game for a **player’s** team, regardless of how close the game was.
+
+**Game-winning assist**\
+An assist credited directly on a **game winner**.
+
+**Comeback win**\
+A win after trailing by at least five points during the game.
+
+**Scoring run**\
+Consecutive points by one team without an opposing score.
+
+**Team contribution share**\
+The percentage of a team’s points, assists or rebounds credited to a **player** across the same eligible games.
+
+**Consistency**\
+Variation in a **player’s** per-game **EFF**. A lower standard deviation means more consistent performance.
+
+**Lineup combination**\
+A group of two, three, four or five **players** whose results as teammates are measured together. The same players in a different order form the same combination.
+
+**Lineup win rate**\
+The percentage of known results won by a **lineup combination** in games where every member of the group played together from start to finish.
+
+**Lineup plus/minus**\
+Points scored by a team less points conceded while every member of a **lineup combination** was on the court together.
+
+**Lineup synergy**\
+The average difference between actual and expected scoring margins for a **lineup combination**, accounting for the strength of both teams. Positive values mean the group outperformed expectations.
+
+**Team composition**\
+The mix of **preferred positions** and **playstyles** a team’s **players** had at game time. Different groups can share a composition.
+
+**With or Without You**\
+A comparison of a teammate’s performance in games alongside a particular **player** and games without that **player** as a teammate.
+
+**Insufficient data**\
+There is too little reliable information to calculate a result.
+
+**Provisional**\
+A result that can be shown but does not yet qualify for an **official ranking**.
+
+**Qualified**\
+A result that meets the requirements for an **official ranking**.
+
+**Established**\
+A **qualified** result supported by a larger, more reliable sample for that measure.
 
 **Recording coverage**\
 How many games or nights have usable published data for a metric. A missing recording is distinct from a recorded zero. See [how complete and partial games count](docs/pickup-five-experience.md#zeros-and-missing-statistics).

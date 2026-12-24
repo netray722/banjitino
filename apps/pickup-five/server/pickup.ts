@@ -1,4 +1,5 @@
 import { playerStatistics } from './player-statistics';
+import { advancedReport } from '../domain/advanced/report';
 import type { Env } from './pickup-env.types';
 import type { Context, Transaction } from './member.types';
 import { context, response, changeSession } from './member-session';
@@ -104,7 +105,8 @@ async function handle(request: Request, env: Env) {
   const data = await request.json<Command>().catch(() => null);
   if (!data || typeof data.type !== 'string') return response({ error: 'Missing request.' }, 400);
   const action = data.type;
-  if (preview && !['viewStats', 'viewGame', 'viewBoard'].includes(action)) return blocked(c);
+  if (preview && !['viewStats', 'viewGame', 'viewBoard', 'viewAdvanced'].includes(action))
+    return blocked(c);
   const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
   if (action === 'logout') return changeSession(c, null);
   if (action === 'login') {
@@ -167,6 +169,17 @@ async function handle(request: Request, env: Env) {
   } else if (action === 'previewPlayer') {
     if (!owner || subject <= 0) return blocked(c);
     summary = 'Opened read-only Player preview';
+  } else if (action === 'viewAdvanced') {
+    const nights = league.nights.filter(
+      (n) =>
+        (!data['season'] || n.season === data['season']) &&
+        (!data['night'] || n.id === data['night']),
+    );
+    const advanced = advancedReport(league, nights, c, data['personal'] === true);
+    reply = { role, advanced };
+    summary = advanced.ranked
+      ? 'Viewed advanced league comparisons'
+      : 'Viewed own advanced statistics';
   } else if (action === 'viewBoard') {
     const rows = playerStatistics(league, c, data);
     reply = { role, rows };

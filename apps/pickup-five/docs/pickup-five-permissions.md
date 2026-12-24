@@ -82,6 +82,8 @@ Only a linked owner can start [Preview as Player](pickup-five-experience.md#prev
 | Owner or `allStats` + `viewRankings` | Include Leaderboards, MVP Race, Awards, ranks, podiums, score breakdowns and percentiles.                                                                      |
 | `minimums`                           | Configure category award minimums. Only the owner changes MVP qualification thresholds.                                                                        |
 
+For [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), linked members with `ownStats` can review their own released metrics and trends. Check history and lineup access before returning their private positive lineup summaries. League comparisons, including With or Without You, require the owner or both `allStats` and `viewRankings`. Only the owner can change Advanced Stats minimums, open the data readiness report or see experimental models. Exclude owner-only data from Player preview.
+
 In **Roles → Visibility**, put **View rankings and awards** immediately below **All individual statistics**. Disable it with “Requires All individual statistics.” until statistics is selected. Enabling statistics leaves rankings off, including for legacy rankings-only roles. When removing both grants, ask for confirmation. Cancel keeps both checked. Confirm clears both in the draft. Apply the changes on **Save permissions**. Reject a rankings-only save on the server and continue checking both grants on reads.
 
 Recording, editing or publishing a game does not grant the league table. Keep those workflows accessible through Court and History. Check `ratings` independently of both statistics permissions. Viewing rankings confers no right to edit eligibility, assign roles or inspect detailed attendance.
@@ -108,7 +110,9 @@ Default signed-in access. Enforce these boundaries before returning data, includ
 | League table with column sorting                                            | No   | No            | With `allStats`                        |
 | Ranks, MVP scores, percentiles and awards                                   | No   | No            | With `allStats` and `viewRankings`     |
 | Membership table with status, preset or effective role and temporary expiry | No   | No            | With `invite`                          |
-| Chemistry and Rivals                                                        | Yes  | No            | No                                     |
+| Chemistry, Rivals and personal positive lineup summaries                     | Yes  | No            | No                                     |
+| League Advanced Stats comparisons and With or Without You                    | No   | No            | With `allStats` and `viewRankings`      |
+| Data readiness report and experimental impact estimates                      | No   | No            | Owner only                             |
 | Internal ability ratings                                                    | No   | No            | Only with ratings permission           |
 | Email and account details                                                   | Own  | No            | Restricted to authorized account tasks |
 

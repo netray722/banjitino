@@ -1,0 +1,202 @@
+import { Component, computed, inject, input, signal, OnInit } from '@angular/core';
+import { Pickup } from '../pickup.service';
+import {
+  BOX_LABELS,
+  DEFAULT_LIMITS,
+  LIMIT_LABELS,
+} from '../../../domain/advanced/advanced.constants';
+import type { AdvancedMinimums, PlayerStats } from '../../../domain/advanced/advanced.types';
+
+@Component({
+  selector: 'app-advanced-stats',
+  templateUrl: './advanced-stats.component.html',
+  styleUrl: './advanced-stats.component.scss',
+})
+export class AdvancedStats implements OnInit {
+  readonly personal = input(false);
+  protected readonly p = inject(Pickup);
+  protected readonly report = this.p.advanced;
+  protected readonly tab = signal('Player Impact');
+  protected readonly metric = signal('Efficiency');
+  protected readonly period = signal(this.p.season() ? 'Season' : 'Career');
+  protected readonly season = signal(this.p.season()?.id ?? 0);
+  protected readonly nights = computed(() =>
+    [...this.p.league().nights].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
+  );
+  protected readonly night = signal(this.nights()[0]?.id ?? 0);
+  protected readonly group = signal('Fives');
+  protected readonly query = signal('');
+  protected readonly loading = signal(false);
+  protected readonly edit = signal<AdvancedMinimums>({ ...DEFAULT_LIMITS });
+  protected readonly keys = Object.keys(DEFAULT_LIMITS) as (keyof AdvancedMinimums)[];
+  protected readonly labels = LIMIT_LABELS;
+  protected readonly components = BOX_LABELS;
+  protected readonly modes = ['Player Impact', 'Clutch', 'Lineups'];
+  protected readonly metrics = computed(() => [
+    'Efficiency',
+    ...(this.report()?.boxReady || this.report()?.validation ? ['Box Impact'] : []),
+    ...(this.report()?.adjustedReady || this.report()?.validation ? ['Adjusted Impact'] : []),
+    'Consistency',
+    'Scoring share',
+    'Assist share',
+    'Rebound share',
+  ]);
+  protected readonly groupModes = [
+    'Fives',
+    'Fours',
+    'Trios',
+    'Duos',
+    'Composition',
+    'Team runs',
+    'With or Without You',
+  ];
+  protected readonly rows = computed(() => {
+    const r = this.report();
+    if (!r) return [];
+    const metric = this.tab() === 'Clutch' ? 'Clutch Impact' : this.metric();
+    const low = metric === 'Consistency';
+    const list = r.players
+      .map((player) => {
+        const m = player.impact;
+        const [value, n, min] = this.measure(player, metric, r.limits);
+        const experimental =
+          (metric === 'Box Impact' && !r.boxReady) ||
+          (metric === 'Adjusted Impact' && !r.adjustedReady);
+        const needsMix = metric === 'Adjusted Impact' && !m?.varied;
+        const uncertain = (metric === 'Adjusted Impact' || metric === 'Box Impact') && !m?.stable;
+        const qualified = value != null && n >= min && !needsMix && !experimental;
+        const status =
+          value == null
+            ? 'Insufficient data'
+            : experimental
+              ? 'Experimental'
+              : needsMix
+                ? 'Needs varied lineups'
+                : n < min
+                  ? 'Provisional · ' + (min - n) + ' more needed'
+                  : n >= 2 * min && n >= 10 && !uncertain && n >= player.games * 0.6
+                    ? 'Established'
+                    : 'Qualified';
+        return { player, value, n, qualified, status, rank: 0 };
+      })
+      .sort(
+        (a, b) =>
+          Number(b.qualified) - Number(a.qualified) ||
+          Number(b.value != null) - Number(a.value != null) ||
+          (low ? 1 : -1) * ((a.value ?? 0) - (b.value ?? 0)) ||
+          b.n - a.n,
+      );
+    list.forEach((item, i) => {
+      if (item.qualified && r.ranked)
+        item.rank = i && list[i - 1].value === item.value ? list[i - 1].rank : i + 1;
+    });
+    return list.filter((item) => this.matches([item.player.id]));
+  });
+  protected readonly lineups = computed(() => {
+    const r = this.report();
+    if (!r) return [];
+    const size = 5 - this.groupModes.indexOf(this.group());
+    const list = r.groups
+      .filter((g) => !r.ranked || g.ids.length === size)
+      .map((g) => {
+        const min = g.ids.length > 3 ? r.limits.large : r.limits.small;
+        return {
+          ...g,
+          min,
+          rate: g.games ? g.wins / g.games : undefined,
+          qualified: g.games >= min,
+          rank: 0,
+        };
+      })
+      .sort(
+        (a, b) =>
+          Number(b.qualified) - Number(a.qualified) ||
+          (b.rate ?? -1) - (a.rate ?? -1) ||
+          b.games - a.games ||
+          b.pm - a.pm,
+      );
+    list.forEach((item, i) => {
+      if (item.qualified && r.ranked)
+        item.rank = i && list[i - 1].rate === item.rate ? list[i - 1].rank : i + 1;
+    });
+    return list.filter((g) => this.matches(g.ids));
+  });
+  protected readonly limit = signal(25);
+  protected readonly more = (n: number) => n + 25;
+  protected readonly runs = computed(() =>
+    [...(this.report()?.teams ?? [])]
+      .filter((t) => this.matches(t.ids))
+      .sort((a, b) => b.run - a.run),
+  );
+  protected readonly mixes = computed(() =>
+    [...(this.report()?.mixes ?? [])].sort((a, b) => b.wins / b.games - a.wins / a.games),
+  );
+  protected readonly pairs = computed(
+    () => this.report()?.comparisons.filter((p) => this.matches([p.id, p.other])) ?? [],
+  );
+  private measure(
+    p: PlayerStats,
+    key: string,
+    l: AdvancedMinimums,
+  ): [number | undefined, number, number] {
+    switch (key) {
+      case 'Box Impact':
+        return [p.impact?.box, p.impact?.boxGames ?? 0, l.box];
+      case 'Adjusted Impact':
+        return [p.impact?.adjusted, p.impact?.games ?? 0, l.adjusted];
+      case 'Clutch Impact':
+        return [p.clutch, p.appearances, l.clutch];
+      case 'Consistency':
+        return [p.consistency, p.effGames, 2];
+      case 'Scoring share':
+        return [p.pts, p.shareGames.pts, 1];
+      case 'Assist share':
+        return [p.ast, p.shareGames.ast, 1];
+      case 'Rebound share':
+        return [p.reb, p.shareGames.reb, 1];
+      default:
+        return [p.efficiency, p.effGames, 1];
+    }
+  }
+  protected matches(ids: number[]) {
+    return (
+      !this.query().trim() ||
+      this.names(ids).toLowerCase().includes(this.query().trim().toLowerCase())
+    );
+  }
+  protected names(ids: number[]) {
+    return ids.map((id) => this.p.player(id)?.name ?? this.p.label(id)).join(' · ');
+  }
+  protected number(n?: number, sign = false) {
+    return n == null ? '—' : (sign && n > 0 ? '+' : '') + n.toFixed(1);
+  }
+  protected change(key: keyof AdvancedMinimums, value: number) {
+    this.edit.update((old) => ({ ...old, [key]: value }));
+  }
+  protected async save(event: Event) {
+    event.preventDefault();
+    if (await this.p.send({ type: 'advancedMinimums', limits: this.edit() }, 'Minimums saved'))
+      await this.load();
+  }
+  ngOnInit() {
+    void this.load();
+  }
+  protected async load() {
+    if (this.p.busy()) return;
+    this.loading.set(true);
+    this.p.advanced.set(undefined);
+    this.limit.set(25);
+    await this.p.send({
+      type: 'viewAdvanced',
+      personal: this.personal(),
+      season: this.period() === 'Season' ? this.season() : 0,
+      night: this.period() === 'Night' ? this.night() : 0,
+    });
+    const r = this.report();
+    if (r) {
+      this.edit.set({ ...r.limits });
+      if (!this.metrics().includes(this.metric())) this.metric.set('Efficiency');
+    }
+    this.loading.set(false);
+  }
+}

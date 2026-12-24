@@ -47,6 +47,14 @@
     }
     @if (personal() || p.can('allStats')) {
       <app-my-progress [other]="!personal()" [overviewPlayer]="p.focusPlayer() ? undefined : v" />
+      @if (personal() && tab() === 'My Progress' && !p.focusPlayer()) {
+        <details class="panel">
+          <summary #summary>My advanced stats</summary>
+          @defer (on interaction(summary)) {
+            <app-advanced-stats [personal]="true" />
+          }
+        </details>
+      }
     }
   }
   @if (managing() && canManage()) {
@@ -144,6 +152,12 @@
           <p>No matching players.</p>
         }
       </div>
+    } @else if (tab() === 'Advanced Stats') {
+      @defer (on immediate) {
+        <app-advanced-stats />
+      } @placeholder {
+        <p role="status">Loading advanced stats…</p>
+      }
     } @else if (tab() !== 'My Progress') {
       <div class="filters">
         @if (tab() === 'Statistics') {

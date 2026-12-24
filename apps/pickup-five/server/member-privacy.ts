@@ -22,6 +22,8 @@ function gameView(game: Game, c: LeagueViewer): Game {
   const { id, winner, score, basket } = game;
   if (!c.can('lineups')) return { id, winner, score, basket, teams: [[], []], changes: [] };
   const result = structuredClone(game);
+  delete result.composition;
+  delete result.scoringRun;
   if (!c.can('allStats')) {
     delete result.published;
     if (!c.can('recordStats', 'editStats', 'publishStats')) {
