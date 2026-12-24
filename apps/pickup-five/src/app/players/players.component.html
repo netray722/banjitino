@@ -1,6 +1,6 @@
 <div class="stack">
   <div class="row">
-    <h1>Players</h1>
+    <h1>{{ p.focusPlayer() && !managing() ? profile()?.name : 'Players' }}</h1>
     @if (p.focusPlayer() && !managing()) {
       <button class="pf-back" (click)="back()">
         <pf-icon name="left" />Back to {{ p.origin() || tab() }}
@@ -43,7 +43,9 @@
   }
 
   @if (!managing() && profile(); as v) {
-    @if (p.focusPlayer()) {
+    @if (personal() || p.can('allStats')) {
+      <app-my-progress [other]="!personal()" [overviewPlayer]="v" />
+    } @else if (p.focusPlayer()) {
       @defer (on immediate) {
         <pf-player-card
           [edition]="p.season()?.cardEdition"
@@ -57,9 +59,6 @@
           aria-label="Loading player"
         ></div>
       }
-    }
-    @if (personal() || p.can('allStats')) {
-      <app-my-progress [other]="!personal()" [overviewPlayer]="p.focusPlayer() ? undefined : v" />
     }
   }
   @if (managing() && canManage()) {

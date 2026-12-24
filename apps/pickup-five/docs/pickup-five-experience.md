@@ -149,7 +149,7 @@ Statistics rows and leaderboard entries lead to the same player profile as Roste
 | Self with personal access               | Overview, Progress, Game Log, Personal Bests, private Chemistry and Rivals, and permitted correction and profile actions               |
 | Owner or another viewer with `allStats` | Overview, Progress, Game Log and Personal Bests. Check management actions separately. Never show another player’s Chemistry or Rivals. |
 
-Keep the player card visible on individual profiles opened from Roster, Statistics and Leaderboards so the viewer can identify the selected player. The [My Progress layout](#overview-layout) applies when a member opens their own progress directly. Keep account credentials and sign-in settings in [My Account](#my-account).
+Use the [My Progress layout](#overview-layout) for authorized profiles opened from Roster, Statistics and Leaderboards. Keep the player's name and Back button above the section controls, and show the card only on Overview. Viewers without access to a player's stats see the standalone card with permitted participation totals. Keep account credentials and sign-in settings in [My Account](#my-account).
 
 ### Statistics and rankings
 
