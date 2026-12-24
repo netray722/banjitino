@@ -1021,7 +1021,7 @@ async function review(browser, theme, role) {
       const places = page.locator('app-leaders .place');
       await places.nth(4).waitFor();
       await page.setViewportSize({ width: 1280, height: 844 });
-      await page.getByLabel('Leaderboard metric', { exact: true }).click();
+      await page.getByRole('combobox', { name: 'Leaderboard metric' }).click();
       const metrics = page.getByRole('dialog', { name: 'Leaderboard metric' });
       await metrics.waitFor();
       assert.equal(await metrics.locator('input').count(), 0);
