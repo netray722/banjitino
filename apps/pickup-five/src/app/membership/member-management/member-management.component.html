@@ -61,14 +61,16 @@
         }
       </select>
       @if (hasArchived()) {
-        <label
-          ><input
+        <label>
+          Show archived
+          <input
             type="checkbox"
+            role="switch"
             #showArchived
             [checked]="archived()"
             (change)="toggleArchived(showArchived)"
-          />Show archived</label
-        >
+          />
+        </label>
       }
     </div>
     <div class="members" role="table" aria-label="League membership">

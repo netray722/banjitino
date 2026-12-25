@@ -1,4 +1,5 @@
 import { StartNight } from '../court/start-night/start-night.component';
+import { FreeThrows } from '../court/free-throws/free-throws.component';
 import { DraftGuard } from '../navigation/draft-guard.directive';
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { ChoiceSegments } from '../navigation/choice-segments.component';
@@ -15,6 +16,7 @@ import { board } from '../../../domain/leaders/standings';
   selector: 'app-organizer',
   imports: [
     StartNight,
+    FreeThrows,
     DraftGuard,
     SectionMemory,
     ChoiceSegments,

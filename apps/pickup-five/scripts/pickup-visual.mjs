@@ -773,6 +773,14 @@ async function review(browser, theme, role) {
       await page.locator('.scorecard').tap();
       await page.locator('app-history .lineups').waitFor();
       await measure('history', undefined, [1280, 960, 862, 768, 390, 375, 320]);
+      await button('History actions').tap();
+      await button('Add past night').tap();
+      const pastFree = page.getByRole('switch', { name: 'Free throws' });
+      assert.equal(await pastFree.isChecked(), false);
+      await pastFree.check();
+      await measure('history-add-night', undefined, [1280, 320, 375]);
+      await page.keyboard.press('Escape');
+      await page.locator('dialog[open]').waitFor({ state: 'hidden' });
       await button('Game 1 actions').tap();
       await button('Correct result').tap();
       await button('Apply correction').waitFor();
@@ -799,6 +807,15 @@ async function review(browser, theme, role) {
       await button('End night').tap();
       await button('Start a night').waitFor();
       await page.getByText('Backfill a past night', { exact: true }).tap();
+      const nightSwitches = page.getByRole('switch', { name: 'Free throws' });
+      assert.equal(await nightSwitches.count(), 2);
+      for (const control of await nightSwitches.all()) {
+        assert.equal(await control.isChecked(), false);
+        assert.equal(
+          await control.evaluate((el) => el.ariaDescribedByElements[0]?.textContent),
+          'Each make adds 1 point.',
+        );
+      }
       await measure(
         'night-dates',
         async (width) => {
@@ -832,6 +849,7 @@ async function review(browser, theme, role) {
       await button('Start a night').tap();
       await button('End night').waitFor();
       assert.equal(state.league.nights.at(-1).season, 0);
+      assert.equal(state.league.nights.at(-1).free, false);
       await open('history', page.locator('app-history'));
       const filter = page.locator('app-history select').first();
       await filter.selectOption('0');
@@ -857,8 +875,18 @@ async function review(browser, theme, role) {
       const start = page.getByRole('dialog', { name: 'Start a night' });
       await start.locator('[name=name]').fill('Between seasons');
       await measure('start-night', undefined, [1280, 320, 375]);
+      const free = start.getByRole('switch', { name: 'Free throws' });
+      assert.equal(await free.isChecked(), false);
+      await targets('dialog[open] pf-free-throws label');
+      await start.getByText('Each make adds 1 point.').tap();
+      assert.equal(await free.isChecked(), true);
+      await free.press('Space');
+      assert.equal(await free.isChecked(), false);
+      await free.press('Space');
+      await capture('start-night-enabled-375');
       await start.getByRole('button', { name: 'Start a night' }).tap();
       await page.getByText('Check-in open', { exact: true }).waitFor();
+      assert.equal(state.league.nights.at(-1).free, true);
       assert.equal(await page.locator('.upnext,.points').count(), 0);
       assert.ok(page.url().endsWith('#court'));
       await measure(

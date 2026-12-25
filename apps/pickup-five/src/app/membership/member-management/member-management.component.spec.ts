@@ -118,7 +118,7 @@ it('uses the permanent role in the editor and validates a custom expiry before s
 it('keeps archived accounts opt-in, cancels edits and ends temporary access separately', async () => {
   const { el, click, send } = await directory();
   expect(el.textContent).not.toContain('Player 3');
-  await click('.filters input[type=checkbox]');
+  await click('.filters input[role=switch]');
   expect(el.textContent).toContain('Player 3');
   await click('[aria-label^="Edit role for Player 3"]');
   await click('.assignment [type=button]');

@@ -249,6 +249,8 @@ Use a common minimum height of 48 CSS px for fields, dropdowns and adjacent acti
 
 Give buttons, links, icon actions and checkbox labels a touch area of at least 44 × 44 CSS px. A visible icon or checkbox can be smaller within that area. Keep adjacent targets separate and keyboard focus visible.
 
+Use a tappable row with a switch on the right for **Free throws** and **Show archived**, matching Device preferences. Keep free throws off by default for live and past nights. The choice applies when the organizer submits the form. Show archived filters the member list immediately. Keep checkboxes for selecting positions and permissions and for confirming a full play-by-play record.
+
 For all forms, show field errors next to their inputs and associate them with the relevant field. Focus the first invalid field on submission. Preserve entered values for correction and clear stale errors when changing modes. Keep service errors separate from field validation.
 
 Across Pickup Five, align section selectors, filter bars, content grids and panels to both edges of their parent’s content area. Nested controls follow the panel’s inner edges. Give section and mode options equal widths across the available row, including My Progress and Statistics on wide screens. Remove fixed width caps that leave a selector narrower than the content it controls.

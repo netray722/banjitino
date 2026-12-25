@@ -44,29 +44,6 @@ h3 {
   pf-icon {
     color: var(--soft);
   }
-  i {
-    flex: none;
-    margin-left: auto;
-    border-radius: 40px;
-    padding: 4px;
-    width: 48px;
-    background: var(--hover);
-    &::before {
-      content: '';
-      display: block;
-      border-radius: 50%;
-      background: var(--soft);
-      width: 20px;
-      height: 20px;
-    }
-  }
-  &[aria-checked='true'] i {
-    background: var(--orange);
-    &::before {
-      transform: translateX(20px);
-      background: #151517;
-    }
-  }
 }
 .preference + .preference {
   border-top: 1px solid var(--line);

@@ -1,9 +1,10 @@
 import { Pickup } from '../../pickup.service';
+import { FreeThrows } from '../free-throws/free-throws.component';
 import { DraftGuard } from '../../navigation/draft-guard.directive';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 
 @Component({
-  imports: [DraftGuard],
+  imports: [DraftGuard, FreeThrows],
   selector: 'app-start-night',
   styleUrl: './start-night.component.scss',
   templateUrl: './start-night.component.html',
