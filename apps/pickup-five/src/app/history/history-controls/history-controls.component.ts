@@ -1,4 +1,5 @@
 import { ChoiceSegments } from '../../navigation/choice-segments.component';
+import { FreeThrows } from '../../court/free-throws/free-throws.component';
 import { Component, computed, inject, input, signal, viewChild, ElementRef } from '@angular/core';
 import { Pickup, readScore } from '../../pickup.service';
 import { BLANK, SIDES } from '../../../../domain/pickup.constants';
@@ -14,7 +15,7 @@ import { RosterEditor } from '../../scorebook/roster-editor/roster-editor.compon
 import { parentItem, trashLabel, trashId } from '../../../../domain/history/history-records';
 
 @Component({
-  imports: [ChoiceSegments, RosterEditor],
+  imports: [ChoiceSegments, FreeThrows, RosterEditor],
   selector: 'app-history-controls',
   styleUrl: './history-controls.component.scss',
   templateUrl: './history-controls.component.html',

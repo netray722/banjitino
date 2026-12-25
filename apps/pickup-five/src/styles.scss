@@ -294,13 +294,50 @@ main > app-court {
 .shell label:has(> input[type='checkbox']) {
   display: flex;
   gap: 10px;
-  align-items: flex-start;
+  align-items: center;
   min-height: 44px;
-  line-height: 20px;
-  padding-block: 12px;
+  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--fg);
+  font-weight: 600;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  &:has(:disabled) {
+    color: var(--soft);
+    cursor: default;
+  }
+  &:has(:checked:enabled) {
+    background: var(--tint);
+  }
+  &:has(:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    input {
+      outline: none;
+    }
+  }
+  &:has(> [role='switch']) {
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font-size: 1em;
+    &:has(:checked:not(:focus-visible)) {
+      border-color: var(--accent);
+    }
+  }
+  @media (hover: hover) {
+    &:hover:has(:enabled) {
+      box-shadow: inset 0 0 0 1px var(--soft);
+    }
+  }
+  &:active:has(:enabled) {
+    background: var(--hover);
+  }
 }
-.shell input[type='checkbox'] {
+.shell input[type='checkbox']:not([role='switch']) {
   appearance: none;
   display: grid;
   place-content: center;
@@ -316,8 +353,9 @@ main > app-court {
   border-radius: 5px;
   cursor: pointer;
   &:checked {
-    background: #ff763e;
-    border-color: #ff763e;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
   }
   &:checked::after {
     content: '';
@@ -334,6 +372,41 @@ main > app-court {
   }
   &:disabled:checked {
     background-color: var(--accent);
+  }
+}
+.shell input[role='switch'],
+.shell button[role='switch'] > i {
+  appearance: none;
+  flex: none;
+  margin: 0 0 0 auto;
+  width: 48px;
+  height: 28px;
+  min-height: 28px;
+  padding: 4px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--hover);
+  cursor: pointer;
+  &::before {
+    content: '';
+    display: block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--soft);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      transition: transform 150ms ease-out;
+    }
+  }
+}
+.shell input[role='switch']:checked,
+.shell button[role='switch'][aria-checked='true'] > i {
+  background: var(--accent);
+  &::before {
+    transform: translateX(20px);
+    background: var(--bg);
   }
 }
 .shell details > summary {
@@ -413,16 +486,25 @@ main > app-court {
   }
 }
 @media (forced-colors: active) {
-  .shell input[type='checkbox'],
+  .shell input[type='checkbox']:not([role='switch']),
   .shell select:not([multiple]) {
     appearance: auto;
+  }
+  .shell input[role='switch'],
+  .shell button[role='switch'] > i {
+    outline: 1px solid ButtonText;
+    &::before {
+      background: ButtonText;
+    }
   }
   .shell input[type='checkbox']::after {
     display: none;
   }
 }
 
-.shell.still details > summary::after {
+.shell.still details > summary::after,
+.shell.still input[role='switch']::before,
+.shell.still button[role='switch'] > i::before {
   transition: none;
 }
 .shell select.segmented {
