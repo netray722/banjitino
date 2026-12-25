@@ -101,10 +101,6 @@ _Avoid_ Additional role, stacked permissions
 **Effective role**\
 The **role** whose permissions apply immediately on sign-in, without a mode switch. The league checks permissions on every request, using the **temporary override** while it applies and the **permanent role** otherwise.
 
-**Kiosk**\
-A shared device restricted to authorized registration and attendance tasks for the current **night**.\
-_Avoid_ Shared admin account
-
 **Lockdown**\
 An emergency state in which only the **owner** can access the league. Lifting **lockdown** restores members-only access and leaves enrollment unchanged.\
 _Avoid_ Private league as a synonym for lockdown
@@ -118,13 +114,16 @@ An independent way for the **owner** to enter the league before claiming a profi
 A period that groups **Season Nights** and their results. Players do not sign up for individual seasons.
 
 **Night**\
-One organized gathering that can include **check-ins**, multiple games and a **kiosk**. Both [**Season Nights** and **Open Nights**](docs/pickup-five-experience.md#season-nights-and-open-nights) use the same league roster.
+One organized gathering that can include **check-ins** and multiple games. Both [**Season Nights** and **Open Nights**](docs/pickup-five-experience.md#season-nights-and-open-nights) use the same league roster.
 
 **Season Night**\
 A **night** whose results count toward one **season**. Any active **player** can take part.
 
 **Open Night**\
 A **night** open to everyone at the court while the app stays private. It belongs to no **season**, even when it takes place during one.
+
+**Practice Night**\
+A private rehearsal of a **night** run by the **owner** with copies of **players** or fictional players. Attendance, games and **box scores** stay in the rehearsal and can never become league records.
 
 **Check-in**\
 The record of a **player** arriving for a **night**. Registration and sign-in are separate events.

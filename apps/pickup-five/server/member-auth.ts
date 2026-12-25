@@ -171,10 +171,7 @@ export async function authenticate(t: Transaction, raw: unknown) {
   const link = a.purpose === 'link';
   const claim = a.purpose === 'claim';
   const reset = a.purpose === 'reset';
-  requireRule(
-    !link || (subject > 0 && t.role !== 'kiosk' && t.role !== 'public'),
-    'Sign in to link an account.',
-  );
+  requireRule(!link || (subject > 0 && t.role !== 'public'), 'Sign in to link an account.');
   requireRule(a.type === 'sendCode' || link === (a.type === 'linkAccount'), unavailable);
   const invite = claim && a.invite ? await invitation(t, a.invite) : null;
   const profile = t.league.players.find((p) => p.id === invite?.player && !p.archived);

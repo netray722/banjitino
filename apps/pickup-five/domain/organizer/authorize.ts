@@ -4,7 +4,7 @@ import type { AccessRole, Permission } from './access.types';
 import { requireRule } from '../scorebook/box-score';
 
 export function isAssignableRole(role: AccessRole) {
-  return !['owner', 'public', 'kiosk'].includes(role.id);
+  return !['owner', 'public'].includes(role.id);
 }
 
 export function authorize(

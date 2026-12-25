@@ -5,8 +5,9 @@ import { DevicePreferences } from './device-preferences';
 import { Preferences } from './preferences/preferences.component';
 import { PlayerFace } from './player-face/player-face.component';
 import { SportIcon } from './sport-icon/sport-icon.component';
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { Pickup } from './pickup.service';
+import { PracticeNight } from './practice-night/practice-night.component';
 import { Court } from './court/court.component';
 import { Organizer } from './organizer/organizer.component';
 import { OwnerLogin } from './owner-login/owner-login.component';
@@ -19,6 +20,7 @@ import { CheckIn } from './check-in/check-in.component';
   selector: 'app-root',
   hostDirectives: [FieldFeedback],
   imports: [
+    PracticeNight,
     ChoiceMenu,
     Preferences,
     PlayerFace,
@@ -38,13 +40,11 @@ import { CheckIn } from './check-in/check-in.component';
 export class App {
   protected readonly p = inject(Pickup);
   protected readonly stack = inject(BackStack);
-  protected readonly unlocking = signal(false);
   protected readonly device = inject(DevicePreferences);
   protected readonly settingsAvailable = computed(
     () =>
       this.p.admin() &&
       (this.p.owner() ||
-        this.p.canLock() ||
         this.p.can(
           'seasons',
           'openNight',

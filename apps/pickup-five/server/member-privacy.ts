@@ -8,7 +8,6 @@ import { liveScore } from '../domain/court/live-score';
 export function visibleProfile(p: Player, c: LeagueViewer) {
   const player = { ...p };
   if (!c.can('ratings')) delete player.rating;
-  if (c.role === 'kiosk') player.positions = [];
   delete player.photo;
   return player;
 }
@@ -107,16 +106,13 @@ export function leagueView(league: League, c: LeagueViewer): League {
   const nights = league.nights
     .filter((n) => !n.closed || c.can('history', 'attendance'))
     .map((n) => nightView(n, c));
-  const seasons =
-    c.role === 'kiosk'
-      ? []
-      : league.seasons.map(({ id, start, end, name, cardEdition }) => ({
-          cardEdition,
-          id,
-          start,
-          end,
-          name,
-        }));
+  const seasons = league.seasons.map(({ id, start, end, name, cardEdition }) => ({
+    cardEdition,
+    id,
+    start,
+    end,
+    name,
+  }));
   const result: League = { ...structuredClone(EMPTY), players, nights, seasons };
   if (c.can('minimums') || (c.can('allStats') && c.can('viewRankings'))) {
     result.minimums = league.minimums;

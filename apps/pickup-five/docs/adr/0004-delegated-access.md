@@ -8,8 +8,8 @@ A regular player may run the court for a single night. Give each member one perm
 
 The owner can rename and edit Player and Admin, create custom roles and remove unused custom roles. Reassign permanent and temporary holders before deleting a custom role. A role’s name never conveys ownership.
 
-A temporary role replaces the permanent role until revoked or expired. Recheck access on each request so a signed-in device loses revoked powers. A shared kiosk gets only the registration and attendance permissions held by both the operator and the kiosk.
+A temporary role replaces the permanent role until revoked or expired. Recheck access on each request so a signed-in device loses revoked powers.
 
-Members can re-enter an authorized mode on an unlocked device without reauthentication. The league deferred mandatory two-factor authentication and a fresh sign-in on each switch. The [session limits](../pickup-five-membership.md#sign-in-and-sessions) and kiosk restrictions matter on shared devices.
+Members can re-enter an authorized mode on an unlocked device without reauthentication. The league deferred mandatory two-factor authentication and a fresh sign-in on each switch. The [session limits](../pickup-five-membership.md#sign-in-and-sessions) matter on shared devices.
 
 See the [permission map](../pickup-five-permissions.md) and [session checks](../../server/member-session.ts).

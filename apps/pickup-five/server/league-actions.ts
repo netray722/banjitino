@@ -202,7 +202,6 @@ export async function cleanPhotos(t: Transaction) {
 export function expireGrants(t: Transaction) {
   const night = t.league.nights.find((n) => !n.closed)?.id ?? -1;
   const season = t.league.seasons.find((s) => !s.end)?.id ?? -1;
-  guarded(t, 'DELETE FROM member_sessions WHERE kiosk IS NOT NULL AND kiosk<>? AND ', night);
   guarded(
     t,
     `UPDATE members SET temporary=NULL,until_ms=NULL,night=NULL,season=NULL

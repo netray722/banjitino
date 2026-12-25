@@ -4,7 +4,7 @@ Approved design for [Pickup Five membership](pickup-five-membership.md). Use the
 
 ## Navigation
 
-For signed-in members, use one navigation bar in the desktop header and a fixed bottom bar on mobile. Keep the Pickup Five wordmark on one line. Show only destinations the effective role can use. Keep theme and avatar controls reachable. Keep the restricted kiosk and display screens separate.
+For signed-in members, use one navigation bar in the desktop header and a fixed bottom bar on mobile. Keep the Pickup Five wordmark on one line. Show only destinations the effective role can use. Keep theme and avatar controls reachable.
 
 Order the top-right avatar menu as **My Profile**, **My Account**, **Device preferences**, **Preview as Player** and a separated **Sign out**. Offer preview only to linked owners. Keep [My Progress](#my-progress) under [Players](#players) and omit it from the avatar menu. Keep account actions out of the Settings header and footer.
 
@@ -58,7 +58,7 @@ Use one switch for two spacing levels across Pickup Five. Reduce card padding, g
 
 ### Court before and during play
 
-Match the main action and information to the current stage. Show actions only to members who can use them. Keep the courtside display read-only and the kiosk limited to attendance and registration.
+Match the main action and information to the current stage. Show actions only to members who can use them. Keep the courtside display read-only.
 
 | Stage | What to show |
 | --- | --- |
@@ -70,6 +70,24 @@ Match the main action and information to the current stage. Show actions only to
 **Start a night** opens a dialog on Court for organizers with permission. Ask for the night name, date, night type and free-throw setting. Default to today, use the [night type rules](#season-nights-and-open-nights) and leave free throws off initially. On success, close the dialog and show check-in immediately on Court. Cancel returns to idle Court. Keep entered values on failure.
 
 **Acceptance check.** With no active night, a player can reach recent results without scrolling past ten empty spots. With nine checked in, show nine players once and “1 more to play”. With eleven and a proposal, show ten assigned and one waiting. Only use “On court” once the game starts. Finishing a game returns to the stage that matches the next lineup.
+
+### Practice Night
+
+Only the owner can open **Settings → Practice Night**. Keep it separate from **Start a night** and [isolate the rehearsal](adr/0030-practice-night.md) even while a real night is underway. Show **Practice** throughout, including in the scoring dialog and courtside display.
+
+| Starting point | What opens |
+| --- | --- |
+| Empty night | Court with registration and attendance available and nobody checked in |
+| 12 players checked in | Attendance with twelve arrivals |
+| Teams ready | Court with two proposed teams and two players waiting |
+| Live game | A 6–4 game ready for more plays |
+| Close game | A 16–16 game ready for a winning basket |
+
+Copy active players and their team-balancing ratings or generate twelve fictional players. Fill short rosters with fictional players for shortcuts requiring twelve arrivals. Offer Live or Advanced logging and optional free throws. Quick scoring is available in Game setup before a game starts.
+
+Reuse Court, check-in, the read-only display, History and the scorebook. Keep the owner signed in when switching views. Open **Attendance** on Court to register guests and manage check-ins. End night keeps the results available for review. Exit practice asks before discarding the rehearsal. Reloading the tab or losing owner access clears it.
+
+**Acceptance check.** While a real game is live, start a tied practice game, record the winner, publish the practice box score and close the night. Verify that no practice action reached the server, and that leaving practice returns to the unchanged league. Repeat in both themes at phone and desktop widths.
 
 ### Season Nights and Open Nights
 
@@ -95,9 +113,9 @@ Include performances from both types of night in the internal ability ratings us
 
 ### Player registration
 
-Use one league roster for all nights. Self check-in, organizer check-in, kiosk check-in and **Register & check in** work without a season signup. Reuse the same record when a player returns. Register a newcomer once, even if they never claim an account. Playing on an Open Night has no effect on later season credit.
+Use one league roster for all nights. Self check-in, organizer check-in and **Register & check in** work without a season signup. Reuse the same record when a player returns. Register a newcomer once, even if they never claim an account. Playing on an Open Night has no effect on later season credit.
 
-Public participation is limited to the court. Keep [invitations, claims and private app access](pickup-five-membership.md#membership-and-registration) and [kiosk permissions](pickup-five-permissions.md#how-to-read-the-table) unchanged.
+Public participation is limited to the court. Keep [invitations, claims and private app access](pickup-five-membership.md#membership-and-registration) unchanged.
 
 ### Correcting a night’s type
 
@@ -197,7 +215,7 @@ Explain the score using the existing percentile weights of 40% production, 25% a
 
 Use the same navigation, spacing, form alignment and responsive behavior across all seven destinations. Pair destination labels with icons. Keep headings clear, descriptions short and controls aligned. Reduce excess space and avoid nesting panels. Preserve existing permissions and league rules. Hide unavailable items and empty groups.
 
-On desktop, show a grouped sidebar and open the first permitted section, **Seasons** for the owner. On mobile, start with the grouped menu and provide **Back to Settings** in each detail view. When returning during the same session, restore the last section if still permitted. Honor direct links to permitted sections. Treat the retired League preferences link as an entry to Settings. Keep **Lock to check-in** available to authorized helpers even when it is their only Settings action.
+On desktop, show a grouped sidebar and open the first permitted section, **Seasons** for the owner. On mobile, start with the grouped menu and provide **Back to Settings** in each detail view. When returning during the same session, restore the last section if still permitted. Honor direct links to permitted sections. Treat the retired League preferences link as an entry to Settings.
 
 | Group  | Destinations             |
 | ------ | ------------------------ |
@@ -205,7 +223,7 @@ On desktop, show a grouped sidebar and open the first permitted section, **Seaso
 | Access | Members, Roles, Lockdown |
 | System | Data, Activity           |
 
-**Acceptance check.** Open the old `#settings/league` bookmark on desktop and mobile. Verify the owner can reach Seasons and a helper with only check-in access can still start a kiosk during an open night. Return after a role change and verify the previous section disappears if access was lost. A Player without any Settings permissions can still open Device preferences from the avatar menu.
+**Acceptance check.** Open the old `#settings/league` bookmark on desktop and mobile. Verify the owner can reach Seasons and a helper with only check-in access can use Attendance on Court during an open night. Return after a role change and verify the previous section disappears if access was lost. A Player without any Settings permissions can still open Device preferences from the avatar menu.
 
 ### Lockdown
 

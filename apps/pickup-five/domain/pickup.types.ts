@@ -8,7 +8,7 @@ import type { AccessRole, SettingsAccess } from './organizer/access.types';
 export type Side = 0 | 1;
 export type Teams = [number[], number[]];
 export type Score = [number, number];
-export type Role = 'public' | 'player' | 'kiosk' | 'admin';
+export type Role = 'public' | 'player' | 'admin';
 export interface Player {
   level?: number;
   border?: SeasonBorder;
@@ -187,6 +187,8 @@ export interface MvpMinimums {
   coverage: number;
 }
 export interface League {
+  // In-memory roster copies can retain team balance without copying game history.
+  balancingRatings?: Record<number, Rating>;
   advancedMinimums?: import('./advanced/advanced.types').AdvancedMinimums;
   mvpMinimums?: MvpMinimums;
   trash?: TrashItem[];
@@ -202,7 +204,6 @@ export interface Snapshot {
   permissionsKey?: string;
   lockdown?: boolean;
   owner?: boolean;
-  canLock?: boolean;
   access?: AccessRole;
   settings?: SettingsAccess;
   subject?: number;

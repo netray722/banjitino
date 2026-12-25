@@ -10,7 +10,7 @@ import {
 import { hasGameHistory, gameIncludes } from './players/player-history';
 import { assignLegacyNumbers, jerseyNumber } from './jersey-numbers';
 import type { Permission } from './organizer/access.types';
-import { PERMISSIONS, KIOSK_ACTIONS } from './organizer/access.constants';
+import { PERMISSIONS } from './organizer/access.constants';
 import { authorize } from './organizer/authorize';
 import { action } from './league-schema';
 import type { League, Night, Role, Player } from './pickup.types';
@@ -194,11 +194,7 @@ export function apply(
   l: League,
   raw: unknown,
   role: Role,
-  permissions: Permission[] = role === 'admin'
-    ? PERMISSIONS
-    : role === 'kiosk'
-      ? KIOSK_ACTIONS
-      : [],
+  permissions: Permission[] = role === 'admin' ? PERMISSIONS : [],
   owner = false,
 ) {
   const parsed = action.safeParse(raw);
@@ -473,13 +469,6 @@ export function apply(
         case 'sub':
         case 'checkout':
           requireRule(a.id > 0 || a.type === 'sub', 'Choose a checked-in player.');
-          if (role === 'kiosk')
-            requireRule(
-              n.spots.some((p) => p.id === a.id) &&
-                !n.active?.teams.flat().includes(-a.id) &&
-                a.id > 0,
-              'Invalid checkout.',
-            );
           const tracker = n.active?.tracker;
           const count = n.active?.changes.length;
           substitute(

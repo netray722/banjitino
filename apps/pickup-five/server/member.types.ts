@@ -14,7 +14,6 @@ export interface SessionRow {
   lockdown: number;
   player: number | null;
   elevated: number | null;
-  kiosk: number | null;
   role: string | null;
   temporary: string | null;
   until_ms: number | null;

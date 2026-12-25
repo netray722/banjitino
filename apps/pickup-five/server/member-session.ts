@@ -1,4 +1,4 @@
-import { DEFAULT_ROLES, KIOSK_ACTIONS, PERMISSIONS } from '../domain/organizer/access.constants';
+import { DEFAULT_ROLES, PERMISSIONS } from '../domain/organizer/access.constants';
 import type { AccessRole } from '../domain/organizer/access.types';
 import type { Env } from './pickup-env.types';
 import type { Context, SessionRow } from './member.types';
@@ -20,10 +20,9 @@ export async function context(env: Env, db: D1Database, request: Request): Promi
   const now = Date.now();
   const s = await db
     .prepare(
-      `SELECT v.revision,v.roles,v.lockdown,s.player,s.elevated,s.kiosk,
- m.status,m.role,m.temporary,m.until_ms,m.night,m.season FROM court_version v
- LEFT JOIN member_sessions s ON s.token=? AND s.expires>?
- LEFT JOIN members m ON s.player=m.player`,
+      `SELECT v.revision,v.roles,v.lockdown,s.player,s.elevated,
+ s.status,s.role,s.temporary,s.until_ms,s.night,s.season FROM court_version v
+ LEFT JOIN member_session_access s ON s.token=? AND s.expires>?`,
     )
     .bind(token, now)
     .first<SessionRow>();
@@ -44,19 +43,13 @@ export async function context(env: Env, db: D1Database, request: Request): Promi
     assigned?.id === 'player' && assigned.permissions.every((p) => personal.includes(p));
   const role = !assigned
     ? 'public'
-    : s.kiosk != null
-      ? 'kiosk'
-      : playerOnly
-        ? 'player'
-        : (s.elevated ?? 0) > now
-          ? 'admin'
-          : 'public';
+    : playerOnly
+      ? 'player'
+      : (s.elevated ?? 0) > now
+        ? 'admin'
+        : 'public';
   const owner = role === 'admin' && assigned?.id === 'owner';
   const access = role === 'admin' ? assigned! : roles.find((r) => r.id === role)!;
-  if (role === 'kiosk')
-    access.permissions = access.permissions.filter(
-      (p) => KIOSK_ACTIONS.includes(p) && assigned!.permissions.includes(p),
-    );
   if (preview) {
     requireRule(owner && subject > 0, 'Only a linked owner can preview Player.');
     const player = roles.find((r) => r.id === 'player')!;
@@ -98,8 +91,7 @@ export async function context(env: Env, db: D1Database, request: Request): Promi
 export async function changeSession(
   ctx: Context,
   player: number | null,
-  mode: 'player' | 'admin' | 'kiosk' = 'player',
-  night?: number,
+  mode: 'player' | 'admin' = 'player',
 ) {
   const { db, now, request, token, revision } = ctx;
   const raw = player === null ? '' : crypto.randomUUID();
@@ -111,17 +103,10 @@ export async function changeSession(
     statements.push(
       db
         .prepare(
-          `INSERT INTO member_sessions(token,player,expires,elevated,kiosk)
- SELECT ?,?,?,?,? FROM court_version WHERE revision=?`,
+          `INSERT INTO member_sessions(token,player,expires,elevated)
+ SELECT ?,?,?,? FROM court_version WHERE revision=?`,
         )
-        .bind(
-          await accessDigest(raw),
-          player,
-          now + seconds * 1000,
-          now + 43200000,
-          night ?? null,
-          revision,
-        ),
+        .bind(await accessDigest(raw), player, now + seconds * 1000, now + 43200000, revision),
     );
   const result = await db.batch(statements);
   if (raw && !result[1].meta.changes)

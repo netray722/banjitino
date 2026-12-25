@@ -37,7 +37,7 @@ async function render(management: boolean, open: boolean, role = 'admin') {
     .flush({
       league,
       revision: 1,
-      role: role === 'kiosk' ? 'kiosk' : 'admin',
+      role: 'admin',
       access:
         role === 'organizer'
           ? { id: role, name: 'Custom organizer', permissions: ['register', 'checkIn', 'checkout'] }
@@ -101,8 +101,8 @@ describe('Check-in', () => {
     expect(button('Delete')).toBeUndefined();
     expect(button('Register only')).toBeDefined();
   });
-  it('submits jersey zero and attendance together from the kiosk', async () => {
-    const { el, button, http, league } = await render(false, true, 'kiosk');
+  it('submits jersey zero and attendance together as a check-in helper', async () => {
+    const { el, button, http, league } = await render(false, true, 'organizer');
     const picker = el.querySelector<HTMLDialogElement>('dialog[aria-label="Preferred number"]')!;
     picker.close = vi.fn();
     expect(button('42')!.disabled).toBe(true);
@@ -116,7 +116,7 @@ describe('Check-in', () => {
       checkIn: true,
       player: { name: 'Casey', jersey: 0 },
     });
-    request.flush({ league, role: 'kiosk', revision: 2 });
+    request.flush({ league, role: 'admin', revision: 2 });
     await Promise.resolve();
     http.expectNone((r) => r.method === 'POST');
   });

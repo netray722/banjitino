@@ -4,7 +4,17 @@
 <div class="row top">
   <div class="title" [class.night-title]="night">
     @if (night) {
-      <div class="eyebrow">{{ night.season ? 'Season Night' : 'Open Night' }}</div>
+      <div class="eyebrow">
+        {{
+          p.practicing
+            ? live
+              ? mode() + ' scoring'
+              : 'Court'
+            : night.season
+              ? 'Season Night'
+              : 'Open Night'
+        }}
+      </div>
     }
     <h1>{{ night?.name || 'Court' }}</h1>
     <div class="meta">
@@ -20,6 +30,7 @@
   </div>
   @if (
     !p.screen() &&
+    (!p.practicing || night) &&
     (p.attendance() || (night ? controls() || p.can('ownCheckIn') : p.can('openNight')))
   ) {
     <div
@@ -35,7 +46,11 @@
           Check me in
         </button>
       }
-      @if (p.attendance()) {
+      @if (p.practicing && night) {
+        <button class="btn" (click)="practiceAttendance.emit()">
+          <pf-icon name="join" />Attendance
+        </button>
+      } @else if (!p.practicing && p.attendance()) {
         <a class="btn" [href]="!night && p.can('register') ? '#check-in/register' : '#check-in'"
           ><pf-icon name="join" />{{ !night && p.can('register') ? 'Register' : 'Attendance' }}</a
         >
@@ -200,7 +215,9 @@
                   class="player"
                   [class.mine]="id === p.subject()"
                   [disabled]="
-                    p.screen() || (!!person && !p.can('allStats')) || (!person && !p.can('teams'))
+                    p.screen() ||
+                    (!!person && (p.practicing || !p.can('allStats'))) ||
+                    (!person && !p.can('teams'))
                   "
                   (click)="mark(id)"
                 >
@@ -282,7 +299,7 @@
           @for (spot of queue(); track spot.id; let i = $index) {
             <button
               class="player"
-              [disabled]="p.screen() || !p.can('allStats')"
+              [disabled]="p.screen() || p.practicing || !p.can('allStats')"
               [class.mine]="spot.id === p.subject()"
               (click)="p.visit(spot.id)"
             >
@@ -351,6 +368,9 @@
     <div class="pad stack sheet">
       <div class="row">
         <h2 id="sheet-title">{{ sheet() }}</h2>
+        @if (p.practicing) {
+          <span class="tag">Practice</span>
+        }
         <button class="icon" aria-label="Close" (click)="close()"><pf-icon name="close" /></button>
       </div>
       @if (p.error()) {
@@ -392,7 +412,7 @@
                   <p>Check in {{ 10 - night.spots.length }} more to start a game.</p>
                 }
               }
-              @if (p.can('openNight', 'closeNight', 'result')) {
+              @if (!p.practicing && p.can('openNight', 'closeNight', 'result')) {
                 <a class="btn" href="#settings/games" (click)="close()">Seasons</a>
               }
               @if (night.games.length) {
@@ -515,7 +535,7 @@
                         Check out
                       </button>
                     }
-                    @if (p.can('allStats')) {
+                    @if (!p.practicing && p.can('allStats')) {
                       <button class="link" (click)="visitPlayer()">View profile</button>
                     }
                   }

@@ -1,4 +1,5 @@
 import { HistoryState } from './history/history-state';
+import type { PracticeSetup } from '../../domain/court/practice-night.types';
 import { BackStack } from './navigation/back-stack';
 import type { AdvancedReport } from '../../domain/advanced/advanced.types';
 import type { Activity, Permission } from '../../domain/organizer/access.types';
@@ -25,7 +26,16 @@ export class Pickup {
   private readonly routeScroll = new Map<string, number>();
   private trigger?: HTMLElement;
   private readonly api = '/api/pickup';
-  private readonly state = signal<Snapshot>({ revision: -1, league: EMPTY, role: 'public' });
+  protected readonly state = signal<Snapshot>({ revision: -1, league: EMPTY, role: 'public' });
+  readonly practiceSetup = signal<PracticeSetup | null>(null);
+  get practicing() {
+    return false;
+  }
+  startPractice(setup: PracticeSetup) {
+    if (!this.owner() || this.busy() || !this.stack.discardDrafts()) return;
+    this.stack.reset();
+    this.practiceSetup.set(setup);
+  }
   readonly loading = signal(true);
   readonly online = signal(false);
   readonly busy = signal(false);
@@ -50,7 +60,6 @@ export class Pickup {
   );
   readonly roleName = computed(() => this.state().access?.name ?? 'Public');
   readonly settings = computed(() => this.state().settings);
-  readonly canLock = computed(() => !this.lockdown() && this.admin() && !!this.state().canLock);
   readonly activePlayers = computed(() => this.league().players.filter((p) => !p.archived));
   readonly attendance = computed(() => this.can('checkIn', 'checkout', 'register'));
   readonly season = computed(() => this.league().seasons.at(-1));
@@ -72,6 +81,7 @@ export class Pickup {
   private request = 0;
   private refreshing = false;
   constructor() {
+    if (this.practicing) return;
     const previousRestoration = history.scrollRestoration;
     history.scrollRestoration = 'manual';
     const change = (event: HashChangeEvent) => {
@@ -258,6 +268,8 @@ export class Pickup {
     return undefined;
   }
   private accept(s: Snapshot) {
+    if (!s.owner || s.role !== 'admin' || s.subject !== this.subject())
+      this.practiceSetup.set(null);
     if (s.revision !== this.state().revision) this.advanced.set(undefined);
     if (
       this.interrupted &&
@@ -290,6 +302,7 @@ export class Pickup {
     if (s.role !== 'admin') this.editing.set(0);
   }
   async refresh(force = false) {
+    if (this.practicing) return;
     if (!force && (this.busy() || this.refreshing)) return;
     this.refreshing = true;
     const seq = ++this.request;
@@ -340,11 +353,8 @@ export class Pickup {
     return message;
   }
   async send(data: Command, msg = '', onKey?: (key: string) => void) {
-    if (this.busy() || !this.online()) return false;
-    if (
-      ['logout', 'kiosk', 'previewPlayer', 'transfer'].includes(data.type) &&
-      !this.stack.discardDrafts()
-    )
+    if (this.practiceSetup() || this.busy() || !this.online()) return false;
+    if (['logout', 'previewPlayer', 'transfer'].includes(data.type) && !this.stack.discardDrafts())
       return false;
     if (
       this.preview() &&

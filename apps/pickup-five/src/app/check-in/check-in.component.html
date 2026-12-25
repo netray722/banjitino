@@ -109,7 +109,15 @@
         </div>
       }
       @if (p.night(); as night) {
-        <small>{{ night.season ? 'Season Night' : 'Open Night · No season credit' }} </small>
+        <small
+          >{{
+            p.practicing
+              ? 'Practice Night'
+              : night.season
+                ? 'Season Night'
+                : 'Open Night · No season credit'
+          }}
+        </small>
       }
       <input
         type="search"

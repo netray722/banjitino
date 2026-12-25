@@ -38,7 +38,8 @@ describe('Night participation', () => {
     apply(
       league,
       { type: 'register', player: { name: 'New', positions: [] }, checkIn: true },
-      'kiosk',
+      'admin',
+      ['register', 'checkIn'],
     );
     send('closeNight');
     send('backfill', { id: 5, teams: [[1], [6]], winner: 0 });
