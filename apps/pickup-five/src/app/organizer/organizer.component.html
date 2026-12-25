@@ -25,50 +25,6 @@
             <pf-icon name="left" />Back to Settings
           </button>
           @switch (tab()) {
-            @case ('practice') {
-              <section class="panel stack">
-                <h2>Practice Night</h2>
-                <p>
-                  Test scoring, check-in and the display without changing the league. Practice stays
-                  in this tab. Exiting or reloading discards it.
-                </p>
-                <label
-                  >Roster
-                  <select #roster>
-                    <option value="copy">Copy active players</option>
-                    <option value="fictional">12 fictional players</option>
-                  </select>
-                  <pf-segments [field]="roster" />
-                </label>
-                <small>Shortcuts that need 12 players fill any gaps with fictional players.</small>
-                <label
-                  >Scoring mode
-                  <select #scoring>
-                    <option>Live</option>
-                    <option>Advanced</option>
-                  </select>
-                  <pf-segments [field]="scoring" />
-                </label>
-                <label><input #free type="checkbox" /> Allow free throws</label>
-                <h3>Start from</h3>
-                @for (scenario of scenarios; track scenario.key) {
-                  <button
-                    [disabled]="p.busy()"
-                    [class.primary]="scenario.key === 'live'"
-                    (click)="
-                      p.startPractice({
-                        scenario: scenario.key,
-                        fictional: roster.value === 'fictional',
-                        mode: scoring.value === 'Advanced' ? 'Advanced' : 'Live',
-                        free: free.checked,
-                      })
-                    "
-                  >
-                    {{ scenario.title }} <pf-icon name="right" />
-                  </button>
-                }
-              </section>
-            }
             @case ('lockdown') {
               <section class="panel stack lockdown">
                 <div class="row">

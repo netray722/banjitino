@@ -477,110 +477,6 @@ async function review(browser, theme, role) {
       await page.getByRole('heading', { name: 'Reset password' }).waitFor();
       await page.locator('.field-error').waitFor({ state: 'hidden' });
     }
-    if (role === 'owner') {
-      await open('settings/practice', button('Empty night'));
-      const writes = [];
-      const record = (request) => {
-        if (request.method() === 'POST') writes.push(request.url());
-      };
-      page.on('request', record);
-      const original = structuredClone(state);
-      await measure('practice-setup', undefined, [1280, 375, 320]);
-      await button('Close game · 16–16').tap();
-      await button('Attendance').tap();
-      await button('Back to Court').waitFor();
-      await measure('practice-attendance', undefined, [1280, 375, 320]);
-      await button('Back to Court').tap();
-      await button('Courtside display').tap();
-      await button('Exit display').waitFor();
-      assert.equal(await button('Score game').count(), 0);
-      await button('Exit display').tap();
-      await button('Score game').tap();
-      await button('White plus 2').waitFor();
-      await measure('practice-scoring', undefined, [1280, 375, 320]);
-      await button('Undo').tap();
-      await button('Redo').tap();
-      await button('White plus 2').tap();
-      await button('Confirm result').tap();
-      await button('Review lineups').waitFor();
-      page.once('dialog', (dialog) => dialog.accept());
-      await button('End night').tap();
-      await page.getByText(/Practice night closed\. Exit/).waitFor();
-      page.once('dialog', (dialog) => dialog.accept());
-      await button('Exit practice').tap();
-      await button('Empty night').waitFor();
-      await page.setViewportSize({ width: 1280, height: 844 });
-      await button('Advanced').tap();
-      await button('12 fictional players').tap();
-      await button('Close game · 16–16').tap();
-      await button('Score game').tap();
-      await page.locator('dialog[open] .lineup button').first().tap();
-      await button('+2 PTS').tap();
-      await button('Confirm result').tap();
-      await page.locator('.results button').first().tap();
-      await button('Edit stats').tap();
-      await button('Publish').tap();
-      await page.locator('[data-status="Complete"]').waitFor();
-      await button('Box Score').tap();
-      page.once('dialog', (dialog) => dialog.accept());
-      await button('Exit practice').tap();
-      await button('12 players checked in').tap();
-      await button('Back to Court').waitFor();
-      page.once('dialog', (dialog) => dialog.accept());
-      await button('Check out').first().tap();
-      await page.getByText('11 here', { exact: true }).waitFor();
-      await button('Check in').first().tap();
-      await page.getByText('12 here', { exact: true }).waitFor();
-      await page.reload();
-      await button('Empty night').waitFor();
-      assert.equal(await page.locator('app-practice-night').count(), 0);
-      await button('Empty night').tap();
-      await button('Attendance').tap();
-      await page.getByText(/Register a new player/).tap();
-      await page.getByLabel('Display name').fill('Rehearsal guest');
-      await button('Register & check in').tap();
-      await page.getByText('1 here', { exact: true }).waitFor();
-      await button('Back to Court').tap();
-      await page.getByText('9 more to play').waitFor();
-      page.once('dialog', (dialog) => dialog.accept());
-      await button('Exit practice').tap();
-      await button('Teams ready').tap();
-      await button('Review lineups').tap();
-      await page.getByRole('button', { name: /Game setup/ }).tap();
-      await button('Quick').tap();
-      await button('Apply settings').tap();
-      await button('Start game · Quick').tap();
-      await button('End game').tap();
-      await button('White wins').tap();
-      await button('Review lineups').waitFor();
-      page.once('dialog', (dialog) => dialog.accept());
-      await button('Exit practice').tap();
-      await button('Live game · 6–4').tap();
-      await button('Score game').waitFor();
-      await measure(
-        'practice-court',
-        async (width) => {
-          await targets('.practice-views button');
-          if (width <= 850) {
-            const tabs = await page.locator('.practice-views').boundingBox();
-            const dock = await page.locator('.dock').boundingBox();
-            assert.ok(
-              Math.abs(tabs.y - dock.y - dock.height) <= 1,
-              'Practice tabs meet the scoring controls',
-            );
-          }
-        },
-        [1280, 768, 375, 320],
-      );
-      page.once('dialog', (dialog) => dialog.accept());
-      await button('Exit practice').tap();
-      await button('Empty night').waitFor();
-      assert.equal(await page.evaluate(() => localStorage.getItem('pf-device-mode')), null);
-      assert.deepEqual(writes, []);
-      assert.deepEqual(state, original);
-      page.off('request', record);
-      await page.setViewportSize({ width: 1280, height: 844 });
-    }
     if (role === 'owner' || role === 'player') {
       await open('court', page.locator('.roster .player'));
       const panel = page.getByRole('dialog', { name: 'Device preferences' });
@@ -662,7 +558,7 @@ async function review(browser, theme, role) {
       const links = page.locator('.settings-layout nav a');
       assert.deepEqual(
         (await links.allTextContents()).map((text) => text.trim()),
-        ['Seasons', 'Awards', 'Members', 'Roles', 'Lockdown', 'Data', 'Activity', 'Practice Night'],
+        ['Seasons', 'Awards', 'Members', 'Roles', 'Lockdown', 'Data', 'Activity'],
       );
       assert.equal(
         await page.locator('.settings-layout [aria-current]').getAttribute('href'),
@@ -693,10 +589,6 @@ async function review(browser, theme, role) {
     }
     if (role === 'owner' || role === 'admin') {
       await open('settings/membership', page.getByLabel('Search members'));
-      assert.equal(
-        await page.locator('a[href="#settings/practice"]').count(),
-        role === 'owner' ? 1 : 0,
-      );
       const search = page.getByLabel('Search members');
       await measure(
         'members',

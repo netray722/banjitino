@@ -1,5 +1,4 @@
 import { StartNight } from '../court/start-night/start-night.component';
-import type { PracticeScenario } from '../../../domain/court/practice-night.types';
 import { DraftGuard } from '../navigation/draft-guard.directive';
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { ChoiceSegments } from '../navigation/choice-segments.component';
@@ -29,13 +28,6 @@ import { board } from '../../../domain/leaders/standings';
 })
 export class Organizer {
   protected readonly p = inject(Pickup);
-  protected readonly scenarios: { key: PracticeScenario; title: string }[] = [
-    { key: 'empty', title: 'Empty night' },
-    { key: 'check-in', title: '12 players checked in' },
-    { key: 'teams', title: 'Teams ready' },
-    { key: 'live', title: 'Live game · 6–4' },
-    { key: 'tied', title: 'Close game · 16–16' },
-  ];
 
   protected readonly groups = computed(() =>
     [
@@ -74,7 +66,6 @@ export class Organizer {
         items: [
           { key: 'backup', icon: 'download', title: 'Data', show: this.p.can('export') },
           { key: 'activity', icon: 'History', title: 'Activity', show: this.p.owner() },
-          { key: 'practice', icon: 'score', title: 'Practice Night', show: this.p.owner() },
         ],
       },
     ]

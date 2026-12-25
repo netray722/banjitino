@@ -20,14 +20,6 @@ Run commands from the repository root. Start the app with `npm run dev -w pickup
 4. With ten players, review lineups under **Court**, start play and select a player to substitute. A winner is sufficient to finish a game. Record stats under **History**. Save unfinished work as a draft. Confirm missing tracked counts are zero before publishing a complete box score. Review any mismatch and correct the lines, adopt the recorded score or explicitly keep the official score. Resolve winner conflicts first. Unknown values stay out of averages.
 5. Players use **Players → My Progress** to review personal results and request corrections. An independent reviewer approves or rejects the request with a reason. History shows both teams and highlights the member. Roster profiles show Attendance totals, Chemistry and Rivals to members with shared results and lineup access. My Progress includes nightly trends. Select a night for game detail.
 
-### Rehearsing a night
-
-As the owner, open **Settings → Practice Night**. Choose a copy of the active roster or 12 fictional players. For a quick test of individual logging, choose **Advanced → Close game · 16–16**. Open **Score game**, select a player, record a basket and confirm the result. Open the result to review and publish the practice box score.
-
-Use **Court → Attendance** for check-ins and guest registration. The expand button on Court opens the read-only courtside display. Use **History** to review games.
-
-**End night** closes play and keeps practice results available for review. **Exit practice**, reloading or closing the tab discards everything. A [Practice Night](docs/adr/0030-practice-night.md) never affects real league records.
-
 ### Tracking participation
 
 Use **History** to filter by **All Nights**, **Open Nights** or a specific season. To correct a night’s type, close it first and choose **⋯ Night**. Every player’s results follow the night type. Open Nights count toward nightly and Career results only. See the [permissions](docs/pickup-five-permissions.md#night-and-season-permissions).

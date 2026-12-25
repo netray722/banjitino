@@ -187,8 +187,6 @@ export interface MvpMinimums {
   coverage: number;
 }
 export interface League {
-  // In-memory roster copies can retain team balance without copying game history.
-  balancingRatings?: Record<number, Rating>;
   advancedMinimums?: import('./advanced/advanced.types').AdvancedMinimums;
   mvpMinimums?: MvpMinimums;
   trash?: TrashItem[];
