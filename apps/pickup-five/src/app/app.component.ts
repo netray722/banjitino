@@ -7,7 +7,6 @@ import { PlayerFace } from './player-face/player-face.component';
 import { SportIcon } from './sport-icon/sport-icon.component';
 import { Component, inject, computed } from '@angular/core';
 import { Pickup } from './pickup.service';
-import { PracticeNight } from './practice-night/practice-night.component';
 import { Court } from './court/court.component';
 import { Organizer } from './organizer/organizer.component';
 import { OwnerLogin } from './owner-login/owner-login.component';
@@ -20,7 +19,6 @@ import { CheckIn } from './check-in/check-in.component';
   selector: 'app-root',
   hostDirectives: [FieldFeedback],
   imports: [
-    PracticeNight,
     ChoiceMenu,
     Preferences,
     PlayerFace,

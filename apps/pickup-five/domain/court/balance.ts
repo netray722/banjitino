@@ -15,7 +15,7 @@ export function splits(ids: number[]) {
   return results;
 }
 export function evaluator(l: League, n: Night) {
-  const rate = { ...ratings(l), ...l.balancingRatings };
+  const rate = ratings(l);
   const roles = new Map(l.players.map((p) => [p.id, p.positions]));
   const previous = n.games.map((g) => participants(g.teams, g.changes));
   return (teams: Teams): Split => {

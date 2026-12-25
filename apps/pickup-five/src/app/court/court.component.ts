@@ -9,7 +9,6 @@ import type { CourtEvent, Score, ScoreMode } from '../../../domain/pickup.types'
 import type { CourtSheet } from './court.types';
 import {
   Component,
-  output,
   inject,
   computed,
   signal,
@@ -30,7 +29,6 @@ import { lineup } from '../../../domain/scorebook/box-score';
   styleUrl: './court.component.scss',
 })
 export class Court {
-  readonly practiceAttendance = output<void>();
   protected readonly p = inject(Pickup);
 
   protected readonly sides = SIDES;

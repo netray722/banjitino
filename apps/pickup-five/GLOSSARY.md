@@ -122,9 +122,6 @@ A **night** whose results count toward one **season**. Any active **player** can
 **Open Night**\
 A **night** open to everyone at the court while the app stays private. It belongs to no **season**, even when it takes place during one.
 
-**Practice Night**\
-A private rehearsal of a **night** run by the **owner** with copies of **players** or fictional players. Attendance, games and **box scores** stay in the rehearsal and can never become league records.
-
 **Check-in**\
 The record of a **player** arriving for a **night**. Registration and sign-in are separate events.
 

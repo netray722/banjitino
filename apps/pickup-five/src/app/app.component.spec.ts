@@ -185,23 +185,6 @@ describe('App', () => {
     expect(el.querySelector('app-players')).toBeTruthy();
     expect(el.querySelector('app-statistics,app-leaders')).toBeNull();
   });
-  it('limits practice to the current owner and blocks live writes until practice ends', async () => {
-    const p = TestBed.inject(Pickup);
-    const setup = { scenario: 'teams', fictional: true, free: false, mode: 'Live' } as const;
-    await refresh('admin', false, false);
-    p.startPractice(setup);
-    expect(p.practiceSetup()).toBeNull();
-    await refresh('admin', true);
-    p.startPractice(setup);
-    expect(p.practiceSetup()).toEqual(setup);
-    expect(await p.send({ type: 'closeNight' })).toBe(false);
-    TestBed.inject(HttpTestingController).expectNone((request) => request.method === 'POST');
-    await refresh('admin', true);
-    expect(p.practiceSetup()).toEqual(setup);
-    await refresh('admin', false, false);
-    expect(p.practiceSetup()).toBeNull();
-  });
-
   it('keeps lockdown owner-only and confirms before ending other sessions', async () => {
     await refresh('admin', false, false);
     const p = TestBed.inject(Pickup);

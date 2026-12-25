@@ -71,24 +71,6 @@ Match the main action and information to the current stage. Show actions only to
 
 **Acceptance check.** With no active night, a player can reach recent results without scrolling past ten empty spots. With nine checked in, show nine players once and “1 more to play”. With eleven and a proposal, show ten assigned and one waiting. Only use “On court” once the game starts. Finishing a game returns to the stage that matches the next lineup.
 
-### Practice Night
-
-Only the owner can open **Settings → Practice Night**. Keep it separate from **Start a night** and [isolate the rehearsal](adr/0030-practice-night.md) even while a real night is underway. Show **Practice** throughout, including in the scoring dialog and courtside display.
-
-| Starting point | What opens |
-| --- | --- |
-| Empty night | Court with registration and attendance available and nobody checked in |
-| 12 players checked in | Attendance with twelve arrivals |
-| Teams ready | Court with two proposed teams and two players waiting |
-| Live game | A 6–4 game ready for more plays |
-| Close game | A 16–16 game ready for a winning basket |
-
-Copy active players and their team-balancing ratings or generate twelve fictional players. Fill short rosters with fictional players for shortcuts requiring twelve arrivals. Offer Live or Advanced logging and optional free throws. Quick scoring is available in Game setup before a game starts.
-
-Reuse Court, check-in, the read-only display, History and the scorebook. Keep the owner signed in when switching views. Open **Attendance** on Court to register guests and manage check-ins. End night keeps the results available for review. Exit practice asks before discarding the rehearsal. Reloading the tab or losing owner access clears it.
-
-**Acceptance check.** While a real game is live, start a tied practice game, record the winner, publish the practice box score and close the night. Verify that no practice action reached the server, and that leaving practice returns to the unchanged league. Repeat in both themes at phone and desktop widths.
-
 ### Season Nights and Open Nights
 
 See [the decision on season credit](adr/0020-season-credit.md) and [the operating guide](../README.md#running-a-league).

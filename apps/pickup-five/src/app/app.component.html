@@ -23,17 +23,6 @@
     } @else {
       <app-owner-login />
     }
-  } @else if (p.owner() && p.practiceSetup()) {
-    @defer (on immediate) {
-      <app-practice-night />
-    } @placeholder {
-      <div class="wrap" role="status">Opening Practice Night…</div>
-    } @error {
-      <div class="wrap">
-        <p role="alert">Practice Night could not load.</p>
-        <button class="btn" (click)="p.practiceSetup.set(null)">Back to Settings</button>
-      </div>
-    }
   } @else {
     <header class="mast">
       <div class="wrap row">
