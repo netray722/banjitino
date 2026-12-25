@@ -204,7 +204,7 @@ describe('Court rotation', () => {
     expect(view.players[0].rating).toBeUndefined();
     expect(view.nights[0].undo).toBeUndefined();
     expect(view.nights[0].games[0].draft).toBeUndefined();
-    expect(() => apply(l, { type: 'start' }, 'kiosk')).toThrow();
+    expect(() => apply(l, { type: 'start' }, 'player')).toThrow();
     expect(() => apply(l, { type: 'checkIn', id: 1 }, 'public')).toThrow();
   });
 });
@@ -293,7 +293,7 @@ describe('Live court scoring', () => {
     const { l, n, send } = setup(10);
     send('start', { mode: 'Live' });
     const play = { type: 'score', event: { side: 0, kind: 'two', substitutions: 0 } };
-    expect(() => apply(l, play, 'kiosk')).toThrow();
+    expect(() => apply(l, play, 'player')).toThrow();
     for (let i = 0; i < 8; i++) apply(l, play, 'admin', ['recordStats']);
     send('score', { event: { side: 0, kind: 'three', substitutions: 0 } });
     send('correctPlay', { direction: 'undo' });

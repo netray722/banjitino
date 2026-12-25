@@ -19,7 +19,9 @@
             (change)="changeFilter(+season.value, feed.mine(), '')"
           >
             <option value="-1" [selected]="filter() === -1">All Nights</option>
-            <option value="0" [selected]="filter() === 0">Open Nights</option>
+            <option value="0" [selected]="filter() === 0">
+              {{ p.practicing ? 'Practice Night' : 'Open Nights' }}
+            </option>
             @for (s of p.league().seasons; track s.id) {
               <option [value]="s.id" [selected]="filter() === s.id">
                 Season Nights · {{ s.name }}
@@ -103,8 +105,14 @@
                   }
                 </h2>
                 <small
-                  >{{ item.season ? 'Season Night · ' + item.season.name : 'Open Night' }} ·
-                  {{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}
+                  >{{
+                    p.practicing
+                      ? 'Practice Night'
+                      : item.season
+                        ? 'Season Night · ' + item.season.name
+                        : 'Open Night'
+                  }}
+                  · {{ n.games.length }} {{ n.games.length === 1 ? 'game' : 'games' }}
                   @if (p.can('attendance')) {
                     · {{ n.attendance.length }} players
                   }

@@ -60,7 +60,6 @@ export async function memberAction(t: Transaction, raw: unknown) {
   if (!parsed.success) return null;
   const a = parsed.data;
   const { db, league, subject, can, owner } = t;
-  permit(t.role !== 'kiosk');
   const player = 'id' in a ? a.id : subject;
   const profile = league.players.find((p) => p.id === player);
   const self = league.players.find((p) => p.id === subject);

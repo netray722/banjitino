@@ -12,7 +12,7 @@ This document describes the target behavior. The [current operating instructions
 
 Keep the **league profile** and **login account** separate. A permanent player ID ties together the registered name, jersey, positions, internal ability rating, attendance, games and statistics. Names and jersey numbers can change without splitting history. Each account belongs to exactly one player. Each player has at most one account, even when multiple sign-in methods are linked.
 
-1. An authorized administrator or check-in kiosk registers a guest. The player can check in and play immediately without signing up.
+1. A member with registration permission registers a guest. The player can check in and play immediately without signing up.
 2. An authorized invitation manager issues a single-use invitation for that player. The owner can [preset a role](#invitation-roles). The private link and QR code share one invitation that expires after 48 hours for every role.
 3. Email is optional for every role. If supplied, require that exact verified address. Otherwise, the first eligible verified recipient can use the invitation, even if someone forwarded it. Show the profile and preset role name at confirmation, keep permission details private and allow decline.
 4. For a first claim with verified email or Google, validate the active unclaimed record and invitation at confirmation. Consume the invitation, link the account and assign the current preset as its permanent role in one transaction. Start the session immediately with that role’s permissions and normal session limit. Log the claim and reject replay or competing submissions.
@@ -68,9 +68,8 @@ Keep Cloudflare Pages and Workers Free. Use D1 for league data and account appea
 | --------------------------- | ---------------------------------------------- |
 | Player                      | 90 days                                        |
 | Admin, custom role or Owner | 12 hours, then sign in again                   |
-| Shared kiosk                | 12 hours or night close, whichever comes first |
 
-Kiosk is a constrained session for registration and attendance. Its authority cannot exceed the operator’s permissions. Expiry, suspension, revocation and lockdown take precedence over session duration.
+Expiry, suspension, revocation and lockdown take precedence over session duration.
 
 ## Privacy boundaries
 
@@ -87,7 +86,7 @@ Enforce access on the server before sending data, including initial loads, refre
 - Allow the owner and users with `allStats` to browse and sort the full table of published player statistics. Require both `allStats` and `viewRankings` for delegated access to ranks, podiums, leaderboards, MVP scores, percentiles and awards. Keep rankings off by default for Admin. See [decision 0015](adr/0015-players-and-rankings.md).
 - Keep attendance rankings out of the shared roster. Members with shared results and lineup access can see [Chemistry and Rivals](pickup-five-experience.md#chemistry-and-rivals) on player profiles. Return private positive lineup summaries only to the member they describe. Apply [Advanced Stats access rules](pickup-five-advanced-stats.md#views-and-privacy) to league comparisons.
 - Balance teams on the server using existing league calculations. Return usable lineups without leaking private ratings, derived ability values or form data. Even a player’s own internal rating stays private by default.
-- Keep owner-only lockdown as an emergency override. Turning it off restores members-only access. Kiosks and non-owner sessions cannot access league data during lockdown.
+- Keep owner-only lockdown as an emergency override. Turning it off restores members-only access. Non-owner sessions cannot access league data during lockdown.
 
 ## Roles and permissions
 

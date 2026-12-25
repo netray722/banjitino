@@ -36,49 +36,38 @@
           <label
             >Role name<input
               name="name"
-              [readOnly]="r.id === 'kiosk'"
               required
               maxlength="40"
               [value]="r.name"
               placeholder="e.g. Scorekeeper"
           /></label>
-          @if (r.id === 'kiosk') {
-            <p>
-              Shared check-in devices use only the actions also granted to the person who locked the
-              device.
-            </p>
-          }
           <small>Changes apply to everyone with this role as soon as you save.</small>
           <div class="groups">
             @for (group of groups; track group.name) {
-              @if (r.id !== 'kiosk' || group.name === 'Players' || group.name === 'Attendance') {
-                <fieldset>
-                  <legend>{{ group.name }}</legend>
-                  @for (item of group.actions; track item[0]) {
-                    @if (r.id !== 'kiosk' || kiosk.includes(item[0])) {
-                      @let dependent = item[0] === 'viewRankings' && !draft().has('allStats');
-                      <label
-                        ><input
-                          type="checkbox"
-                          name="permission"
-                          #box
-                          [value]="item[0]"
-                          [checked]="draft().has(item[0])"
-                          [disabled]="dependent"
-                          [attr.aria-describedby]="dependent ? 'rankings-note' : null"
-                          (change)="togglePermission(item[0], box)"
-                        />
-                        <span
-                          >{{ item[1] }}
-                          @if (dependent) {
-                            <small id="rankings-note">Requires All individual statistics.</small>
-                          }
-                        </span>
-                      </label>
-                    }
-                  }
-                </fieldset>
-              }
+              <fieldset>
+                <legend>{{ group.name }}</legend>
+                @for (item of group.actions; track item[0]) {
+                  @let dependent = item[0] === 'viewRankings' && !draft().has('allStats');
+                  <label
+                    ><input
+                      type="checkbox"
+                      name="permission"
+                      #box
+                      [value]="item[0]"
+                      [checked]="draft().has(item[0])"
+                      [disabled]="dependent"
+                      [attr.aria-describedby]="dependent ? 'rankings-note' : null"
+                      (change)="togglePermission(item[0], box)"
+                    />
+                    <span
+                      >{{ item[1] }}
+                      @if (dependent) {
+                        <small id="rankings-note">Requires All individual statistics.</small>
+                      }
+                    </span>
+                  </label>
+                }
+              </fieldset>
             }
           </div>
           <div class="actions">

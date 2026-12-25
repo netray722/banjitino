@@ -1,13 +1,13 @@
 import { StartNight } from '../court/start-night/start-night.component';
+import type { PracticeScenario } from '../../../domain/court/practice-night.types';
 import { DraftGuard } from '../navigation/draft-guard.directive';
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { ChoiceSegments } from '../navigation/choice-segments.component';
 import { SportIcon } from '../sport-icon/sport-icon.component';
 import { RoleSettings } from './role-settings/role-settings.component';
 import { ActivityLog } from './activity-log/activity-log.component';
-import { Component, inject, computed, signal } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { Pickup, download } from '../pickup.service';
-import { form, FormField } from '@angular/forms/signals';
 import { MemberManagement } from '../membership/member-management/member-management.component';
 import { MVP_MINIMUMS, KEYS, LABELS, SIDES } from '../../../domain/pickup.constants';
 import { box } from '../../../domain/scorebook/box-score';
@@ -20,7 +20,6 @@ import { board } from '../../../domain/leaders/standings';
     SectionMemory,
     ChoiceSegments,
     SportIcon,
-    FormField,
     MemberManagement,
     RoleSettings,
     ActivityLog,
@@ -30,6 +29,13 @@ import { board } from '../../../domain/leaders/standings';
 })
 export class Organizer {
   protected readonly p = inject(Pickup);
+  protected readonly scenarios: { key: PracticeScenario; title: string }[] = [
+    { key: 'empty', title: 'Empty night' },
+    { key: 'check-in', title: '12 players checked in' },
+    { key: 'teams', title: 'Teams ready' },
+    { key: 'live', title: 'Live game · 6–4' },
+    { key: 'tied', title: 'Close game · 16–16' },
+  ];
 
   protected readonly groups = computed(() =>
     [
@@ -68,6 +74,7 @@ export class Organizer {
         items: [
           { key: 'backup', icon: 'download', title: 'Data', show: this.p.can('export') },
           { key: 'activity', icon: 'History', title: 'Activity', show: this.p.owner() },
+          { key: 'practice', icon: 'score', title: 'Practice Night', show: this.p.owner() },
         ],
       },
     ]
@@ -80,8 +87,6 @@ export class Organizer {
   );
   protected readonly tab = computed(() => this.selected()?.key ?? this.items()[0]?.key);
   protected readonly eligibility = computed(() => this.p.league().mvpMinimums ?? MVP_MINIMUMS);
-  private readonly loginData = signal({ password: '' });
-  protected readonly auth = form(this.loginData);
   protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 10);
@@ -99,12 +104,6 @@ export class Organizer {
       { type: 'setLockdown', enabled },
       enabled ? 'Lockdown on. Owner access only.' : 'Lockdown off. Members only.',
     );
-  }
-  protected async login() {
-    const password = this.loginData().password;
-    this.loginData.set({ password: '' });
-    if ((await this.p.send({ type: 'login', password })) && this.p.role() === 'admin')
-      location.hash = 'settings';
   }
   protected async createPast(form: HTMLFormElement, guard: DraftGuard) {
     if (await this.p.createNight(form, true)) {

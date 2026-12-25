@@ -62,7 +62,7 @@ async function get(c: Context, url: URL) {
     !photo &&
     !backup &&
     params.get('role') === role &&
-    (params.get('subject') || '') === (role === 'kiosk' ? '' : String(subject)) &&
+    params.get('subject') === String(subject) &&
     params.get('permissions') === permissionsKey &&
     params.get('since') === String(revision)
   )
@@ -136,12 +136,6 @@ async function handle(request: Request, env: Env) {
   const s = auth && data['purpose'] !== 'claim' ? { league: EMPTY, revision } : await load(db);
   if (revision !== s.revision || (!auth && data['revision'] !== revision)) return stale();
   const { league } = s;
-  if (action === 'kiosk') {
-    const night = league.nights.find((n) => !n.closed);
-    if (!night || lockdown || role !== 'admin' || !can('register', 'checkIn', 'checkout'))
-      return blocked(c);
-    return changeSession(c, subject, 'kiosk', night.id);
-  }
   const t: Transaction = {
     ...c,
     league,
@@ -157,8 +151,7 @@ async function handle(request: Request, env: Env) {
         : (league.players.find((p) => p.id === subject)?.name ?? 'Player') +
           ' (ID ' +
           subject +
-          ')' +
-          (role === 'kiosk' ? ' · kiosk' : '');
+          ')';
   let summary: string, reply: unknown;
   const prior = new Map(league.players.map((p) => [p.id, p.photo]));
   if (auth) {

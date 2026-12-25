@@ -1,6 +1,6 @@
 import type { AccessRole, Assignment } from '../domain/organizer/access.types';
 import { isAssignableRole } from '../domain/organizer/authorize';
-import { DEFAULT_ROLES, PERMISSIONS, KIOSK_ACTIONS } from '../domain/organizer/access.constants';
+import { DEFAULT_ROLES, PERMISSIONS } from '../domain/organizer/access.constants';
 import { requireRule } from '../domain/scorebook/box-score';
 import type { League } from '../domain/pickup.types';
 import { z } from 'zod';
@@ -63,18 +63,12 @@ export async function changeAccess(
     } else {
       requireRule(a.role === undefined || current, 'Unknown role.');
       requireRule(
-        !builtin ||
-          ['admin', 'player'].includes(builtin.id) ||
-          (builtin.id === 'kiosk' && builtin.name === a.name),
+        !builtin || ['admin', 'player'].includes(builtin.id),
         'This default role is protected.',
       );
       requireRule(
         !roles.some((r) => r !== current && r.name.toLowerCase() === a.name.toLowerCase()),
         'Role name is already in use.',
-      );
-      requireRule(
-        a.role !== 'kiosk' || a.permissions.every((p) => KIOSK_ACTIONS.includes(p)),
-        'Kiosks can only manage attendance and registration.',
       );
       requireRule(
         !a.permissions.includes('viewRankings') || a.permissions.includes('allStats'),
@@ -133,9 +127,6 @@ export async function changeAccess(
           a.id,
           writer,
         ),
-      db
-        .prepare('DELETE FROM member_sessions WHERE player=? AND kiosk IS NOT NULL AND ' + guard)
-        .bind(a.id, writer),
     );
     summary =
       'Changed role for ' +

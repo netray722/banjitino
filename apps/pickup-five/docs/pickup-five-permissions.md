@@ -38,7 +38,7 @@ The table shows [approved defaults](pickup-five-membership.md#default-capabiliti
 
 - **Effective role.** Apply all currently authorized permissions automatically. No mode selector. Recheck every request and clear stale private views when authority changes.
 - **Permissions can work together.** Starting a game uses Manage teams. Registering and immediately checking someone in requires both Register and Check in. Publishing a changed draft requires Edit and Publish. See [action checks](../domain/organizer/authorize.ts).
-- **Kiosk access is bounded.** Only Register, Check in and Check out can be enabled. The operator must also hold each permission. Public and Kiosk are session contexts the owner cannot assign as permanent member roles.
+- **Public** is the signed-out state and cannot be assigned as a member role.
 - **Ownership is separate.** The owner holds every permission. Creating a role with every box checked cannot grant [owner-only powers](pickup-five-membership.md#owner-only-powers). Exporting data does not grant restoration rights.
 - **Review is independent.** Permission to review corrections never authorizes a reviewer to approve their own requested change. Reclaiming a deleted account also requires the owner.
 
@@ -51,7 +51,7 @@ Use the existing permissions for [Season Nights and Open Nights](pickup-five-exp
 | Start a Season Night or an Open Night | Start a night (`openNight`) |
 | Correct a past night’s type | Edit history (`manageHistory`) |
 
-Check-in helpers and kiosks can check in any active player on either type of night.
+Check-in helpers can check in any active player on either type of night.
 
 ## Invitation permissions
 
@@ -65,11 +65,11 @@ Enforce [preset roles](pickup-five-membership.md#invitation-roles) on the server
 | Edit a preset on an outstanding invitation | Yes | No |
 | Issue, replace, revoke or approve a reclaim | Yes | No |
 
-Reject a delegated attempt to replace an Admin or custom role invitation even when the replacement requests Player or omits the role. Also reject a delegated attempt to upgrade a Player invitation. Never accept Owner, Public or Kiosk as presets. Read the saved preset at claim time and ignore any role supplied by the recipient.
+Reject a delegated attempt to replace an Admin or custom role invitation even when the replacement requests Player or omits the role. Also reject a delegated attempt to upgrade a Player invitation. Never accept Owner or Public as presets. Read the saved preset at claim time and ignore any role supplied by the recipient.
 
 ## Owner preview
 
-Only a linked owner can start [Preview as Player](pickup-five-experience.md#preview-as-player). Filter reads on the server using the current Player role and the owner’s own player ID. Deny writes, exports and owner-only endpoints in preview. Log entry and authorized private reads. Keep the same session expiry, respect lockdown and allow immediate exit in that tab. The preview is unavailable to Admin, kiosk and emergency recovery sessions.
+Only a linked owner can start [Preview as Player](pickup-five-experience.md#preview-as-player). Filter reads on the server using the current Player role and the owner’s own player ID. Deny writes, exports and owner-only endpoints in preview. Log entry and authorized private reads. Keep the same session expiry, respect lockdown and allow immediate exit in that tab. The preview is unavailable to Admin and emergency recovery sessions.
 
 ## Players access checks
 
@@ -117,4 +117,4 @@ Default signed-in access. Enforce these boundaries before returning data, includ
 | Internal ability ratings                                                    | No   | No            | Only with ratings permission           |
 | Email and account details                                                   | Own  | No            | Restricted to authorized account tasks |
 
-Check two different Player accounts, a nonparticipant, Admin, Owner, a temporary helper and a kiosk. Confirm that lineup access alone reveals no individual statistics, private events, ratings or other members’ matchup lists. Test expiry and revocation during an open session.
+Check two different Player accounts, a nonparticipant, Admin, Owner and a temporary helper. Confirm that lineup access alone reveals no individual statistics, private events, ratings or other members’ matchup lists. Test expiry and revocation during an open session.

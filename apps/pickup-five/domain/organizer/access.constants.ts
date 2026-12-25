@@ -78,7 +78,6 @@ export const PERMISSION_GROUPS = [
 ] as const;
 
 export const PERMISSIONS = PERMISSION_GROUPS.flatMap((g) => g.actions.map(([key]) => key));
-export const KIOSK_ACTIONS: Permission[] = ['register', 'checkIn', 'checkout'];
 export const DEFAULT_ROLES: AccessRole[] = [
   { id: 'owner', name: 'Owner', permissions: PERMISSIONS },
   {
@@ -104,6 +103,5 @@ export const DEFAULT_ROLES: AccessRole[] = [
         ].includes(p),
     ),
   },
-  { id: 'kiosk', name: 'Kiosk', permissions: KIOSK_ACTIONS },
   { id: 'public', name: 'Public', permissions: [] },
 ];

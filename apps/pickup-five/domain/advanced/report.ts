@@ -75,10 +75,7 @@ export function advancedReport(
   const { subject, can } = viewer;
   const owner = viewer.owner && !personal;
   const ranked = owner || (!personal && can('allStats') && can('viewRankings'));
-  requireRule(
-    viewer.role !== 'kiosk' && (ranked || (subject > 0 && can('ownStats'))),
-    'Private access not permitted.',
-  );
+  requireRule(ranked || (subject > 0 && can('ownStats')), 'Private access not permitted.');
   const names = can('history') && can('lineups');
   const groups = combinations();
   const limits = league.advancedMinimums ?? DEFAULT_LIMITS;

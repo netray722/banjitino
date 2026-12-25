@@ -24,7 +24,6 @@ describe('App', () => {
         role,
         owner,
         lockdown,
-        canLock: true,
         access: { name: 'Member', permissions: ['court', 'history', 'ownStats'] },
       });
     await pending;
@@ -53,7 +52,7 @@ describe('App', () => {
     expect(compiled.querySelector('.brand')?.textContent).toContain('PICKUP FIVE');
   });
 
-  it.each(['public', 'kiosk', 'admin'])(
+  it.each(['public', 'player', 'admin'])(
     'locks the entire app for %s sessions by default',
     async (role) => {
       await refresh(role);
@@ -96,7 +95,6 @@ describe('App', () => {
           revision: 1,
           role: 'admin',
           owner,
-          canLock: true,
         });
       await fixture.whenStable();
       if (!owner) {
@@ -105,7 +103,6 @@ describe('App', () => {
       }
     }
     expect(el.querySelector('app-court')).toBeTruthy();
-    expect(p.canLock()).toBe(false);
     await refresh('public');
     await fixture.whenStable();
     expect(el.querySelector('app-court')).toBeNull();
@@ -144,8 +141,6 @@ describe('App', () => {
       'History',
     ]);
     expect(el.querySelector('a[href="#check-in"]')).toBeNull();
-    await refresh('admin', true, false);
-    expect(TestBed.inject(Pickup).canLock()).toBe(true);
   });
 
   it('closes an open court on a lockdown response, keeps login available and reopens on the next verified player snapshot', async () => {
@@ -190,6 +185,23 @@ describe('App', () => {
     expect(el.querySelector('app-players')).toBeTruthy();
     expect(el.querySelector('app-statistics,app-leaders')).toBeNull();
   });
+  it('limits practice to the current owner and blocks live writes until practice ends', async () => {
+    const p = TestBed.inject(Pickup);
+    const setup = { scenario: 'teams', fictional: true, free: false, mode: 'Live' } as const;
+    await refresh('admin', false, false);
+    p.startPractice(setup);
+    expect(p.practiceSetup()).toBeNull();
+    await refresh('admin', true);
+    p.startPractice(setup);
+    expect(p.practiceSetup()).toEqual(setup);
+    expect(await p.send({ type: 'closeNight' })).toBe(false);
+    TestBed.inject(HttpTestingController).expectNone((request) => request.method === 'POST');
+    await refresh('admin', true);
+    expect(p.practiceSetup()).toEqual(setup);
+    await refresh('admin', false, false);
+    expect(p.practiceSetup()).toBeNull();
+  });
+
   it('keeps lockdown owner-only and confirms before ending other sessions', async () => {
     await refresh('admin', false, false);
     const p = TestBed.inject(Pickup);

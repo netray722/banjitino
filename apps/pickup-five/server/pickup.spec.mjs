@@ -155,6 +155,20 @@ async function emulator(t, useR2 = true, seedPending = false) {
     }
     if (seedPending && file.startsWith('0009'))
       await db.prepare("INSERT INTO invitations VALUES(99,'old-link',2000000000000,'bound')").run();
+    if (seedPending && file.startsWith('0013')) {
+      await db
+        .prepare(
+          "INSERT INTO member_sessions(token,player,expires,elevated,kiosk) VALUES ('shared',0,4000000000000,4000000000000,2),('personal',3,4000000000000,0,NULL)",
+        )
+        .run();
+      await db
+        .prepare("UPDATE court_version SET roles=json_insert(roles,'$[#]',json(?),'$[#]',json(?))")
+        .bind(
+          JSON.stringify({ id: 'kiosk', permissions: ['register'] }),
+          JSON.stringify({ id: 'helper', permissions: ['checkIn'] }),
+        )
+        .run();
+    }
     const sql = await readFile(resolve(migrationsDir, file), 'utf8');
     for (const stmt of sql
       .replace(/^--.*$/gm, '')
@@ -243,8 +257,7 @@ test('preset roles follow the invitation through editing, claiming and owner-rev
   await claim(owner, client(), 3, 'owner@example.test');
   await owner.post('transfer', { id: 3 });
   await owner.post('login', { password: 'owner-local' });
-  for (const role of ['owner', 'public', 'kiosk', 'missing'])
-    await owner.post('invite', { id, role }, 400);
+  for (const role of ['owner', 'public', 'missing']) await owner.post('invite', { id, role }, 400);
   await owner.post('saveRole', { name: 'Helper', permissions: ['court'] });
   const role = (await owner.get()).settings.roles.find((r) => r.name === 'Helper').id;
   const { key: first } = await owner.post('invite', { id, role: 'admin' });
@@ -773,11 +786,10 @@ test('keeps Open Night results in Career across corrections and backup restore',
   assert.equal(await games(1), 1);
   assert.equal(await games(0), 1);
 });
-test('run a night with a guest kiosk and server-balanced teams, then close it', async (t) => {
+test('run guest registration and server-balanced games with a temporary organizer', async (t) => {
   const { owner, client } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
-  const p = client(),
-    kiosk = client();
+  const p = client();
   await claim(owner, p, 3, 'p@example.test');
   await owner.post('night', {
     season: 1,
@@ -789,15 +801,10 @@ test('run a night with a guest kiosk and server-balanced teams, then close it', 
   await owner.post('assign', { id: 3, role: 'admin', duration: 'tonight' });
   await p.post('selfCheckIn');
   await p.post('selfCheckIn', {}, 400);
-  await kiosk.post('login', { password: 'owner-local' });
-  await kiosk.post('kiosk');
-  assert.equal((await kiosk.get()).role, 'kiosk');
-  assert.ok(!(await kiosk.get()).membership);
-  await kiosk.get('?backup', 403);
-  await kiosk.post('mode', { elevate: true }, 403);
-  await kiosk.post('checkIn', { id: 4 });
+  await owner.post('kiosk', {}, 400);
+  await p.post('checkIn', { id: 4 });
   for (let n = 0; n < 8; n++)
-    await kiosk.post('register', {
+    await p.post('register', {
       player: { name: 'Guest ' + n, positions: ['Big'], rating: 5 },
       checkIn: true,
     });
@@ -818,10 +825,9 @@ test('run a night with a guest kiosk and server-balanced teams, then close it', 
   assert.equal(Object.keys(recorded.composition).length, 10);
   assert.equal((await spectator.get()).league.nights.at(-1).games.at(-1).composition, undefined);
   assert.equal((await owner.post('viewAdvanced', { night: court.id })).advanced.teams[0].run, 2);
-  await kiosk.post('viewAdvanced', {}, 403);
   await p.post('closeNight');
   assert.equal((await p.get()).role, 'player');
-  await kiosk.get('', 403);
+  await p.post('checkIn', { id: 4 }, 403);
 });
 test('reject stale invitations and concurrent claims without transferring prior privileges', async (t) => {
   const { owner, client, db } = await emulator(t);
@@ -975,6 +981,22 @@ test('reject a stale correction and never apply an approved value twice', async 
 
 test('upgrade verified first claims only and preserve returning and archived claims', async (t) => {
   const { db } = await emulator(t, false, true);
+  assert.equal(
+    await db.prepare("SELECT player FROM member_sessions WHERE token='shared'").first(),
+    null,
+  );
+  assert.equal(
+    await db
+      .prepare("SELECT player FROM member_session_access WHERE token='personal'")
+      .first('player'),
+    3,
+  );
+  const roles = JSON.parse(await db.prepare('SELECT roles FROM court_version').first('roles'));
+  assert.deepEqual(
+    roles.map((r) => r.id),
+    ['owner', 'player', 'public', 'helper'],
+  );
+  assert.deepEqual(roles.at(-1).permissions, ['checkIn']);
   assert.deepEqual(await db.prepare('SELECT * FROM invitations WHERE player=99').first(), {
     player: 99,
     digest: 'old-link',
@@ -1002,7 +1024,6 @@ test('upgrade verified first claims only and preserve returning and archived cla
     await db.prepare('SELECT appearance FROM members WHERE player=3').first('appearance'),
     saved,
   );
-  const roles = JSON.parse(await db.prepare('SELECT roles FROM court_version').first('roles'));
   assert.deepEqual(roles[1].permissions, ['history', 'lineups']);
 });
 test('adopt recorded totals only after review and retain official score on acknowledgement', async (t) => {

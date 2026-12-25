@@ -23,6 +23,17 @@
     } @else {
       <app-owner-login />
     }
+  } @else if (p.owner() && p.practiceSetup()) {
+    @defer (on immediate) {
+      <app-practice-night />
+    } @placeholder {
+      <div class="wrap" role="status">Opening Practice Night…</div>
+    } @error {
+      <div class="wrap">
+        <p role="alert">Practice Night could not load.</p>
+        <button class="btn" (click)="p.practiceSetup.set(null)">Back to Settings</button>
+      </div>
+    }
   } @else {
     <header class="mast">
       <div class="wrap row">
@@ -38,7 +49,7 @@
 
         @if (p.screen()) {
           <button class="btn" (click)="p.screen.set(false); exitDisplay()">Exit display</button>
-        } @else if (p.role() !== 'kiosk') {
+        } @else {
           <nav aria-label="Primary">
             @for (t of nav(); track t) {
               <button
@@ -88,10 +99,7 @@
       </div>
     </header>
     @for (context of [stack.context()]; track context) {
-      <main
-        class="wrap"
-        [class.interior]="!p.screen() && (p.page() !== 'court' || p.role() === 'kiosk')"
-      >
+      <main class="wrap" [class.interior]="!p.screen() && p.page() !== 'court'">
         @if (p.error()) {
           <button class="toast warning" role="alert" (click)="p.error.set('')">
             {{ p.error() }} ×
@@ -102,23 +110,6 @@
         }
         @if (p.loading()) {
           <div class="pf-skeleton" role="status" aria-label="Loading court"></div>
-        } @else if (p.role() === 'kiosk') {
-          <div class="row">
-            <h1>Check in</h1>
-            <button (click)="unlocking.set(!unlocking())">Unlock</button>
-          </div>
-          @if (unlocking()) {
-            <app-organizer />
-          }
-          @if (p.attendance()) {
-            @defer (on immediate) {
-              <app-check-in />
-            } @placeholder {
-              <div class="pf-skeleton" role="status" aria-label="Loading check-in"></div>
-            }
-          } @else {
-            <p>Check-in access is disabled.</p>
-          }
         } @else {
           @switch (view()) {
             @case ('history') {
@@ -181,7 +172,7 @@
           }
         }
 
-        @if (!p.screen() && p.role() !== 'kiosk' && view() !== 'settings') {
+        @if (!p.screen() && view() !== 'settings') {
           <footer>{{ p.online() ? p.roleName() : 'Offline' }}</footer>
         }
       </main>

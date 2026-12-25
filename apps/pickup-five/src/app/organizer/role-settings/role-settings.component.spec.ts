@@ -82,14 +82,6 @@ it('protects draft role edits while switching roles and restores the saved field
     confirm.mockRestore();
   }
 });
-it('limits kiosk permissions to registration and attendance', async () => {
-  const { el, select, fixture } = await render();
-  select('kiosk');
-  await fixture.whenStable();
-  expect(
-    Array.from(el.querySelectorAll<HTMLInputElement>('input[type=checkbox]')).map((e) => e.value),
-  ).toEqual(['register', 'checkIn', 'checkout']);
-});
 
 it('requires statistics, confirms revocation and never silently grants rankings', async () => {
   const { el, fixture } = await render();

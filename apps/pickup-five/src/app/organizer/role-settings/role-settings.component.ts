@@ -2,11 +2,7 @@ import { BackStack } from '../../navigation/back-stack';
 import { DraftGuard } from '../../navigation/draft-guard.directive';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { Pickup } from '../../pickup.service';
-import {
-  PERMISSION_GROUPS,
-  DEFAULT_ROLES,
-  KIOSK_ACTIONS,
-} from '../../../../domain/organizer/access.constants';
+import { PERMISSION_GROUPS, DEFAULT_ROLES } from '../../../../domain/organizer/access.constants';
 import type { AccessRole } from '../../../../domain/organizer/access.types';
 
 @Component({
@@ -21,7 +17,6 @@ export class RoleSettings {
   private readonly stack = inject(BackStack);
   protected readonly selected = signal('admin');
   protected readonly groups = PERMISSION_GROUPS;
-  protected readonly kiosk = KIOSK_ACTIONS;
   protected readonly roles = computed(() => this.p.settings()?.roles ?? []);
   protected readonly assignments = computed(() => this.p.settings()?.assignments ?? []);
 
