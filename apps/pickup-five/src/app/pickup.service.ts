@@ -5,7 +5,7 @@ import type { Activity, Permission } from '../../domain/organizer/access.types';
 import { Service, computed, signal, inject, DestroyRef } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom, fromEvent, timer } from 'rxjs';
+import { firstValueFrom, fromEvent, of, retry, timer } from 'rxjs';
 import type { Game, League, BoardRow, Command, Snapshot, Score } from '../../domain/pickup.types';
 import type {
   LoginOptions,
@@ -15,6 +15,17 @@ import type {
 } from '../../domain/membership/membership.types';
 import { EMPTY } from '../../domain/pickup.constants';
 import { board } from '../../domain/leaders/standings';
+
+function sameAccess(a: Snapshot, b: Snapshot) {
+  return (
+    a.role === b.role &&
+    a.owner === b.owner &&
+    a.subject === b.subject &&
+    a.permissionsKey === b.permissionsKey &&
+    JSON.stringify(a.access) === JSON.stringify(b.access)
+  );
+}
+
 @Service()
 export class Pickup {
   private readonly http = inject(HttpClient);
@@ -60,6 +71,10 @@ export class Pickup {
   readonly playersView = signal('');
   readonly boardRows = signal<BoardRow[]>([]);
   readonly advanced = signal<AdvancedReport | undefined>(undefined);
+  private readonly advancedRevision = signal(-1);
+  readonly advancedStale = computed(
+    () => !!this.advanced() && this.advancedRevision() !== this.state().revision,
+  );
   readonly rankings = computed(() => this.can('allStats') && this.can('viewRankings'));
   readonly reviewedGames = signal<PersonalGame[]>([]);
   readonly editing = signal(0);
@@ -257,18 +272,13 @@ export class Pickup {
     return undefined;
   }
   private accept(s: Snapshot) {
-    if (s.revision !== this.state().revision) this.advanced.set(undefined);
     if (
       this.interrupted &&
       (s.subject !== this.interrupted.subject || !s.access?.permissions.includes('ownProfile'))
     )
       this.interrupted = undefined;
-    if (
-      s.role !== this.role() ||
-      s.subject !== this.subject() ||
-      s.permissionsKey !== this.state().permissionsKey ||
-      JSON.stringify(s.access) !== JSON.stringify(this.state().access)
-    ) {
+    // Even an activity log entry advances the revision. Only an access change revokes the report.
+    if (!sameAccess(s, this.state())) {
       this.boardRows.set([]);
       this.advanced.set(undefined);
       this.stack.reset();
@@ -295,16 +305,26 @@ export class Pickup {
     const s = this.state();
     try {
       const reply = await firstValueFrom(
-        this.http.get<Snapshot | null>(this.api, {
-          headers: this.previewHeaders,
-          params: {
-            permissions: s.permissionsKey ?? '',
-            role: s.role,
-            subject: s.subject ?? '',
-            since: force ? -1 : s.revision,
-          },
-          timeout: 9000,
-        }),
+        this.http
+          .get<Snapshot | null>(this.api, {
+            headers: this.previewHeaders,
+            params: {
+              permissions: s.permissionsKey ?? '',
+              role: s.role,
+              subject: s.subject ?? '',
+              since: force ? -1 : s.revision,
+            },
+            timeout: 9000,
+          })
+          .pipe(
+            retry({
+              count: 1,
+              delay: (error) => {
+                if (error instanceof HttpErrorResponse && error.status === 409) return of(null);
+                throw error;
+              },
+            }),
+          ),
       );
       if (seq !== this.request) return;
       if (reply) this.accept(reply);
@@ -354,7 +374,19 @@ export class Pickup {
     this.message.set('');
     ++this.request;
     try {
-      const before = this.state();
+      return await this.sendCommand(data, msg, onKey);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  private async sendCommand(
+    data: Command,
+    msg: string,
+    onKey?: (key: string) => void,
+    retryReport = true,
+  ): Promise<boolean> {
+    const before = this.state();
+    try {
       const reply = await firstValueFrom(
         this.http.post<
           Snapshot & {
@@ -365,7 +397,7 @@ export class Pickup {
           }
         >(
           this.api,
-          { ...data, revision: this.state().revision },
+          { ...data, revision: before.revision },
           { headers: this.previewHeaders, timeout: 20000 },
         ),
       );
@@ -385,16 +417,11 @@ export class Pickup {
         if (data.type !== 'viewStats' && data.type !== 'viewGame') this.editing.set(0);
         await this.refresh(true);
         const current = this.state();
-        if (
-          reply.advanced &&
-          current.revision === before.revision + 1 &&
-          current.role === before.role &&
-          current.subject === before.subject &&
-          current.permissionsKey === before.permissionsKey &&
-          current.owner === before.owner &&
-          JSON.stringify(current.access) === JSON.stringify(before.access)
-        )
+        if (reply.advanced) {
+          if (!sameAccess(before, current) || current.revision <= before.revision) return false;
+          this.advancedRevision.set(before.revision + 1);
           this.advanced.set(reply.advanced);
+        }
       }
       this.message.set(msg);
       if (msg)
@@ -403,6 +430,12 @@ export class Pickup {
         }, 3000);
       return true;
     } catch (e) {
+      // A rejected report request is safe to repeat. Never replay a court edit.
+      if (data.type === 'viewAdvanced' && e instanceof HttpErrorResponse && e.status === 409) {
+        await this.refresh(true);
+        if (!retryReport || !sameAccess(before, this.state())) return false;
+        return this.sendCommand(data, msg, onKey, false);
+      }
       this.error.set(
         e instanceof HttpErrorResponse
           ? e.error?.error || 'Unable to save changes. Check your connection.'
@@ -411,8 +444,6 @@ export class Pickup {
       if (e instanceof HttpErrorResponse && [0, 403, 409].includes(e.status))
         await this.refresh(true);
       return false;
-    } finally {
-      this.busy.set(false);
     }
   }
   loginOptions(invite: string) {
