@@ -11,6 +11,7 @@ import {
   Component,
   inject,
   computed,
+  linkedSignal,
   signal,
   ElementRef,
   viewChild,
@@ -106,8 +107,39 @@ export class Court {
         };
       });
   });
-  protected readonly setupMode = signal(this.device.mode());
-  protected readonly setupBasket = signal<1 | 2>(2);
+  // Swaps refresh the entire night. Reset unsaved choices only for a new game or changed defaults.
+  private readonly defaults = computed(
+    () => {
+      const night = this.n();
+      const preferred = night?.setup?.mode ?? this.device.mode();
+      const mode: ScoreMode =
+        preferred === 'Advanced' && this.p.can('recordStats')
+          ? 'Advanced'
+          : preferred === 'Live'
+            ? 'Live'
+            : 'Quick';
+      return {
+        night: night?.id,
+        previous: night?.games.at(-1)?.id,
+        live: !!night?.active,
+        mode,
+        basket: night?.setup?.basket ?? (2 as const),
+      };
+    },
+    {
+      equal: (a, b) =>
+        a.night === b.night &&
+        a.previous === b.previous &&
+        a.live === b.live &&
+        a.mode === b.mode &&
+        a.basket === b.basket,
+    },
+  );
+  protected readonly setupMode = linkedSignal(() => this.defaults().mode);
+  protected readonly setupBasket = linkedSignal(() => this.defaults().basket);
+  protected readonly selectedStarter = computed(() =>
+    this.review()?.flat().includes(this.action()) ? this.action() : 0,
+  );
   protected readonly modes: ScoreMode[] = ['Quick', 'Live', 'Advanced'];
   protected readonly statActions = [
     ['rebound', 'Rebound'],
@@ -161,30 +193,20 @@ export class Court {
     return parts[0] + (parts.length > 1 ? ' ' + parts.at(-1)![0] + '.' : '');
   }
   protected async swap(id: number) {
-    const a = this.action(),
-      first = this.teams()[0];
-    if (!a || first.includes(a) === first.includes(id)) {
+    const a = this.selectedStarter();
+    if (!a || this.teams().some((team) => team.includes(a) && team.includes(id))) {
       this.action.set(id === a ? 0 : id);
       return;
     }
-    if (
-      await this.p.send({
-        type: 'swap',
-        a: first.includes(a) ? a : id,
-        b: first.includes(a) ? id : a,
-      })
-    ) {
-      this.action.set(0);
-    }
+    if (await this.p.send({ type: 'swap', a, b: id })) this.action.set(0);
+  }
+  protected async changeTeams(type: 'undoSwap' | 'rebalance') {
+    if (await this.p.send({ type })) this.action.set(0);
   }
   protected async start() {
-    if (
-      await this.p.send(
-        { type: 'start', mode: this.setupMode(), basket: this.setupBasket() },
-        'Game started',
-      )
-    ) {
-      this.device.setMode(this.setupMode());
+    const mode = this.setupMode();
+    if (await this.p.send({ type: 'start', mode, basket: this.setupBasket() }, 'Game started')) {
+      this.device.setMode(mode);
       this.close();
     }
   }

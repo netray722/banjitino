@@ -117,9 +117,22 @@ const game = z.object({
   published: sheet.optional(),
   draft: sheet.optional(),
 });
-const spots = z.array(
-  z.object({ id, ticket: number, played: number, streak: number, returns: number }),
-);
+const position = z.object({ id, ticket: number, queue: z.enum(['warming', 'back']).optional() });
+const spots = z.array(position.extend({ played: number, streak: number, returns: number }));
+const review = z.object({
+  history: z.array(
+    z.object({
+      teams,
+      stay: ids,
+      positions: z.array(position).max(2),
+      kind: z.enum(['swap', 'rebalance']),
+    }),
+  ),
+  held: z
+    .tuple([ids.max(5), ids.max(5)])
+    .refine((t) => new Set(t.flat()).size === t.flat().length)
+    .optional(),
+});
 const rotation = z.object({
   spots,
   departed: spots,
@@ -140,6 +153,8 @@ const rotation = z.object({
     .optional(),
 });
 const night = rotation.extend({
+  setup: z.object({ mode, basket }).optional(),
+  review: review.optional(),
   id,
   name,
   season: number,
@@ -276,7 +291,7 @@ export const action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('minimums'), minimums, mvpMinimums }),
   z.object({ type: z.literal('restore'), data: backup }),
   z.object({ type: z.enum(['checkIn', 'checkout', 'sub']), id: z.int(), score }),
-  z.object({ type: z.enum(['closeNight', 'cancel', 'undo', 'rebalance']) }),
+  z.object({ type: z.enum(['closeNight', 'cancel', 'undo', 'rebalance', 'undoSwap']) }),
   z.object({ type: z.literal('start'), mode: mode.optional(), basket: basket.optional() }),
   z.object({ type: z.literal('score'), event: courtEvent }),
   z.object({ type: z.literal('correctPlay'), direction: z.enum(['undo', 'redo']) }),

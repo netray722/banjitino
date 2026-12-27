@@ -295,6 +295,9 @@
               />
               <strong
                 >{{ p.name(spot.id) }}
+                @if (spot.queue === 'warming') {
+                  <small>Warming up</small>
+                }
                 @if (spot.id === p.subject()) {
                   <em>You</em>
                 }</strong
@@ -385,9 +388,6 @@
                 @if (review()) {
                   <button class="btn primary" (click)="open('Lineups')">Review lineups</button>
                 }
-                @if (p.can('teams')) {
-                  <button class="btn" (click)="open('Game setup')">Game setup</button>
-                }
                 @if (night.undo && p.can('result')) {
                   <button class="btn" (click)="confirm('undo')">Undo result</button>
                 }
@@ -402,85 +402,121 @@
                 <button class="btn" (click)="close(); p.showNight(night.id)">View history</button>
               }
             }
-            @case ('Game setup') {
-              @if (!live && p.can('teams')) {
-                <p>Scoring mode</p>
-                <div class="segments">
-                  @for (m of modes; track m) {
-                    <button [class.on]="setupMode() === m" (click)="setupMode.set(m)">
-                      {{ m }}
-                    </button>
-                  }
-                </div>
-                <small>{{
-                  setupMode() === 'Quick'
-                    ? 'Record the winner and an optional score.'
-                    : setupMode() === 'Live'
-                      ? 'Track team scores as you play.'
-                      : 'Record each play by player. A stats recorder is required.'
-                }}</small>
-                <p>Points per basket</p>
-                <div class="segments">
-                  @for (v of [1, 2]; track v) {
-                    <button
-                      [class.on]="setupBasket() === v"
-                      (click)="setupBasket.set(v === 1 ? 1 : 2)"
-                    >
-                      {{ v }}s & {{ v + 1 }}s
-                    </button>
-                  }
-                </div>
-                <p>
-                  First to 17 wins, including by one point. The full winning basket counts. Free
-                  throws {{ night.free ? 'on' : 'off' }}.
-                </p>
-                <button
-                  class="btn primary"
-                  (click)="device.setMode(setupMode()); night.proposal ? open('Lineups') : close()"
-                >
-                  Apply settings
-                </button>
-              } @else {
-                <p>Game settings are locked during play.</p>
-              }
-            }
             @case ('Lineups') {
               @if (review()) {
-                <h3>Team review</h3>
-                <p>
-                  {{
-                    locked().length
-                      ? 'The staying team is protected.'
-                      : 'Tap one player on each team to swap.'
-                  }}
-                </p>
-                <div class="sides">
-                  @for (team of teams(); track $index) {
-                    <div class="lineup">
-                      <h3>{{ sides[$index] }}</h3>
-                      @for (id of team; track id) {
-                        <button
-                          [disabled]="!!locked().length"
-                          [class.active]="action() === id"
-                          (click)="swap(id)"
-                        >
-                          {{ p.label(id) }}
+                @let selected = selectedStarter();
+                @let lastChange = night.review?.history?.at(-1);
+                <div class="review-teams stack">
+                  <p role="status" aria-atomic="true">
+                    @if (selected) {
+                      Swap <strong>{{ p.label(selected) }}</strong> with an opponent{{
+                        queue().length ? ' or someone waiting' : ''
+                      }}.
+                    } @else {
+                      Tap a starter, then an opponent{{
+                        queue().length ? ' or someone waiting' : ''
+                      }}
+                      to swap.
+                    }
+                  </p>
+                  <div class="sides">
+                    @for (team of teams(); track $index; let side = $index) {
+                      <div class="lineup">
+                        <h3>
+                          <pf-icon name="shirt" [class.darkshirt]="side === 1" /> {{ sides[side] }}
+                        </h3>
+                        @for (id of team; track id) {
+                          <button
+                            [class.active]="selected === id"
+                            [attr.aria-pressed]="selected === id"
+                            (click)="swap(id)"
+                          >
+                            {{ p.label(id) }}
+                            @if (locked().includes(id)) {
+                              <small class="protection">Protected</small>
+                            }
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                  @if (locked().length) {
+                    <small class="protection" aria-live="polite">
+                      @if (locked().includes(selected)) {
+                        {{ p.label(selected) }} is protected by winner stays. Swapping overrides
+                        that protection.
+                      } @else {
+                        Protected winners stay together unless you swap them.
+                      }
+                      Rebalance may split the winners.
+                    </small>
+                  }
+                  @if (queue().length) {
+                    <h3>
+                      Up next <span class="soft">({{ queue().length }})</span>
+                    </h3>
+                    <div class="lineup waiting-list">
+                      @for (spot of queue(); track spot.id; let i = $index) {
+                        <button [disabled]="!selected" (click)="swap(spot.id)">
+                          <span>{{ i + 1 }}</span>
+                          <span
+                            >{{ p.label(spot.id) }}
+                            @if (spot.queue === 'warming') {
+                              <small>Warming up</small>
+                            }
+                          </span>
                         </button>
                       }
                     </div>
                   }
+                  <div class="sides">
+                    <button class="btn" [disabled]="!lastChange" (click)="changeTeams('undoSwap')">
+                      {{ lastChange?.kind === 'rebalance' ? 'Undo rebalance' : 'Undo swap' }}
+                    </button>
+                    <button class="btn" (click)="changeTeams('rebalance')">Rebalance</button>
+                  </div>
+                  <h3>Recording mode</h3>
+                  <div role="group" aria-label="Recording mode" class="segments">
+                    @for (m of modes; track m) {
+                      <button
+                        [class.on]="setupMode() === m"
+                        [attr.aria-pressed]="setupMode() === m"
+                        [disabled]="m === 'Advanced' && !p.can('recordStats')"
+                        (click)="setupMode.set(m)"
+                      >
+                        {{ m }}
+                      </button>
+                    }
+                  </div>
+                  <small>{{
+                    setupMode() === 'Quick'
+                      ? 'Record the winner and an optional score.'
+                      : setupMode() === 'Live'
+                        ? 'Track team scores as you play.'
+                        : 'Record each play by player.'
+                  }}</small>
+                  <h3>Points per basket</h3>
+                  <div role="group" aria-label="Points per basket" class="segments">
+                    @for (v of [1, 2]; track v) {
+                      <button
+                        [class.on]="setupBasket() === v"
+                        [attr.aria-pressed]="setupBasket() === v"
+                        (click)="setupBasket.set(v === 1 ? 1 : 2)"
+                      >
+                        {{ v }}s & {{ v + 1 }}s
+                      </button>
+                    }
+                  </div>
+                  <small
+                    >First to 17 · Win by 1 · Full basket counts · Free throws
+                    {{ night.free ? 'on' : 'off' }}</small
+                  >
                 </div>
-                @if (!locked().length) {
-                  <button class="btn" (click)="action.set(0); p.send({ type: 'rebalance' })">
-                    Rebalance
+                <div class="start-bar">
+                  <button class="btn primary" (click)="start()">
+                    Start game · {{ setupMode() }} · {{ setupBasket() }}s & {{ setupBasket() + 1 }}s
                   </button>
-                }
-                <button class="btn" (click)="open('Game setup')">
-                  Game setup · {{ basket() }}s & {{ basket() + 1 }}s
-                </button>
-                <button class="btn primary" (click)="start()">
-                  Start game · {{ setupMode() }}
-                </button>
+                </div>
               } @else {
                 <p>The lineup has changed. Return to Court.</p>
               }

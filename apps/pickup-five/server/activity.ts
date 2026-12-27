@@ -131,6 +131,8 @@ export function describeChange(league: League, a: Command) {
       return 'Closed season ' + league.seasons.find((s) => s.id === a['id'])?.name;
     case 'archive':
       return 'Recalculated standings for ' + league.seasons.find((s) => s.id === a['id'])?.name;
+    case 'undoSwap':
+      return 'Undid lineup change on ' + night?.name;
     case 'swap':
       return 'Swapped players ' + a['a'] + ' and ' + a['b'] + ' on ' + night?.name;
     case 'sub':

@@ -300,6 +300,10 @@ async function review(browser, theme, role) {
         case 'night':
         case 'closeSeason':
         case 'closeNight':
+        case 'swap':
+        case 'rebalance':
+        case 'undoSwap':
+        case 'start':
         case 'finish':
           apply(state.league, body, 'admin');
           state.revision++;
@@ -1507,6 +1511,52 @@ async function review(browser, theme, role) {
       assert.equal(await page.locator('app-players pf-player-card:visible').count(), 0);
       await button('Back to Roster').tap();
       await page.locator('.person').first().waitFor();
+    }
+    if (role === 'owner') {
+      stage = 'Lineup review';
+      state = fixture(role);
+      const night = state.league.nights[0];
+      apply(state.league, { type: 'finish', winner: 0 }, 'admin');
+      await page.reload();
+      await open('court', button('Review lineups'));
+      await button('Review lineups').tap();
+      const review = page.locator('.review-teams');
+      const start = page.locator('.start-bar button');
+      await review.waitFor();
+      await measure(
+        'lineup-review',
+        async () => {
+          await targets('.review-teams button, .start-bar button');
+          const box = await start.boundingBox();
+          assert.ok(box.y >= 0 && box.y + box.height <= 844, 'Start game stays in reach');
+        },
+        [1280, 375, 320],
+      );
+      const original = structuredClone(night.proposal);
+      const starter = review.locator('.lineup').first().locator('button').first();
+      const opponent = review.locator('.lineup').nth(1).locator('button').first();
+      await button('Live').tap();
+      await button('1s & 2s').tap();
+      await starter.tap();
+      await review.getByText(/is protected by winner stays/).waitFor();
+      await opponent.tap();
+      await review.locator('.btn:enabled').first().waitFor();
+      assert.equal(night.proposal[0][0], original[1][0]);
+      await starter.tap();
+      await review.locator('.waiting-list button:enabled').first().tap();
+      await review.locator('button.active').waitFor({ state: 'hidden' });
+      assert.ok(!night.proposal.flat().includes(original[1][0]));
+      await button('Undo swap').tap();
+      await button('Undo swap').tap();
+      await review.locator('.btn[disabled]').waitFor();
+      assert.deepEqual(night.proposal, original);
+      await button('Rebalance').tap();
+      await button('Undo rebalance').waitFor();
+      assert.match(await start.innerText(), /Live.*1s & 2s/);
+      await start.tap();
+      await button('Score game').waitFor();
+      assert.equal(night.active.tracker.basket, 1);
+      assert.equal(night.active.tracker.mode, 'Live');
     }
     if (role === 'player') {
       stage = 'Open Night';

@@ -71,6 +71,24 @@ Match the main action and information to the current stage. Show actions only to
 
 **Acceptance check.** With no active night, a player can reach recent results without scrolling past ten empty spots. With nine checked in, show nine players once and “1 more to play”. With eleven and a proposal, show ten assigned and one waiting. Only use “On court” once the game starts. Finishing a game returns to the stage that matches the next lineup.
 
+#### Review lineups
+
+With **Manage teams**, review White and Black side by side above the numbered **Up next** queue. Tap a starter to highlight them, then tap an opponent or anyone waiting to [swap places](adr/0031-pregame-swaps.md). Tap the selected starter again to clear the selection. Identify protected winners and warn inline before overriding their protection, even when the protected player is the second choice. Keep the swap to two taps.
+
+Keep the other waiting players in order. A starter who gives up their place goes to the back of the queue. If they have first-game priority, put them at the end of that group, ahead of returning players. A pregame swap gives neither player game credit.
+
+Put **Undo swap** and **Rebalance** below the queue. Undo swaps one at a time, most recent first, restoring the lineup, queue order, availability and winner protection. Rebalance only the selected ten, keeping the queue intact. Warn inline that rebalancing may split protected winners before the organizer taps **Rebalance**.
+
+Preserve manual adjustments when someone checks in or out. When a starter checks out, fill only the vacated place if a replacement is available. Clear swap history on any check-in, check-out or game start so undo cannot restore an outdated attendance list.
+
+On the same screen, let the organizer choose **Quick**, **Live** or **Advanced** and **1s & 2s** or **2s & 3s**. Default both controls to the previous game's choices on the same night. Show the target of 17 and the night's free-throw setting. Keep **Start game** within reach at the bottom on phones. Start with the displayed settings in one tap, without a separate setup or apply step.
+
+#### Substitutions after a pregame swap
+
+For this game only, skip a player who gave up their first start to warm up when choosing an automatic substitute, unless no other eligible replacement is available. Anyone who comes off the court during play and stays checked in goes to the back of the queue.
+
+**Acceptance check.** Two newcomers are waiting when Liam gives up his first start to a returning player. Liam waits behind those two and ahead of returning players. If the other newcomers are unavailable and a returning player is eligible, call the returning player first. If Liam is the only eligible replacement, call him. If he finishes the game as a substitute on the losing team, count his appearance and preserve his first-game priority. The warm-up exception expires when the game ends.
+
 ### Season Nights and Open Nights
 
 See [the decision on season credit](adr/0020-season-credit.md) and [the operating guide](../README.md#running-a-league).

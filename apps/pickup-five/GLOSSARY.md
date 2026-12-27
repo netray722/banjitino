@@ -137,6 +137,15 @@ The number of consecutive **Season Nights** a **player** has attended in one **s
 **Live court**\
 The current lineup, waiting queue and live game state that members can follow during a **night**.
 
+**Winner protection**\
+An eligible winner's place on the returning team in the next proposed lineup.
+
+**Pregame swap**\
+An exchange between a proposed starter and either an opponent or a waiting **player** before the game starts.
+
+**First-game priority**\
+The place ahead of returning **players** held by those waiting for their first game of the **night**. A **player** can keep this priority after giving up a start to warm up or finishing a loss as a substitute.
+
 **Shared results**\
 Dates, game counts, scores, named historical lineups and participation totals visible to **members**. **Open Night statistics** are shared separately.
 

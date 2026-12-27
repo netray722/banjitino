@@ -1,10 +1,13 @@
-import type { League, Night, Side, Score, Spot, Teams, Play } from '../pickup.types';
+import type { LineupChange, League, Night, Side, Score, Spot, Teams, Play } from '../pickup.types';
 import { lineup, participants, requireRule } from '../scorebook/box-score';
 import { splits, evaluator } from './balance';
 
 export function ordered(spots: Spot[]) {
   return [...spots].sort(
     (a, b) =>
+      // A player coming off court goes behind even those resting after two games.
+      Number(a.queue === 'back') - Number(b.queue === 'back') ||
+      (a.queue === 'back' ? a.ticket - b.ticket : 0) ||
       Number(a.streak >= 2) - Number(b.streak >= 2) ||
       (a.streak >= 2 ? a.streak - b.streak : 0) ||
       Number(!!a.played) - Number(!!b.played) ||
@@ -33,6 +36,9 @@ export function options(l: League, n: Night) {
       free = ids.slice(5);
     return [n.color === 0 ? ([fixed, free] as Teams) : ([free, fixed] as Teams)];
   }
+  return rankedSplits(l, n, ids);
+}
+function rankedSplits(l: League, n: Night, ids: number[]) {
   const last = n.games.at(-1);
   const previous = last && lineup(last.teams, last.changes)[last.winner];
   const score = evaluator(l, n);
@@ -42,32 +48,99 @@ export function options(l: League, n: Night) {
     .sort((a, b) => b.value - a.value)
     .map((p) => p.teams);
 }
-export function prepare(l: League, n: Night, again = false) {
-  if (n.active || n.closed) return;
-  const choices = options(l, n);
-  const prev = n.proposal;
-  const index = again && prev ? choices.findIndex((t) => t.some((a) => same(a, prev[0]))) : -1;
-  n.proposal = choices.length ? choices[(index + 1) % choices.length] : undefined;
+function rememberLineup(n: Night, kind: LineupChange['kind'], spots: Spot[] = []) {
+  const review = (n.review ??= { history: [] });
+  review.history.push({
+    kind,
+    teams: n.proposal!,
+    stay: n.stay,
+    positions: spots.map(({ id, ticket, queue }) => ({ id, ticket, queue })),
+  });
 }
-export function swap(n: Night, a: number, b: number) {
-  const t = n.proposal;
-  requireRule(
-    t && t[0].includes(a) && t[1].includes(b) && !select(n).lock.length,
-    'The staying team is protected.',
-  );
-  const next: Teams = [
-    t[0].map((id) => (id === a ? b : id)),
-    t[1].map((id) => (id === b ? a : id)),
+
+export function undoSwap(n: Night) {
+  const prior = n.review?.history.at(-1);
+  requireRule(n.proposal && !n.active && prior, 'No lineup change to undo.');
+  for (const position of prior.positions) {
+    const spot = n.spots.find((p) => p.id === position.id)!;
+    spot.ticket = position.ticket;
+    spot.queue = position.queue;
+  }
+  n.proposal = prior.teams;
+  n.stay = prior.stay;
+  n.review!.history.pop();
+}
+
+function fillVacancies(n: Night) {
+  const review = n.review!;
+  const teams = n.proposal ?? review.held!;
+  const present = new Set(n.spots.map((p) => p.id));
+  const retained: Teams = [
+    teams[0].filter((id) => present.has(id)),
+    teams[1].filter((id) => present.has(id)),
   ];
-  const last = n.games.at(-1);
+  const extras = ordered(n.spots.filter((p) => !retained.flat().includes(p.id)));
+  for (const team of retained) {
+    while (team.length < 5 && extras.length) {
+      const ready = extras.findIndex((p) => p.queue !== 'warming');
+      const [spot] = extras.splice(Math.max(0, ready), 1);
+      delete spot.queue;
+      team.push(spot.id);
+    }
+  }
+  if (retained.flat().length === 10) {
+    n.proposal = retained;
+    delete review.held;
+  } else {
+    review.held = retained;
+    delete n.proposal;
+  }
+}
+
+export function prepare(l: League, n: Night, again = false) {
+  if (again) {
+    const current = n.proposal;
+    requireRule(current && !n.active && !n.closed, 'Review the proposed teams first.');
+    const choices = rankedSplits(
+      l,
+      n,
+      current.flat().sort((a, b) => a - b),
+    );
+    const index = choices.findIndex((t) => t.some((team) => same(team, current[0])));
+    rememberLineup(n, 'rebalance');
+    n.proposal = choices[(index + 1) % choices.length];
+    n.stay = n.stay.filter((id) => n.proposal![n.color].includes(id));
+    return;
+  }
+  if (n.active || n.closed) return;
+  if (n.review) return fillVacancies(n);
+  n.proposal = options(l, n)[0];
+}
+
+export function swap(n: Night, a: number, b: number) {
+  const teams = n.proposal;
+  requireRule(teams && !n.active && !n.closed, 'Review the proposed teams first.');
+  const side = teams[0].includes(a) ? 0 : 1;
+  const outgoing = n.spots.find((p) => p.id === a);
+  const incoming = n.spots.find((p) => p.id === b);
   requireRule(
-    !last || !next.some((ids) => same(ids, lineup(last.teams, last.changes)[last.winner])),
-    'Split up the previous winning five.',
+    outgoing && incoming && teams[side].includes(a) && !teams[side].includes(b),
+    'Choose a starter and an opponent or waiting player.',
   );
-  n.proposal = next;
+  const fromQueue = !teams[1 - side].includes(b);
+  rememberLineup(n, 'swap', fromQueue ? [outgoing, incoming] : []);
+  if (fromQueue) {
+    outgoing.ticket = ++n.serial;
+    outgoing.queue = outgoing.played ? 'back' : 'warming';
+    delete incoming.queue;
+  }
+  n.stay = n.stay.filter((id) => id !== a && id !== b);
+  const exchange = (id: number) => (id === a ? b : id === b ? a : id);
+  n.proposal = [teams[0].map(exchange), teams[1].map(exchange)];
 }
 export function checkIn(n: Night, id: number) {
   requireRule(!n.spots.some((p) => p.id === id), 'Already checked in.');
+  if (n.review) n.review.history = [];
   if (!n.attendance.includes(id)) n.attendance.push(id);
   const old = n.departed.find((p) => p.id === id);
   n.departed = n.departed.filter((p) => p.id !== id);
@@ -90,12 +163,14 @@ export function start(n: Night) {
     protected: [],
     staying: n.stay,
   };
+  delete n.review;
   delete n.undo;
   delete n.proposal;
 }
 function depart(n: Night, id: number) {
   const p = n.spots.find((p) => p.id === id);
   requireRule(p, 'Player is not checked in.');
+  if (n.review) n.review.history = [];
   n.departed.push(p);
   n.spots = n.spots.filter((p) => p.id !== id);
   n.stay = n.stay.filter((v) => v !== id);
@@ -111,11 +186,16 @@ export function substitute(n: Night, id: number, leave: boolean, score?: Score) 
   const side = active[0].includes(id) ? 0 : 1;
   const past = participants(live.teams, live.changes);
   const eligible = waiting(n).filter((p) => !past[1 - side].includes(p.id));
-  const next = eligible.find((p) => p.id !== Math.abs(id)) ?? (id < 0 ? eligible[0] : undefined);
+  const candidates = eligible.filter((p) => p.id !== Math.abs(id));
+  const next =
+    candidates.find((p) => p.queue !== 'warming') ??
+    candidates[0] ??
+    (id < 0 ? eligible[0] : undefined);
   requireRule(id > 0 || next, 'No eligible replacement yet.');
   if (next) {
     live.protected = live.protected.filter((p) => p.id !== next.id);
     live.protected.push({ ...next });
+    delete next.queue;
   }
   if (id > 0) {
     n.stay = n.stay.filter((winner) => winner !== id);
@@ -124,6 +204,7 @@ export function substitute(n: Night, id: number, leave: boolean, score?: Score) 
     const outgoing = n.spots.find((p) => p.id === id)!;
     outgoing.ticket = ++n.serial;
     outgoing.played++;
+    outgoing.queue = 'back';
     if (leave) depart(n, id);
   }
   const event: Play = { kind: 'sub', player: id, other: next?.id, score };
@@ -133,6 +214,7 @@ export function cancel(n: Night) {
   const live = n.active;
   requireRule(live, 'No game in progress.');
   for (const p of [...n.spots, ...n.departed]) {
+    delete p.queue;
     const old = live.original.find((v) => v.id === p.id);
     if (old) {
       p.played = old.played;
@@ -160,6 +242,7 @@ export function finish(l: League, n: Night, winner: Side, score?: Score, random 
   });
   const outgoing: Spot[] = [];
   for (const p of [...n.spots, ...n.departed]) {
+    delete p.queue;
     p.streak = all.includes(p.id) ? p.streak + 1 : 0;
     if (!teams.flat().includes(p.id)) continue;
     if (teams[1 - winner].includes(p.id) && live.protected.some((s) => s.id === p.id)) continue;
@@ -177,6 +260,7 @@ export function finish(l: League, n: Night, winner: Side, score?: Score, random 
     (p) => live.teams.flat().includes(p.id) && live.original.find((o) => o.id === p.id)?.streak,
   ))
     p.returns++;
+  if (live.tracker) n.setup = { mode: live.tracker.mode, basket: live.tracker.basket };
   n.color = winner;
   n.stay = teams[winner].filter((id) => n.spots.some((p) => p.id === id && p.streak < 2));
   n.games.push({ id: ++l.serial, teams: live.teams, changes: live.changes, winner, score });

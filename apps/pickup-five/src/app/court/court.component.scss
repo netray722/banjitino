@@ -218,3 +218,78 @@ summary {
     display: none;
   }
 }
+
+.review-teams {
+  gap: 10px;
+  .sides,
+  .lineup {
+    gap: 8px;
+  }
+  .lineup {
+    grid-auto-rows: 1fr;
+    grid-template-rows: auto;
+    align-content: start;
+    min-width: 0;
+    h3 {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    button {
+      min-height: 44px;
+      border: 2px solid transparent;
+      padding: 4px 6px;
+    }
+    button.active {
+      border-color: var(--accent);
+      box-shadow: none;
+    }
+    small {
+      display: block;
+      font-size: 0.8rem;
+    }
+  }
+  .protection {
+    color: var(--history-draft);
+  }
+  .waiting-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      span:first-child {
+        color: var(--soft);
+        font-variant-numeric: tabular-nums;
+      }
+      &:disabled {
+        opacity: 1;
+        background: var(--bg);
+      }
+    }
+  }
+  .btn {
+    padding-inline: 6px;
+  }
+  > h3 {
+    margin-top: 6px;
+  }
+  .segments .on {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+}
+.start-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--panel);
+  padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  .btn {
+    width: 100%;
+    min-height: 48px;
+    padding-inline: 6px;
+  }
+}

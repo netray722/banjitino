@@ -24,6 +24,7 @@ export interface Player {
   avatar?: Avatar;
 }
 export interface Spot {
+  queue?: 'warming' | 'back';
   id: number;
   ticket: number;
   played: number;
@@ -151,7 +152,15 @@ export interface Rotation {
   active?: Live;
   proposal?: Teams;
 }
+export interface LineupChange {
+  teams: Teams;
+  stay: number[];
+  positions: Pick<Spot, 'id' | 'ticket' | 'queue'>[];
+  kind: 'swap' | 'rebalance';
+}
 export interface Night extends Rotation {
+  setup?: Pick<ScoreTracker, 'mode' | 'basket'>;
+  review?: { history: LineupChange[]; held?: Teams };
   id: number;
   /** Zero identifies a night outside every season. Season IDs are positive. */
   season: number;
