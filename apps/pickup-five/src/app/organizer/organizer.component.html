@@ -234,7 +234,9 @@
                   (submit)="$event.preventDefault(); minimums(awards, awardsGuard)"
                 >
                   @for (set of p.league().minimums; track $index; let i = $index) {
-                    <h3>{{ i ? 'Season leaderboards and awards' : 'Nightly leaderboards' }}</h3>
+                    <h3>
+                      {{ i ? 'Season leaderboards and awards' : 'Season Night leaderboards' }}
+                    </h3>
                     <div class="limits">
                       @for (k of keys; track k; let j = $index) {
                         <label

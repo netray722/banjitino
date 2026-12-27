@@ -174,7 +174,7 @@
             (input)="query.set($any($event.target).value)"
           />
         }
-        @if (!seasonOnly()) {
+        @if (!seasonOnly() && !openOnly()) {
           <select
             #pfChoice4
             aria-label="Period"
@@ -190,7 +190,7 @@
             }</select
           ><pf-segments [field]="pfChoice4" />
         }
-        @if (period() === 'Season' && season()) {
+        @if (!openOnly() && period() === 'Season' && season()) {
           <select
             #pfChoice5
             aria-label="Season"
@@ -204,13 +204,16 @@
             }</select
           ><pf-segments [field]="pfChoice5" />
         }
-        @if (period() === 'Night') {
+        @if (period() === 'Night' && nights().length) {
           <select
             #pfChoice6
             aria-label="Night"
             [disabled]="p.busy()"
             (change)="selectedNight.set(+$any($event.target).value); reload()"
           >
+            @if (!night()) {
+              <option value="0" disabled selected>Choose a night</option>
+            }
             @for (n of nights(); track n.id) {
               <option [value]="n.id" [selected]="n.id === night()">
                 {{ n.date }} · {{ n.name }} · {{ n.season ? 'Season Night' : 'Open Night' }}
@@ -219,32 +222,33 @@
           ><pf-segments [field]="pfChoice6" />
         }
       </div>
-      @if (failed()) {
+      @if (period() === 'Night' && !night()) {
+        <p role="status">
+          {{ nights().length ? 'Choose another night.' : 'No eligible nights yet.' }}
+        </p>
+      } @else if (failed()) {
         <p role="alert">
           {{
-            p.boardRows().length
+            table().length
               ? 'Refresh failed. Results may be out of date.'
               : 'Could not load results. Try again.'
           }}
         </p>
       }
-      @if (loading() && !p.boardRows().length) {
+      @if (loading() && !table().length) {
         <div class="pf-skeleton" role="status" aria-label="Loading results"></div>
-      } @else if (!failed() || p.boardRows().length) {
+      } @else if ((period() !== 'Night' || night()) && (!failed() || table().length)) {
         @if (tab() === 'Statistics') {
           <app-statistics
-            [filtered]="p.boardRows().length > 0"
+            [filtered]="table().length > 0"
             [rows]="rows()"
             [showRank]="false"
             [(mode)]="filters.mode"
             [(sort)]="filters.sort"
           />
-          @if (p.boardRows().length) {
+          @if (table().length) {
             <footer class="period-summary" aria-label="Period totals">
-              <span
-                >{{ p.boardRows().length }}
-                {{ p.boardRows().length === 1 ? 'player' : 'players' }}</span
-              >
+              <span>{{ table().length }} {{ table().length === 1 ? 'player' : 'players' }}</span>
               <span
                 >Most games played <strong>{{ games() }}</strong></span
               >

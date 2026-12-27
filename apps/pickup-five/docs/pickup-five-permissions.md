@@ -73,6 +73,8 @@ Only a linked owner can start [Preview as Player](pickup-five-experience.md#prev
 
 ## Players access checks
 
+For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member can read published box scores and sort nightly statistics. This exception applies to every role without granting either league-wide permission. No role can request an Open Night leaderboard. The table below describes access beyond that exception.
+
 | Effective access                     | Allowed views and actions                                                                                                                                      |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ownStats` and linked player         | View My Progress under Players independently of card editing access.                                                                                           |
@@ -96,7 +98,7 @@ A player is helping tonight with attendance. The owner assigns a custom role for
 
 ## Visibility
 
-Default signed-in access. Enforce these boundaries before returning data, including direct requests, exports and refreshes. Admin entries refer to other players. The owner retains administrative authority. [Profile matchups](adr/0029-shared-matchups.md) use only results and lineups already visible to the viewer.
+Default signed-in access. The [Open Night exception](#players-access-checks) takes precedence for the published lines and sortable table of that night only. Enforce these boundaries before returning data, including direct requests, exports and refreshes. Admin entries refer to other players. The owner retains administrative authority. [Profile matchups](adr/0029-shared-matchups.md) use only results and lineups already visible to the viewer.
 
 | Information                                                                 | Self | Other players | Admin                                  |
 | --------------------------------------------------------------------------- | ---- | ------------- | -------------------------------------- |
@@ -117,4 +119,4 @@ Default signed-in access. Enforce these boundaries before returning data, includ
 | Internal ability ratings                                                    | No   | No            | Only with ratings permission           |
 | Email and account details                                                   | Own  | No            | Restricted to authorized account tasks |
 
-Check two different Player accounts, a nonparticipant, Admin, Owner and a temporary helper. Confirm that lineup access alone reveals no individual statistics, private events, ratings or other members’ matchup lists. Test expiry and revocation during an open session.
+Check two different Player accounts, a nonparticipant, Admin, Owner and a temporary helper. Verify access to a single Open Night and deny requests for combined statistics, Season Night lines or Career totals without the relevant permissions. Confirm that lineup access alone reveals no private events or ratings. Test expiry, revocation and a change of night type during an open session.

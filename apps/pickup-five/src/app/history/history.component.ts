@@ -51,6 +51,7 @@ export class History {
         return {
           n,
           games,
+          published: n.games.filter((g) => g.sharedBox || g.published).length,
           wins,
           losses: played.length - wins,
           season: this.seasons().get(n.season),

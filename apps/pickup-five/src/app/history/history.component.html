@@ -18,9 +18,11 @@
             #season
             (change)="changeFilter(+season.value, feed.mine(), '')"
           >
-            <option value="-1" [selected]="filter() === -1">All Nights</option>
+            @if (p.can('history')) {
+              <option value="-1" [selected]="filter() === -1">All Nights</option>
+            }
             <option value="0" [selected]="filter() === 0">Open Nights</option>
-            @for (s of p.league().seasons; track s.id) {
+            @for (s of p.can('history') ? p.league().seasons : []; track s.id) {
               <option [value]="s.id" [selected]="filter() === s.id">
                 Season Nights · {{ s.name }}
               </option>
@@ -124,6 +126,14 @@
               }
             </header>
             @if (open) {
+              @if (n.season === 0) {
+                <div class="row">
+                  <small>{{ item.published }} of {{ n.games.length }} box scores published</small>
+                  <a class="btn" [href]="'#statistics/' + n.id"
+                    >Night stats <pf-icon name="right"
+                  /></a>
+                </div>
+              }
               @for (game of item.games; track game.g.id) {
                 <app-history-game
                   [game]="game.g"

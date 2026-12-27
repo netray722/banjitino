@@ -1,7 +1,8 @@
 import { apply } from './league';
-import { EMPTY } from './pickup.constants';
+import { BLANK, EMPTY } from './pickup.constants';
 import { participation } from './membership/participation';
-import { seasonBoard } from './leaders/standings';
+import { seasonBoard, statisticsRows } from './leaders/standings';
+import { leagueView } from '../server/member-privacy';
 import { playerStatistics } from '../server/player-statistics';
 
 const viewer = { role: 'admin' as const, owner: true, can: () => true, subject: 1 };
@@ -16,6 +17,40 @@ function setup() {
   return { league, send, night };
 }
 describe('Night participation', () => {
+  it('shares calculated lines without drafts, substitution notes or play logs with nonparticipants', () => {
+    const { league, send, night } = setup();
+    night();
+    send('closeNight');
+    send('backfill', { id: 4, teams: [[1], [2]], winner: 0 });
+    const game = league.nights[0].games[0];
+    game.score = [2, 0];
+    game.draft = { ...BLANK, totals: { 2: { pts: 11 } } };
+    const member = { role: 'player' as const, subject: 3, owner: false, can: () => false };
+    expect(leagueView(league, member).nights[0].games).toEqual([]);
+    game.published = {
+      ...BLANK,
+      fullLog: true,
+      complete: true,
+      events: [{ kind: 'two', player: 1, note: 'private' }],
+    };
+    const visible = leagueView(league, member);
+    const shared = visible.nights[0].games[0];
+    expect(shared.sharedBox?.lines[1]).toMatchObject({ pts: 2, pm: 2 });
+    expect(shared.sharedBox?.lines[2]).toMatchObject({ pts: 0, pm: -2 });
+    expect(shared.draft).toBeUndefined();
+    expect(shared.published).toBeUndefined();
+    expect(JSON.stringify(shared)).not.toContain('private');
+    expect(visible.nights[0].attendance).toEqual([]);
+    const statistics = (nights: typeof league.nights) =>
+      statisticsRows(nights).map(({ id, totals, averages, coverage, advanced }) => ({
+        id,
+        totals,
+        averages,
+        coverage,
+        advanced,
+      }));
+    expect(statistics(visible.nights)).toEqual(statistics(league.nights));
+  });
   it('runs between seasons without adding a season, then leaves an active season untouched', () => {
     const { league, send, night } = setup();
     night();
@@ -57,10 +92,11 @@ describe('Night participation', () => {
       playerStatistics(league, viewer, { type: 'viewBoard', season: 0 }).find((r) => r.id === 6),
     ).toMatchObject({ wins: 1, gp: 2 });
     expect(
-      playerStatistics(league, viewer, { type: 'viewBoard', night: 8, ranked: true }).find(
-        (r) => r.id === 6,
-      ),
+      playerStatistics(league, viewer, { type: 'viewBoard', night: 8 }).find((r) => r.id === 6),
     ).toMatchObject({ wins: 1, gp: 1 });
+    expect(() =>
+      playerStatistics(league, viewer, { type: 'viewBoard', night: 8, ranked: true }),
+    ).toThrow(/not permitted/);
   });
   it('corrects night type without changing the games', () => {
     const { league, send, night } = setup();

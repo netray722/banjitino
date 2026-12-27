@@ -758,6 +758,42 @@ test('Open Nights increase level without advancing the season border and correct
   assert.equal(membership.directory[3]?.nights ?? 0, initial);
   assert.equal((await card()).level, initial);
 });
+test('shares only published Open Night lines and never its leaderboard', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const member = client();
+  await claim(owner, member, 3, 'open@example.test');
+  const change = (season) =>
+    owner.post('editNight', { id: 2, season, date: '2026-01-01', name: 'Friday' });
+  await change(0);
+  const game = async () => (await member.get()).league.nights[0].games[0];
+  const shared = await game();
+  assert.equal(shared.sharedBox.lines[4].pts, 14);
+  assert.equal(shared.sharedBox.complete, false);
+  assert.deepEqual(Object.keys(shared.sharedBox).sort(), ['all', 'complete', 'lines']);
+  assert.equal(shared.published, undefined);
+  assert.equal(shared.draft, undefined);
+  await member.post('viewGame', { id: 6 });
+  const { rows } = await member.post('viewBoard', { night: 2, season: 0 });
+  assert.equal(rows.find((r) => r.id === 4).averages.pts, 14);
+  assert.ok(rows.every((r) => !('mvp' in r || 'rank' in r || 'games' in r || 'percentiles' in r)));
+  for (const args of [
+    {},
+    { night: 0 },
+    { night: 2, season: 1 },
+    { night: 99 },
+    { night: 2, ranked: true },
+  ])
+    await member.post('viewBoard', args, 403);
+  await owner.post('viewBoard', { night: 2, ranked: true }, 403);
+  await client().post('viewBoard', { night: 2 }, 403);
+  await member.post('viewStats', { id: 4 }, 403);
+  await change(1);
+  assert.equal((await game()).sharedBox, undefined);
+  await member.post('viewGame', { id: 6 }, 403);
+  await member.post('viewBoard', { night: 2 }, 403);
+  await owner.post('viewBoard', { ranked: true, night: 2 });
+});
 test('keeps Open Night results in Career across corrections and backup restore', async (t) => {
   const { owner } = await emulator(t);
   const start = {
@@ -777,8 +813,7 @@ test('keeps Open Night results in Career across corrections and backup restore',
   const backup = await owner.get('?backup');
   await owner.post('restore', { data: backup });
   const games = async (season, night = 0) =>
-    (await owner.post('viewBoard', { ranked: true, season, night })).rows.find((r) => r.id === id)
-      ?.gp ?? 0;
+    (await owner.post('viewBoard', { season, night })).rows.find((r) => r.id === id)?.gp ?? 0;
   assert.equal(await games(1), 0);
   assert.equal(await games(0), 1);
   assert.equal(await games(0, open), 1);

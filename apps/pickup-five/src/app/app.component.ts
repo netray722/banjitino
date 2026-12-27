@@ -55,10 +55,14 @@ export class App {
           'export',
         )),
   );
+  private readonly historyAvailable = computed(
+    () =>
+      this.p.can('history') || this.p.league().nights.some((n) => n.season === 0 && n.games.length),
+  );
   protected readonly nav = computed(() => [
     ...(this.p.can('court') || this.p.admin() ? ['Court'] : []),
     'Players',
-    ...(this.p.can('history') ? ['History'] : []),
+    ...(this.historyAvailable() ? ['History'] : []),
     ...(this.settingsAvailable() ? ['Settings'] : []),
   ]);
   protected readonly view = computed(() => {
@@ -66,7 +70,7 @@ export class App {
     const page = this.p.page();
     if (['players', 'roster', 'progress', 'statistics'].includes(page)) return 'players';
     if (page === 'settings' && !this.settingsAvailable()) return 'profile';
-    if (page === 'history' && !this.p.can('history')) return 'profile';
+    if (page === 'history' && !this.historyAvailable()) return 'profile';
     if (page === 'account') return this.p.subject() && !this.p.preview() ? 'account' : 'profile';
     if (!this.p.admin() && !['court', 'history', 'profile'].includes(page)) return 'profile';
     return page;

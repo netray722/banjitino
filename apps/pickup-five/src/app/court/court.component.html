@@ -58,6 +58,9 @@
     </div>
   }
 </div>
+@if (night && night.season === 0 && !p.screen()) {
+  <a class="btn" [href]="'#statistics/' + night.id">Tonight's stats <pf-icon name="right" /></a>
+}
 <dialog #startDialog pfBack aria-label="Start a night" (close)="starting.set(false)">
   @if (starting() && p.can('openNight') && !p.preview()) {
     <div class="management pad">
