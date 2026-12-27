@@ -37,6 +37,8 @@ function gameView(game: Game, c: LeagueViewer): Game {
   return result;
 }
 function nightView(n: Night, c: LeagueViewer): Night {
+  const open = n.season === 0;
+  const history = c.can('history');
   const live =
     !n.closed &&
     c.can('court', 'checkIn', 'checkout', 'ownCheckIn', 'teams', 'finish', 'recordStats');
@@ -47,7 +49,19 @@ function nightView(n: Night, c: LeagueViewer): Night {
     name: n.name,
     closed: n.closed,
     free: n.free,
-    games: c.can('history') ? n.games.map((g) => gameView(g, c)) : [],
+    games: n.games
+      .filter((g) => history || (open && g.published))
+      .map((g) => {
+        const game: Game = history
+          ? gameView(g, c)
+          : { id: g.id, winner: g.winner, score: g.score, teams: [[], []], changes: [] };
+        if (open && g.published && !game.published) {
+          // Event-derived totals and substitution +/- must be resolved before redaction.
+          const { all, lines } = box(g, g.published, n.free);
+          game.sharedBox = { all, lines, complete: g.published.complete };
+        }
+        return game;
+      }),
     serial: 0,
     spots: [],
     departed: [],
@@ -98,14 +112,21 @@ function nightView(n: Night, c: LeagueViewer): Night {
 export function leagueView(league: League, c: LeagueViewer): League {
   if (c.role === 'public') return structuredClone(EMPTY);
   if (c.owner) return league;
+  const nights = league.nights
+    .filter((n) => n.season === 0 || !n.closed || c.can('history', 'attendance'))
+    .map((n) => nightView(n, c));
+  const sharedPlayers = new Set(
+    nights.flatMap((n) => n.games.flatMap((g) => g.sharedBox?.all.flat() ?? [])),
+  );
   const players = league.players
     .filter(
-      (p) => !p.archived || c.can('restorePlayer', 'lineups', 'allStats') || p.id === c.subject,
+      (p) =>
+        !p.archived ||
+        c.can('restorePlayer', 'lineups', 'allStats') ||
+        p.id === c.subject ||
+        sharedPlayers.has(p.id),
     )
     .map((p) => visibleProfile(p, c));
-  const nights = league.nights
-    .filter((n) => !n.closed || c.can('history', 'attendance'))
-    .map((n) => nightView(n, c));
   const seasons = league.seasons.map(({ id, start, end, name, cardEdition }) => ({
     cardEdition,
     id,

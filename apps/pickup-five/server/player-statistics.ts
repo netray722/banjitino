@@ -1,26 +1,33 @@
 import type { Command, League } from '../domain/pickup.types';
-import { board } from '../domain/leaders/standings';
+import { board, statisticsRows } from '../domain/leaders/standings';
 import { clutchAwards } from '../domain/advanced/game-evidence';
 import { requireRule } from '../domain/scorebook/box-score';
 import type { LeagueViewer } from '../domain/membership/membership.types';
 
 export function playerStatistics(league: League, viewer: LeagueViewer, data: Command) {
   const ranked = data['ranked'] === true;
-  requireRule(
-    viewer.can('allStats') && (!ranked || viewer.can('viewRankings')),
-    'Private access not permitted.',
-  );
   const season = data['season'];
   const night = data['night'];
-  const nights = league.nights.filter(
-    (n) => (!season || n.season === season) && (!night || n.id === night),
+  const open = league.nights.find((n) => n.id === night && n.season === 0);
+  requireRule(
+    open
+      ? viewer.role !== 'public' &&
+          !ranked &&
+          !data['awards'] &&
+          (season === undefined || season === 0)
+      : viewer.can('allStats') && (!ranked || viewer.can('viewRankings')),
+    'Private access not permitted.',
   );
-  const rows = board(
-    nights,
-    typeof season === 'number' && !night ? league.previous[season] : [],
-    league.mvpMinimums,
-  );
-  if (!ranked) rows.sort((a, b) => a.id - b.id);
+  const nights = open
+    ? [open]
+    : league.nights.filter((n) => (!season || n.season === season) && (!night || n.id === night));
+  const rows = ranked
+    ? board(
+        nights,
+        typeof season === 'number' && !night ? league.previous[season] : [],
+        league.mvpMinimums,
+      )
+    : statisticsRows(nights).sort((a, b) => a.id - b.id);
   const awards =
     ranked && data['awards'] === true && season && !night ? clutchAwards(nights) : undefined;
   return rows.map((r) => {

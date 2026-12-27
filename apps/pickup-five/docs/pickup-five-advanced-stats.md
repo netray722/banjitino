@@ -6,7 +6,7 @@ The [four-phase roadmap](pickup-five-advanced-stats-roadmap.md) describes delive
 
 ## Views and privacy
 
-Open **Players → Advanced Stats** on the current season. Offer Night, Season (including past seasons) and Career. Follow [season credit by night](adr/0020-season-credit.md). Open Nights contribute to Night and Career only. Retain the existing Statistics and Leaderboards views.
+Open **Players → Advanced Stats** on the current season. Offer Night, Season (including past seasons) and Career. Follow [season credit by night](adr/0020-season-credit.md). Open Nights contribute to Night and Career only. [Shared Open Night statistics](adr/0030-open-night-statistics.md) give members access to the Advanced table within Statistics. Access to this separate report stays unchanged. Leaderboards exclude Open Nights.
 
 | Tab | Contents |
 | --- | --- |

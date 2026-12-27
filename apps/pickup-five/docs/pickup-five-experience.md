@@ -105,6 +105,8 @@ Allow organizers with **Edit history** to correct a night’s type even after ga
 
 Recalculate affected statistics, standings, attendance and awards after a successful correction. For example, moving a Season Night to an Open Night removes its games and attendance from the season. Each game still counts once in Career.
 
+Apply the new visibility rules when the correction succeeds. Moving a night to a season ends shared access to its player statistics and makes its leaderboard available to authorized viewers. Moving it to Open Night shares its published statistics immediately and removes its leaderboard. Recheck access on direct links and refresh, and clear any newly restricted results from the current view.
+
 ### Existing seasons
 
 Preserve each existing night’s season, attendance, games and statistics. Existing appearances count normally unless explicitly corrected. No season signup or data migration is required. Backup and restore preserve night types.
@@ -123,7 +125,7 @@ A signed-in owner with a linked player chooses **Avatar → Preview as Player**.
 
 ## Players
 
-Offer My Progress, Roster, Statistics, [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), Leaderboards, MVP Race and Awards according to the [viewer’s permissions](pickup-five-permissions.md#players-access-checks). A standard Player sees My Progress, Roster and their own Advanced Stats. Keep My Progress available to linked administrators with personal statistics access. Use secondary tabs where they fit and a labeled view selector on narrow screens. Omit the selector when only one view is available.
+Offer My Progress, Roster, Statistics, [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), Leaderboards, MVP Race and Awards according to the [viewer's permissions](pickup-five-permissions.md#players-access-checks). A standard Player sees My Progress, Roster, their own Advanced Stats and Statistics for individual Open Nights. Keep My Progress available to linked administrators with personal statistics access. Use secondary tabs where they fit and a labeled view selector on narrow screens. Omit the selector when only one view is available.
 
 | First visit this session                                    | Open        |
 | ----------------------------------------------------------- | ----------- |
@@ -155,15 +157,21 @@ Use the [My Progress layout](#overview-layout) for authorized profiles opened fr
 
 ### Statistics and rankings
 
-Offer nightly leaderboards for both Season Nights and Open Nights under the existing ranking permissions and nightly minimums. Keep Open Nights out of season leaderboards, season awards and the MVP Race.
+For every past and future [Open Night](adr/0030-open-night-statistics.md), let all signed-in members see each published game box score, sortable nightly totals, per-game averages, shooting percentages and advanced measures. Include members who did not attend. Update results as each box score is published, even before the night closes. Keep drafts private.
 
-Open Statistics on the current season’s **Per Game** table. Offer Night, Season including past seasons, and Career. Switch among Per Game, Totals, Advanced and Coverage. Keep the player column and headers visible while scrolling. Support player search and keyboard sorting. Show the active sort direction. Open the selected profile without losing table position.
+During an Open Night, offer **Tonight's stats** on Court. In History, show the nightly summary and each game's published box score. Both entry points open **Players → Statistics** with that night selected.
+
+Show one Open Night at a time. The Open Nights filter in History finds individual nights without combining their statistics. Share the Advanced table within Statistics. Keep existing permissions for the separate Advanced Stats report and player profiles.
+
+Exclude Open Nights from Leaderboards for all roles, including Admin and Owner. Show no podiums, rank numbers or category leaders for an Open Night. Keep Season Night and season leaderboards under their existing permissions and qualification rules. Open Nights remain excluded from season awards and the MVP Race.
+
+For viewers with league-wide access, open Statistics on the current season's **Per Game** table. Offer Night, Season including past seasons, and Career. For members with only Open Night access, limit the selector to individual Open Nights. Switch among Per Game, Totals, Advanced and Coverage. Keep the player column and headers visible while scrolling. Support player search and keyboard sorting. Show the active sort direction. Open the selected profile without losing table position.
 
 Keep shooting makes, attempts and percentage together in Per Game, Totals and Coverage. In Advanced, explain the selected column above the table. Show the period summary in a compact footer below the table. Separate each count from its label and let the groups wrap on phones. For example, “18 players · Most games played 7 · 105 complete player lines”. Keep these totals scoped to the selected period even when search filters the rows.
 
 Include every player who appeared in the selected period, including guests and players later archived. Night and Career include Open Nights. Season includes only the selected season’s nights. Retain participation when a game has no recorded statistics. Distinguish an empty period from a search with no matches. Keep a player with zero production visible.
 
-Sorting is available with `allStats`. Apply the [ranking permission](pickup-five-permissions.md#players-access-checks) to every ranked view and any highlights naming leaders. A sorted table alone shows no rank numbers.
+Outside the Open Night exception, sorting requires `allStats`. Apply the [ranking permission](pickup-five-permissions.md#players-access-checks) to every ranked view and highlights naming leaders. A sorted table alone shows no rank numbers.
 
 | View         | Content                                                                                                                                                                                      |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -114,6 +114,8 @@ export interface ScoreTracker {
   undone: CourtEvent[];
 }
 export interface Game {
+  // Read-only Open Night result. Never use this as a scorebook draft.
+  sharedBox?: { all: Teams; lines: Lines; complete: boolean };
   // Read-only recording status for staff who cannot see the published sheet.
   recordingStatus?: 'Partial' | 'Complete' | 'Draft';
   scoringRun?: number[];

@@ -2,6 +2,7 @@ import { ChoiceSegments } from '../navigation/choice-segments.component';
 import { SportIcon } from '../sport-icon/sport-icon.component';
 import { BackStack } from '../navigation/back-stack';
 import { PlayerListState } from './player-list-state';
+import { statisticsRows } from '../../../domain/leaders/standings';
 import { PlayerCard } from '../player-card/player-card.component';
 import { Component, DestroyRef, computed, inject, signal, OnInit } from '@angular/core';
 import { Pickup } from '../pickup.service';
@@ -48,6 +49,7 @@ export class Players implements OnInit {
     () => this.tab() === 'MVP Race' || this.tab() === 'Awards',
   );
   private defaultPeriod() {
+    if (this.openOnly()) return 'Night';
     return this.season() || this.seasonOnly()
       ? 'Season'
       : this.tab() === 'Statistics'
@@ -69,7 +71,9 @@ export class Players implements OnInit {
   protected readonly tabs = computed(() => [
     ...(this.p.subject() && this.p.can('ownStats') ? ['My Progress'] : []),
     'Roster',
-    ...(this.p.can('allStats') ? ['Statistics'] : []),
+    ...(this.p.can('allStats') || this.p.league().nights.some((n) => n.season === 0)
+      ? ['Statistics']
+      : []),
     ...(this.p.rankings() || (this.p.subject() && this.p.can('ownStats'))
       ? ['Advanced Stats']
       : []),
@@ -107,24 +111,40 @@ export class Players implements OnInit {
       ),
   );
   protected readonly season = computed(() => this.selectedSeason() || this.p.season()?.id || 0);
+  protected readonly openOnly = computed(
+    () => this.tab() === 'Statistics' && !this.p.can('allStats'),
+  );
   protected readonly nights = computed(() =>
     this.p
       .league()
-      .nights.slice()
+      .nights.filter((n) =>
+        this.openOnly() ? n.season === 0 : this.tab() !== 'Leaderboards' || n.season > 0,
+      )
       .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
   );
-  protected readonly night = computed(
-    () => this.nights().find((n) => n.id === this.selectedNight())?.id || this.nights()[0]?.id || 0,
+  protected readonly currentNight = computed(() =>
+    this.selectedNight()
+      ? this.nights().find((n) => n.id === this.selectedNight())
+      : this.nights()[0],
   );
+  protected readonly night = computed(() => this.currentNight()?.id ?? 0);
+  private readonly openNight = computed(() =>
+    this.tab() === 'Statistics' && this.period() === 'Night' && this.currentNight()?.season === 0
+      ? this.currentNight()
+      : undefined,
+  );
+  // Recompute from the current filtered snapshot as box scores are published or corrected.
+  protected readonly table = computed(() => {
+    const open = this.openNight();
+    if (open) return statisticsRows([open]).sort((a, b) => a.id - b.id);
+    if (this.openOnly() || (this.period() === 'Night' && !this.night())) return [];
+    return this.p.boardRows();
+  });
   protected readonly rows = computed(() =>
-    this.p.boardRows().filter((r) => this.matches(r.id, this.query())),
+    this.table().filter((r) => this.matches(r.id, this.query())),
   );
-  protected readonly games = computed(() =>
-    this.p.boardRows().reduce((n, r) => Math.max(n, r.gp), 0),
-  );
-  protected readonly completions = computed(() =>
-    this.p.boardRows().reduce((n, r) => n + r.complete, 0),
-  );
+  protected readonly games = computed(() => this.table().reduce((n, r) => Math.max(n, r.gp), 0));
+  protected readonly completions = computed(() => this.table().reduce((n, r) => n + r.complete, 0));
   constructor() {
     inject(DestroyRef).onDestroy(() => this.endManagement?.());
   }
@@ -134,7 +154,12 @@ export class Players implements OnInit {
     if (this.p.page() === 'statistics' && this.tabs().includes('Statistics'))
       this.p.playersView.set('Statistics');
     if (this.p.page() === 'roster') this.p.playersView.set('Roster');
-    if (this.seasonOnly() || (this.period() === 'Season' && !this.season()))
+    if (this.p.page() === 'statistics' && this.p.section() && this.tab() === 'Statistics') {
+      this.period.set('Night');
+      this.selectedNight.set(Number(this.p.section()));
+      this.query.set('');
+    }
+    if (this.openOnly() || this.seasonOnly() || (this.period() === 'Season' && !this.season()))
       this.period.set(this.defaultPeriod());
     this.reload();
   }
@@ -157,6 +182,10 @@ export class Players implements OnInit {
     if (this.loading()) return;
     this.failed.set(false);
     if (!refresh) this.p.boardRows.set([]);
+    if (this.openNight()) {
+      if (refresh) await this.p.refresh(true);
+      return;
+    }
     if (!this.p.can('allStats') || ['My Progress', 'Roster', 'Advanced Stats'].includes(this.tab()))
       return;
     if (
@@ -164,6 +193,7 @@ export class Players implements OnInit {
       (this.period() === 'Season' && !this.season())
     )
       return;
+    if (this.period() === 'Night') this.selectedNight.set(this.night());
     this.loading.set(true);
     const ok = await this.p.send({
       type: 'viewBoard',

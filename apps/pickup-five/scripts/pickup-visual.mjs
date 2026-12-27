@@ -188,7 +188,9 @@ async function review(browser, theme, role) {
       }
       switch (body.type) {
         case 'viewGame':
-          assert.ok(state.access.permissions.includes('allStats'));
+          assert.ok(
+            state.league.nights[0].season === 0 || state.access.permissions.includes('allStats'),
+          );
           assert.equal(body.id, state.league.nights[0].games[0].id);
           return route.fulfill({ json: state });
         case 'logout':
@@ -1505,6 +1507,45 @@ async function review(browser, theme, role) {
       assert.equal(await page.locator('app-players pf-player-card:visible').count(), 0);
       await button('Back to Roster').tap();
       await page.locator('.person').first().waitFor();
+    }
+    if (role === 'player') {
+      stage = 'Open Night';
+      state = fixture(role);
+      const night = state.league.nights[0];
+      const all = night.active.teams;
+      night.season = 0;
+      night.games = [
+        {
+          id: 99,
+          teams: all,
+          winner: 0,
+          score: [17, 12],
+          changes: [],
+          sharedBox: {
+            all,
+            complete: false,
+            lines: Object.fromEntries(all.flat().map((id) => [id, { pts: 2 }])),
+          },
+        },
+      ];
+      await page.reload();
+      const shortcut = page.getByRole('link', { name: "Tonight's stats" });
+      await open('court', shortcut);
+      await shortcut.tap();
+      await page.locator('app-statistics tbody tr').nth(9).waitFor();
+      assert.equal(
+        await page.locator('app-statistics .rank, select[aria-label="Period"]').count(),
+        0,
+      );
+      assert.equal(await page.locator('select[aria-label="Night"]').inputValue(), String(night.id));
+      await measure('open-night-statistics', undefined, [1280, 375, 320]);
+      await open('history', page.locator('.scorecard'));
+      await page.locator('.scorecard').tap();
+      await button('Box Score').tap();
+      await page.locator('app-history tfoot').first().waitFor();
+      await measure('open-night-box', undefined, [1280, 375, 320]);
+      await page.getByRole('link', { name: 'Night stats' }).tap();
+      await page.locator('app-statistics').waitFor();
     }
     if (role !== 'public') {
       stage = 'sign-out';

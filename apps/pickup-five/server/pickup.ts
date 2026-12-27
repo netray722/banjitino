@@ -182,12 +182,13 @@ async function handle(request: Request, env: Env) {
       rows.length +
       ' players';
   } else if (action === 'viewGame') {
-    const game = league.nights.flatMap((n) => n.games).find((g) => g.id === data['id']);
+    const night = league.nights.find((n) => n.games.some((g) => g.id === data['id']));
+    const game = night?.games.find((g) => g.id === data['id']);
     requireRule(
-      can('allStats') && can('lineups') && game?.published,
+      game?.published && (night?.season === 0 || (can('allStats') && can('lineups'))),
       'Private access not permitted.',
     );
-    summary = 'Viewed private box score for game ' + game.id;
+    summary = 'Viewed box score for game ' + game.id;
   } else if (action === 'viewStats') {
     const id = data['id'];
     requireRule(

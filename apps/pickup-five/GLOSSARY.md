@@ -2,7 +2,7 @@
 
 **Play together. Improve individually.**
 
-Pickup Five is a basketball league where people can join a game before joining the app. The league encourages participation, friendship, fair competition and personal development by sharing game results while keeping individual progress private.
+Pickup Five is a basketball league where people can join a game before joining the app. Members share game results and published Open Night statistics while keeping individual Season and Career progress private by default.
 
 ## Language
 
@@ -122,6 +122,9 @@ A **night** whose results count toward one **season**. Any active **player** can
 **Open Night**\
 A **night** open to everyone at the court while the app stays private. It belongs to no **season**, even when it takes place during one.
 
+**Open Night statistics**\
+The published **box scores**, player averages, totals, shooting percentages and advanced measures for one **Open Night**. All signed-in **members** can see them, including those who missed that **night**.
+
 **Check-in**\
 The record of a **player** arriving for a **night**. Registration and sign-in are separate events.
 
@@ -135,13 +138,13 @@ The number of consecutive **Season Nights** a **player** has attended in one **s
 The current lineup, waiting queue and live game state that members can follow during a **night**.
 
 **Shared results**\
-Dates, game counts, scores, named historical lineups and participation totals visible to **members**. Keeping individual performance out of **shared results** discourages teammate blame, stat padding, public comparisons and unnecessary competition.
+Dates, game counts, scores, named historical lineups and participation totals visible to **members**. **Open Night statistics** are shared separately.
 
 **My Progress**\
 The private view in [Players](docs/pickup-five-experience.md#players) where a **member** reviews participation, recent games, personal bests, trends, **Chemistry** and **Rivals**. **Advanced Stats** has a separate view.
 
 **Statistics**\
-The Players view where the **owner** and authorized **members** can review published performance across the roster. Sorting a column changes the table order without assigning **official rankings**.
+The Players view for reviewing published performance across the roster, including **Open Night statistics** for all signed-in **members**. Sorting a column changes the table order without assigning **official rankings**.
 
 **Official rankings**\
 League-assigned places in Leaderboards, the **MVP Race** and **Advanced Stats**. The **owner** can view them, while other **members** need [separate ranking permission](docs/adr/0015-players-and-rankings.md) in addition to access to league-wide **statistics**.

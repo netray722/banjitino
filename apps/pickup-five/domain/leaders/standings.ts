@@ -22,7 +22,8 @@ export function appearances(nights: Night[]) {
   const rows: Appearance[] = [];
   for (const n of [...nights].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id))
     for (const g of n.games) {
-      const { lines, all } = box(g, g.published, n.free);
+      const shared = n.season === 0 ? g.sharedBox : undefined;
+      const { lines, all } = shared ?? box(g, g.published, n.free);
       all.forEach((team, index) =>
         team.forEach((id) =>
           rows.push({
@@ -31,8 +32,8 @@ export function appearances(nights: Night[]) {
             game: g.id,
             side: index as Side,
             won: index === g.winner,
-            stats: g.published ? lines[id] : {},
-            complete: !!g.published?.complete,
+            stats: shared || g.published ? lines[id] : {},
+            complete: !!(shared ?? g.published)?.complete,
             teammates: team.filter((p) => p !== id),
             rivals: all[1 - index],
             margin: g.score ? g.score[index] - g.score[1 - index] : undefined,
@@ -163,10 +164,10 @@ function summarize(
 export function mvpScore(percentiles: number[], weights: number[]) {
   return percentiles.reduce((s, v, i) => s + (v * weights[i]) / 100, 0);
 }
-export function board(nights: Night[], previous: number[] = [], limits = MVP_MINIMUMS) {
+export function statisticsRows(nights: Night[], limits = MVP_MINIMUMS) {
   const games = appearances(nights);
   const closed = nights.filter((n) => n.closed);
-  const rows = [...new Set(games.map((g) => g.id))].map((id) =>
+  return [...new Set(games.map((g) => g.id))].map((id) =>
     summarize(
       id,
       games.filter((g) => g.id === id),
@@ -174,6 +175,9 @@ export function board(nights: Night[], previous: number[] = [], limits = MVP_MIN
       limits,
     ),
   );
+}
+export function board(nights: Night[], previous: number[] = [], limits = MVP_MINIMUMS) {
+  const rows = statisticsRows(nights, limits);
   const eligible = rows.filter((r) => r.eligible);
   const pool = eligible.length ? eligible : rows;
   for (const r of rows)

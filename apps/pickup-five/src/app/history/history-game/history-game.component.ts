@@ -45,11 +45,13 @@ export class HistoryGame {
     if (g.published) return g.published.complete ? 'Complete' : 'Partial';
     return g.recordingStatus ?? 'Awaiting stats';
   });
-  protected readonly showBox = computed(
-    () => this.lineups() && this.p.can('allStats') && !!this.game().published,
+  protected readonly showBox = computed(() =>
+    this.night().season === 0
+      ? !!(this.game().sharedBox || this.game().published)
+      : this.lineups() && this.p.can('allStats') && !!this.game().published,
   );
-  protected readonly details = computed(() =>
-    box(this.game(), this.game().published, this.night().free),
+  protected readonly details = computed(
+    () => this.game().sharedBox ?? box(this.game(), this.game().published, this.night().free),
   );
   protected readonly teams = computed(() => {
     const g = this.game();

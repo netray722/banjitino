@@ -33,7 +33,15 @@
       }
     </span>
     <span class="disclosure">
-      {{ open() ? 'Hide details' : lineups() ? 'View lineups' : 'View result' }}
+      {{
+        open()
+          ? 'Hide details'
+          : showBox()
+            ? 'View details'
+            : lineups()
+              ? 'View lineups'
+              : 'View result'
+      }}
       <pf-icon name="down" [class.up]="open()" />
     </span>
   </button>
@@ -55,7 +63,11 @@
       }
       @if (showBox()) {
         <div class="switch">
-          @for (view of ['Lineups', 'Box Score']; track view; let last = $last) {
+          @for (
+            view of [lineups() ? 'Lineups' : 'Result', 'Box Score'];
+            track view;
+            let last = $last
+          ) {
             <button
               [class.selected]="last === scores()"
               [attr.aria-pressed]="last === scores()"
