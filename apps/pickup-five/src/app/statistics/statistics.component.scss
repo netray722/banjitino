@@ -30,6 +30,11 @@
   text-overflow: ellipsis;
   text-align: left;
 }
+.label {
+  display: block;
+  padding: 12px 10px;
+}
+.explain.link,
 .sort.link {
   min-width: 44px;
   width: 100%;
@@ -47,6 +52,8 @@
   opacity: 0.55;
   font-size: 14px;
 }
+.explain:hover,
+.explain:focus-visible,
 .sort:hover,
 .sort:focus-visible {
   color: var(--fg);

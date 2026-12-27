@@ -40,4 +40,14 @@ it('omits missing values while counting a recorded zero in personal averages', a
   expect(points.querySelector('h2').textContent.trim()).toBe('4');
   expect(points.textContent).toContain('2 recorded');
   expect(points.textContent).toContain('Best 8');
+  fixture.componentRef.setInput('logPeriod', { night: 2, label: 'Friday' });
+  const section = fixture.nativeElement.querySelector('select[aria-label="Profile section"]');
+  section.value = 'Game Log';
+  section.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  expect(fixture.nativeElement.textContent).toContain('Game log · Friday');
+  expect(fixture.nativeElement.textContent).toContain('No appearances yet.');
+  fixture.componentRef.setInput('logPeriod', { season: 1, label: 'Winter' });
+  await fixture.whenStable();
+  expect(fixture.nativeElement.querySelectorAll('details')).toHaveLength(3);
 });

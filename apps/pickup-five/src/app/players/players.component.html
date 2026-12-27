@@ -45,7 +45,7 @@
 
   @if (!managing() && profile(); as v) {
     @if (personal() || p.can('allStats')) {
-      <app-my-progress [other]="!personal()" [overviewPlayer]="v" />
+      <app-my-progress [other]="!personal()" [overviewPlayer]="v" [logPeriod]="logPeriod()" />
     } @else if (p.focusPlayer()) {
       @defer (on immediate) {
         <pf-player-card [edition]="p.season()?.cardEdition" [player]="v" />
@@ -165,7 +165,7 @@
       <p>{{ tab() }} will be available when the first season starts.</p>
     } @else if (tab() !== 'My Progress') {
       <div class="filters">
-        @if (tab() === 'Statistics') {
+        @if (tab() === 'Statistics' && !personalTable()) {
           <input
             type="search"
             aria-label="Search statistics"
@@ -238,15 +238,20 @@
       @if (loading() && !table().length) {
         <div class="pf-skeleton" role="status" aria-label="Loading results"></div>
       } @else if ((period() !== 'Night' || night()) && (!failed() || table().length)) {
-        @if (tab() === 'Statistics') {
+        @if (personalTable() && !table().length) {
+          <p role="status">
+            {{ period() === 'Night' ? "You didn't play this night" : 'No games yet' }}
+          </p>
+        } @else if (tab() === 'Statistics') {
           <app-statistics
+            [sortable]="!personalTable()"
             [filtered]="table().length > 0"
             [rows]="rows()"
             [showRank]="false"
             [(mode)]="filters.mode"
             [(sort)]="filters.sort"
           />
-          @if (table().length) {
+          @if (table().length && !personalTable()) {
             <footer class="period-summary" aria-label="Period totals">
               <span>{{ table().length }} {{ table().length === 1 ? 'player' : 'players' }}</span>
               <span

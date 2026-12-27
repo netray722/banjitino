@@ -295,7 +295,16 @@ async function review(browser, theme, role) {
                 coverage: { pts: 2 },
                 advanced: {},
               }));
-          return route.fulfill({ json: { role: state.role, rows } });
+          if (role === 'player') {
+            assert.equal(body.personal, true);
+            assert.equal(body.ranked, false);
+          }
+          return route.fulfill({
+            json: {
+              role: state.role,
+              rows: rows.filter((r) => !body.personal || r.id === state.subject),
+            },
+          });
         }
         case 'night':
         case 'closeSeason':
@@ -724,6 +733,18 @@ async function review(browser, theme, role) {
       await menu.waitFor({ state: 'hidden' });
       assert.equal(await button('Sign out').count(), 0);
       await page.setViewportSize({ width: 375, height: 844 });
+    }
+    if (role === 'player') {
+      await open('players', page.locator('app-statistics tbody .player-name'));
+      assert.equal(await page.locator('app-statistics tbody tr').count(), 1);
+      assert.equal(await page.locator('select[aria-label="Period"]').inputValue(), 'Season');
+      assert.equal(
+        await page
+          .locator('app-statistics .sort, .period-summary, [aria-label="Search statistics"]')
+          .count(),
+        0,
+      );
+      await measure('personal-statistics', checkInlineRefresh, [1280, 375, 320]);
     }
     if (role === 'owner') {
       await openAccount();
@@ -1583,10 +1604,8 @@ async function review(browser, theme, role) {
       await open('court', shortcut);
       await shortcut.tap();
       await page.locator('app-statistics tbody tr').nth(9).waitFor();
-      assert.equal(
-        await page.locator('app-statistics .rank, select[aria-label="Period"]').count(),
-        0,
-      );
+      assert.equal(await page.locator('app-statistics .rank').count(), 0);
+      assert.equal(await page.locator('select[aria-label="Period"]').inputValue(), 'Night');
       assert.equal(await page.locator('select[aria-label="Night"]').inputValue(), String(night.id));
       await measure('open-night-statistics', undefined, [1280, 375, 320]);
       await open('history', page.locator('.scorecard'));

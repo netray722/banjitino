@@ -68,22 +68,25 @@ export class Players implements OnInit {
       'checkout',
     ),
   );
+  private readonly ownStats = computed(() => !!this.p.subject() && this.p.can('ownStats'));
+  private readonly hasStatistics = computed(
+    () =>
+      this.ownStats() ||
+      this.p.can('allStats') ||
+      this.p.league().nights.some((n) => n.season === 0),
+  );
   protected readonly tabs = computed(() => [
-    ...(this.p.subject() && this.p.can('ownStats') ? ['My Progress'] : []),
+    ...(this.ownStats() ? ['My Progress'] : []),
     'Roster',
-    ...(this.p.can('allStats') || this.p.league().nights.some((n) => n.season === 0)
-      ? ['Statistics']
-      : []),
-    ...(this.p.rankings() || (this.p.subject() && this.p.can('ownStats'))
-      ? ['Advanced Stats']
-      : []),
+    ...(this.hasStatistics() ? ['Statistics'] : []),
+    ...(this.p.rankings() || this.ownStats() ? ['Advanced Stats'] : []),
     ...(this.p.rankings() ? ['Leaderboards', 'MVP Race', 'Awards'] : []),
   ]);
   protected readonly tab = computed(() => {
     const remembered = this.p.playersView();
     if (this.tabs().includes(remembered)) return remembered;
     if (this.p.can('allStats')) return 'Statistics';
-    return this.p.attendance() ? 'Roster' : this.tabs()[0];
+    return this.ownStats() && !this.p.attendance() ? 'Statistics' : 'Roster';
   });
   protected readonly profile = computed(() =>
     this.p.player(
@@ -112,7 +115,7 @@ export class Players implements OnInit {
   );
   protected readonly season = computed(() => this.selectedSeason() || this.p.season()?.id || 0);
   protected readonly openOnly = computed(
-    () => this.tab() === 'Statistics' && !this.p.can('allStats'),
+    () => this.tab() === 'Statistics' && !this.p.can('allStats') && !this.ownStats(),
   );
   protected readonly nights = computed(() =>
     this.p
@@ -128,20 +131,43 @@ export class Players implements OnInit {
       : this.nights()[0],
   );
   protected readonly night = computed(() => this.currentNight()?.id ?? 0);
+  protected readonly logPeriod = computed(() => {
+    if (this.tab() !== 'Statistics' || this.p.origin()) return;
+    if (this.period() === 'Night') {
+      const night = this.currentNight();
+      if (night) return { night: night.id, label: night.date + ' · ' + night.name };
+    }
+    if (this.period() === 'Season') {
+      const season = this.p.league().seasons.find((s) => s.id === this.season());
+      if (season) return { season: season.id, label: season.name };
+    }
+    return;
+  });
   private readonly openNight = computed(() =>
     this.tab() === 'Statistics' && this.period() === 'Night' && this.currentNight()?.season === 0
       ? this.currentNight()
       : undefined,
+  );
+  protected readonly personalTable = computed(
+    () =>
+      this.tab() === 'Statistics' &&
+      !this.p.can('allStats') &&
+      this.ownStats() &&
+      !this.openNight(),
   );
   // Recompute from the current filtered snapshot as box scores are published or corrected.
   protected readonly table = computed(() => {
     const open = this.openNight();
     if (open) return statisticsRows([open]).sort((a, b) => a.id - b.id);
     if (this.openOnly() || (this.period() === 'Night' && !this.night())) return [];
-    return this.p.boardRows();
+    return this.personalTable()
+      ? this.p.boardRows().filter((r) => r.id === this.p.subject())
+      : this.p.boardRows();
   });
   protected readonly rows = computed(() =>
-    this.table().filter((r) => this.matches(r.id, this.query())),
+    this.personalTable()
+      ? this.table()
+      : this.table().filter((r) => this.matches(r.id, this.query())),
   );
   protected readonly games = computed(() => this.table().reduce((n, r) => Math.max(n, r.gp), 0));
   protected readonly completions = computed(() => this.table().reduce((n, r) => n + r.complete, 0));
@@ -186,7 +212,10 @@ export class Players implements OnInit {
       if (refresh) await this.p.refresh(true);
       return;
     }
-    if (!this.p.can('allStats') || ['My Progress', 'Roster', 'Advanced Stats'].includes(this.tab()))
+    if (
+      (!this.p.can('allStats') && !this.personalTable()) ||
+      ['My Progress', 'Roster', 'Advanced Stats'].includes(this.tab())
+    )
       return;
     if (
       (this.period() === 'Night' && !this.night()) ||
@@ -197,6 +226,7 @@ export class Players implements OnInit {
     this.loading.set(true);
     const ok = await this.p.send({
       type: 'viewBoard',
+      personal: this.personalTable(),
       ranked: this.tab() !== 'Statistics',
       awards: this.tab() === 'Awards',
       season: this.period() === 'Season' ? this.season() : 0,

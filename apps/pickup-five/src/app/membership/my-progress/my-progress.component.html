@@ -61,12 +61,12 @@
     }
   }
   @if (section() === 'Game Log') {
-    <h2>Game log</h2>
-    @for (g of games(); track g.id) {
+    <h2>Game log{{ logPeriod() ? ' · ' + logPeriod()?.label : '' }}</h2>
+    @for (g of logGames(); track g.id) {
       <details
         pfRemember="my-progress-3"
         [attr.data-section]="'progress-' + g.id"
-        [open]="p.section() === g.id.toString()"
+        [open]="linkedGame() === g.id.toString()"
       >
         <summary>
           {{ g.date }} · Game {{ g.id }} · {{ g.won ? 'Win' : 'Loss' }} {{ g.score?.join(' – ') }}

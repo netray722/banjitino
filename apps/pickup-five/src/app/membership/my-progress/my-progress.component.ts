@@ -27,13 +27,24 @@ export class MyProgress {
   protected readonly p = inject(Pickup);
   readonly other = input(false);
   readonly overviewPlayer = input<Player>();
+  readonly logPeriod = input<{ night?: number; season?: number; label: string }>();
   protected readonly keys = KEYS;
   protected readonly labels = LABELS;
   protected readonly display = display;
-  protected readonly section = signal(this.p.section() ? 'Game Log' : 'Overview');
+  protected readonly linkedGame = computed(() =>
+    this.p.section() && this.p.page() === 'progress' ? this.p.section() : undefined,
+  );
+  protected readonly section = signal(this.linkedGame() ? 'Game Log' : 'Overview');
   protected readonly games = computed(() =>
     this.other() ? this.p.reviewedGames() : (this.p.member()?.games ?? []),
   );
+  protected readonly logGames = computed(() => {
+    const period = this.logPeriod();
+    if (!period) return this.games();
+    return this.games().filter((game) =>
+      period.night ? game.night === period.night : game.season === period.season,
+    );
+  });
   protected readonly insights = computed(() => {
     const games = this.games(),
       dates = new Set(this.p.member()?.attendance ?? []);

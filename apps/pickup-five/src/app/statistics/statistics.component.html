@@ -20,12 +20,14 @@
     }
   </div>
   @if (mode() === 'Advanced' && !summary()) {
-    @let key = sort()?.label;
+    @let key = sortable() ? sort()?.label : explained();
     <small aria-live="polite">
       @if (key && help[key]) {
         <b>{{ key }}</b> · {{ help[key] }}
-      } @else {
+      } @else if (sortable()) {
         Select a stat heading to sort and see what it means.
+      } @else {
+        Select a stat heading to see what it means.
       }
     </small>
   }
@@ -37,10 +39,19 @@
             <th class="rank" scope="col" aria-label="Row rank">#</th>
           }
           @for (column of columns(); track column.label) {
-            @let direction = sort()?.label === column.label ? sort()?.direction : null;
+            @let direction =
+              sortable() && sort()?.label === column.label ? sort()?.direction : null;
             <th scope="col" [class.player-name]="$first" [attr.aria-sort]="direction">
               @if (summary()) {
                 {{ column.label }}
+              } @else if (!sortable()) {
+                @if (mode() === 'Advanced' && help[column.label]) {
+                  <button class="link explain" type="button" (click)="explained.set(column.label)">
+                    {{ column.label }}
+                  </button>
+                } @else {
+                  <span class="label">{{ column.label }}</span>
+                }
               } @else {
                 <button class="link sort" type="button" (click)="sortBy(column)">
                   {{ column.label }}

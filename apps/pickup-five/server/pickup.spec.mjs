@@ -615,6 +615,17 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   assert.equal(view.membership.members.find((m) => m.player === 3).roleName, 'Admin');
   await p.post('viewBoard', { ranked: true }, 403);
   await q.post('viewBoard', {}, 403);
+  for (const period of [{ night: 2 }, { season: 1 }, {}]) {
+    const { rows } = await q.post('viewBoard', { ...period, personal: true, id: 3 });
+    const full = (await p.post('viewBoard', period)).rows;
+    assert.deepEqual(
+      rows,
+      full.filter((row) => row.id === 4),
+    );
+    assert.equal(rows[0].totals.pts, 14);
+  }
+  await q.post('viewBoard', { personal: true, ranked: true }, 403);
+  await q.post('viewBoard', { personal: true, awards: true }, 403);
   for (const member of [p, q]) {
     const { advanced } = await member.post('viewAdvanced', { ranked: true, owner: true, id: 3 });
     assert.equal(advanced.ranked, false);
@@ -794,6 +805,32 @@ test('shares only published Open Night lines and never its leaderboard', async (
   await member.post('viewBoard', { night: 2 }, 403);
   await owner.post('viewBoard', { ranked: true, night: 2 });
 });
+test('personal statistics distinguish a missed night from an unrecorded appearance', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const member = client();
+  await claim(owner, member, 3, 'player@example.test');
+  await owner.post('night', {
+    season: 1,
+    name: 'League',
+    free: false,
+    date: '2026-01-14',
+    historical: false,
+  });
+  const night = (await owner.get()).league.nights.at(-1).id;
+  await owner.post('closeNight');
+  const personal = async (period) =>
+    (await member.post('viewBoard', { personal: true, ...period })).rows;
+  assert.deepEqual(await personal({ night }), []);
+  await owner.post('backfill', { id: night, teams: [[3], [4]], winner: 0 });
+  const [row] = await personal({ night });
+  assert.equal(row.gp, 1);
+  assert.equal(row.wins, 1);
+  assert.deepEqual(row.totals, {});
+  await owner.post('editNight', { id: night, season: 0, date: '2026-01-14', name: 'Open' });
+  assert.equal((await personal({ season: 1 }))[0].gp, 1);
+  assert.equal((await personal({}))[0].gp, 2);
+});
 test('keeps Open Night results in Career across corrections and backup restore', async (t) => {
   const { owner } = await emulator(t);
   const start = {
@@ -953,6 +990,7 @@ test('enforce expiry boundaries, protected roles and immediate permission change
   await owner.post('saveRole', { role: 'admin', name: 'Admin', permissions: ['court'] });
   await p.post('viewBoard', { ranked: true }, 403);
   await p.post('viewBoard', {}, 403);
+  await p.post('viewBoard', { personal: true }, 403);
   const elevated = await p.get();
   const poll = '?role=admin&subject=3&permissions=admin&since=' + elevated.revision;
   assert.equal(await p.get(poll), null);

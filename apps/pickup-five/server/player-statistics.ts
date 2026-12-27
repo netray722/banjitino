@@ -8,14 +8,21 @@ export function playerStatistics(league: League, viewer: LeagueViewer, data: Com
   const ranked = data['ranked'] === true;
   const season = data['season'];
   const night = data['night'];
+  const personal = data['personal'] === true;
   const open = league.nights.find((n) => n.id === night && n.season === 0);
+  if (personal) {
+    requireRule(
+      viewer.subject > 0 && viewer.can('ownStats') && !ranked && !data['awards'],
+      'Private access not permitted.',
+    );
+  }
   requireRule(
     open
       ? viewer.role !== 'public' &&
           !ranked &&
           !data['awards'] &&
           (season === undefined || season === 0)
-      : viewer.can('allStats') && (!ranked || viewer.can('viewRankings')),
+      : personal || (viewer.can('allStats') && (!ranked || viewer.can('viewRankings'))),
     'Private access not permitted.',
   );
   const nights = open
@@ -27,7 +34,9 @@ export function playerStatistics(league: League, viewer: LeagueViewer, data: Com
         typeof season === 'number' && !night ? league.previous[season] : [],
         league.mvpMinimums,
       )
-    : statisticsRows(nights).sort((a, b) => a.id - b.id);
+    : statisticsRows(nights)
+        .filter((row) => !personal || row.id === viewer.subject)
+        .sort((a, b) => a.id - b.id);
   const awards =
     ranked && data['awards'] === true && season && !night ? clutchAwards(nights) : undefined;
   return rows.map((r) => {

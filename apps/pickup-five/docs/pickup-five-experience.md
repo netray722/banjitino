@@ -4,6 +4,8 @@ Approved design for [Pickup Five membership](pickup-five-membership.md). Use the
 
 ## Navigation
 
+Use [one implementation per page](adr/0032-shared-pages-by-permission.md) across Court, Players, History and Settings. Keep navigation, layout, labels and interactions consistent wherever permissions overlap. Omit unavailable sections and actions within the shared pages, including in Preview as Player.
+
 For signed-in members, use one navigation bar in the desktop header and a fixed bottom bar on mobile. Keep the Pickup Five wordmark on one line. Show only destinations the effective role can use. Keep theme and avatar controls reachable.
 
 Order the top-right avatar menu as **My Profile**, **My Account**, **Device preferences**, **Preview as Player** and a separated **Sign out**. Offer preview only to linked owners. Keep [My Progress](#my-progress) under [Players](#players) and omit it from the avatar menu. Keep account actions out of the Settings header and footer.
@@ -143,13 +145,13 @@ A signed-in owner with a linked player chooses **Avatar → Preview as Player**.
 
 ## Players
 
-Offer My Progress, Roster, Statistics, [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), Leaderboards, MVP Race and Awards according to the [viewer's permissions](pickup-five-permissions.md#players-access-checks). A standard Player sees My Progress, Roster, their own Advanced Stats and Statistics for individual Open Nights. Keep My Progress available to linked administrators with personal statistics access. Use secondary tabs where they fit and a labeled view selector on narrow screens. Omit the selector when only one view is available.
+Offer My Progress, Roster, Statistics, [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), Leaderboards, MVP Race and Awards according to the [viewer's permissions](pickup-five-permissions.md#players-access-checks). A standard Player sees Statistics, My Progress, Roster and their own Advanced Stats. Keep My Progress available to linked administrators with personal statistics access. Use secondary tabs where they fit and a labeled view selector on narrow screens. Omit the selector when only one view is available.
 
 | First visit this session                                    | Open        |
 | ----------------------------------------------------------- | ----------- |
 | Owner or a role with `allStats`                             | Statistics  |
 | Registration or attendance helper without league statistics | Roster      |
-| Standard Player                                             | My Progress |
+| Standard Player                                             | Statistics  |
 
 Remember the last permitted view during the session. An explicit link to a view or game takes priority over the remembered tab. Returning from a profile restores the originating view, period, search, filters, sort and scroll position. If access changes, discard restricted content and choose an available view. Clear remembered state on sign-out.
 
@@ -175,6 +177,8 @@ Use the [My Progress layout](#overview-layout) for authorized profiles opened fr
 
 ### Statistics and rankings
 
+Use one Statistics table for personal and roster results. A linked member with `ownStats` sees their own row for a Season Night, Season or Career. The owner and members with `allStats` see the full table. For the same player and period, the figures must match exactly. Use the same game breakdown for an authorized player in either case. Keep the existing History links without adding a personal statistics shortcut.
+
 For every past and future [Open Night](adr/0030-open-night-statistics.md), let all signed-in members see each published game box score, sortable nightly totals, per-game averages, shooting percentages and advanced measures. Include members who did not attend. Update results as each box score is published, even before the night closes. Keep drafts private.
 
 During an Open Night, offer **Tonight's stats** on Court. In History, show the nightly summary and each game's published box score. Both entry points open **Players → Statistics** with that night selected.
@@ -183,9 +187,13 @@ Show one Open Night at a time. The Open Nights filter in History finds individua
 
 Exclude Open Nights from Leaderboards for all roles, including Admin and Owner. Show no podiums, rank numbers or category leaders for an Open Night. Keep Season Night and season leaderboards under their existing permissions and qualification rules. Open Nights remain excluded from season awards and the MVP Race.
 
-For viewers with league-wide access, open Statistics on the current season's **Per Game** table. Offer Night, Season including past seasons, and Career. For members with only Open Night access, limit the selector to individual Open Nights. Switch among Per Game, Totals, Advanced and Coverage. Keep the player column and headers visible while scrolling. Support player search and keyboard sorting. Show the active sort direction. Open the selected profile without losing table position.
+For personal and league-wide access, open Statistics on the current season's **Per Game** table, falling back to Career when there is no season. Offer Night, Season including past seasons, and Career. List every visible night, including nights the member missed. For members with only Open Night access, limit the selector to individual Open Nights.
 
-Keep shooting makes, attempts and percentage together in Per Game, Totals and Coverage. In Advanced, explain the selected column above the table. Show the period summary in a compact footer below the table. Separate each count from its label and let the groups wrap on phones. For example, “18 players · Most games played 7 · 105 complete player lines”. Keep these totals scoped to the selected period even when search filters the rows.
+Switch among Per Game, Totals, Advanced and Coverage. Show games played, wins, losses and win percentage. Keep the player column and headers visible while scrolling. Open the selected profile without losing table position. In a personal table, hide player search, sorting controls and league summary counts. Keep Advanced column explanations accessible. In the full table, support player search and keyboard sorting and show the active sort direction.
+
+Keep shooting makes, attempts and percentage together in Per Game, Totals and Coverage. In Advanced, explain the selected column above the table. Show the full table's period summary in a compact footer below the table. Separate each count from its label and let the groups wrap on phones. For example, “18 players · Most games played 7 · 105 complete player lines”. Keep these totals scoped to the selected period even when search filters the rows.
+
+**Acceptance check.** Select a Season Night the member missed and show “You didn't play this night” in the personal table. For a game they played without a published box score, show participation and known results with missing figures marked as unavailable. Keep recorded zeros visible. Compare all four modes with the same row under full access, then switch to an Open Night the member missed and verify the shared table appears.
 
 Include every player who appeared in the selected period, including guests and players later archived. Night and Career include Open Nights. Season includes only the selected season’s nights. Retain participation when a game has no recorded statistics. Distinguish an empty period from a search with no matches. Keep a player with zero production visible.
 

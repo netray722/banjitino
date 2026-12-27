@@ -4,6 +4,7 @@ Read the [glossary](GLOSSARY.md), [approved membership rules](docs/pickup-five-m
 
 ## Angular project style
 
+- Follow [shared pages by permission](docs/adr/0032-shared-pages-by-permission.md) across Court, Players, History and Settings. Never implement a separate Player version of a page. Use the same components and calculations for every role, enforce access on the server and show only permitted data and controls.
 - Follow the official Angular coding style guide: https://angular.dev/style-guide.
 - Prefer consistency with the surrounding file when the guide leaves room for judgment.
 - Organize code by feature area, not by technical type. Do not introduce generic `components`, `services`, `directives`, `utils`, `types`, or `testing` directories.
