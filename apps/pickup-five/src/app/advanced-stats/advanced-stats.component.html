@@ -2,15 +2,23 @@
   <header>
     <div class="heading">
       <div>
-        <small>{{ report()?.ranked ? 'League' : 'Personal' }} · Advanced Stats</small>
+        <small
+          >{{ (report()?.ranked ?? !personal()) ? 'League' : 'Personal' }} · Advanced Stats</small
+        >
         <h2>{{ tab() }}</h2>
       </div>
       <button
         class="icon"
-        aria-label="Refresh"
-        title="Refresh advanced stats"
+        [class.updated]="p.advancedStale()"
+        [attr.aria-label]="failed() ? 'Retry' : 'Refresh'"
+        [attr.aria-busy]="loading()"
+        [title]="
+          p.advancedStale()
+            ? 'New league activity. Refresh advanced stats'
+            : 'Refresh advanced stats'
+        "
         [disabled]="p.busy()"
-        (click)="load()"
+        (click)="load(true)"
       >
         <pf-icon name="refresh" />
       </button>
@@ -63,9 +71,12 @@
       </button>
     }
   </div>
-  @if (loading()) {
+  @if (loading() && !report()) {
     <p role="status">Reviewing recorded games…</p>
   } @else if (report(); as r) {
+    @if (failed()) {
+      <p role="status">Refresh failed. Results may be out of date.</p>
+    }
     @if (r.coverage && p.owner()) {
       <details class="readiness">
         <summary>

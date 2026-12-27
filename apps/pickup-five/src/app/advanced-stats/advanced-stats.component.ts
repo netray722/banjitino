@@ -29,6 +29,7 @@ export class AdvancedStats implements OnInit {
   protected readonly group = signal('Fives');
   protected readonly query = signal('');
   protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
   protected readonly edit = signal<AdvancedMinimums>({ ...DEFAULT_LIMITS });
   protected readonly keys = Object.keys(DEFAULT_LIMITS) as (keyof AdvancedMinimums)[];
   protected readonly labels = LIMIT_LABELS;
@@ -178,24 +179,28 @@ export class AdvancedStats implements OnInit {
   protected async save(event: Event) {
     event.preventDefault();
     if (await this.p.send({ type: 'advancedMinimums', limits: this.edit() }, 'Minimums saved'))
-      await this.load();
+      await this.load(true);
   }
   ngOnInit() {
     void this.load();
   }
-  protected async load() {
+  protected async load(refresh = false) {
     if (this.p.busy()) return;
     this.loading.set(true);
-    this.p.advanced.set(undefined);
-    this.limit.set(25);
-    await this.p.send({
+    this.failed.set(false);
+    if (!refresh) {
+      this.p.advanced.set(undefined);
+      this.limit.set(25);
+    }
+    const ok = await this.p.send({
       type: 'viewAdvanced',
       personal: this.personal(),
       season: this.period() === 'Season' ? this.season() : 0,
       night: this.period() === 'Night' ? this.night() : 0,
     });
     const r = this.report();
-    if (r) {
+    this.failed.set(!ok);
+    if (ok && r) {
       this.edit.set({ ...r.limits });
       if (!this.metrics().includes(this.metric())) this.metric.set('Efficiency');
     }

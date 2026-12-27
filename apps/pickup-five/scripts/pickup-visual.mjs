@@ -1414,6 +1414,29 @@ async function review(browser, theme, role) {
       const analysis = page.locator('app-advanced-stats');
       await analysis.locator('.readiness').waitFor();
       const impact = analysis.getByLabel('Impact measure');
+      await analysis.getByLabel('Advanced period').selectOption('Night');
+      await impact.selectOption('Consistency');
+      const refresh = analysis.getByRole('button', { name: 'Refresh' });
+      for (const width of [390, 1280]) {
+        stage = 'advanced-scroll-' + width;
+        await page.setViewportSize({ width, height: 844 });
+        const row = analysis.locator('.table details').last();
+        await row.scrollIntoViewIfNeeded();
+        const top = await page.evaluate(() => window.scrollY);
+        assert.ok(top > 0);
+        state.revision++;
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        await analysis.locator('button.updated').waitFor();
+        assert.equal(await page.evaluate(() => window.scrollY), top);
+        assert.equal(await impact.inputValue(), 'Consistency');
+        assert.equal(await analysis.getByLabel('Advanced period').inputValue(), 'Night');
+        assert.equal(await analysis.locator('.table .rank').count(), 10);
+        await refresh.click();
+        await analysis.locator('button.updated').waitFor({ state: 'detached' });
+        assert.equal(await impact.inputValue(), 'Consistency');
+      }
+      await analysis.getByLabel('Advanced period').selectOption('Season');
+      await analysis.locator('.readiness').waitFor();
       await impact.selectOption('Box Impact');
       await analysis.getByText(/Box Plus\/Minus/).waitFor();
       await impact.selectOption('Adjusted Impact');

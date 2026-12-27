@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AdvancedStats } from './advanced-stats.component';
 import { Pickup } from '../pickup.service';
@@ -8,6 +9,51 @@ import { advancedReport } from '../../../domain/advanced/report';
 import type { Night, Teams } from '../../../domain/pickup.types';
 
 describe('Advanced Stats', () => {
+  it('keeps the league report visible across a background court update', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
+      const p = TestBed.inject(Pickup);
+      const http = TestBed.inject(HttpTestingController);
+      const owner = { role: 'admin', owner: true, subject: 1, league: EMPTY };
+      const snapshot = (revision: number) =>
+        http.expectOne((r) => r.method === 'GET').flush({ ...owner, revision });
+      const initial = p.refresh(true);
+      snapshot(1);
+      await initial;
+      const fixture = TestBed.createComponent(AdvancedStats);
+      const el: HTMLElement = fixture.nativeElement;
+      await fixture.whenStable();
+      const advanced = advancedReport(
+        EMPTY,
+        [],
+        { ...owner, role: 'admin', can: () => true },
+        false,
+      );
+      http.expectOne((r) => r.body?.type === 'viewAdvanced').flush({ role: 'admin', advanced });
+      await Promise.resolve();
+      snapshot(2);
+      await vi.waitFor(() => expect(el.querySelector('.readiness')).toBeTruthy());
+      window.dispatchEvent(new Event('scroll'));
+      const poll = p.refresh();
+      snapshot(3);
+      await poll;
+      await fixture.whenStable();
+      expect(el.textContent).toContain('League · Advanced Stats');
+      expect(el.querySelector('.readiness')).toBeTruthy();
+      expect(el.textContent).not.toContain('Refresh to load');
+      el.querySelector<HTMLButtonElement>('[aria-label="Refresh"]')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('.readiness')).toBeTruthy();
+      http.expectOne('/api/pickup').flush({}, { status: 500, statusText: 'Failed' });
+      await vi.waitFor(() => expect(el.textContent).toContain('Results may be out of date'));
+      expect(el.querySelector('.readiness')).toBeTruthy();
+      http.verify();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   for (const personal of [true, false]) {
     it(
       'renders ' +
@@ -43,6 +89,7 @@ describe('Advanced Stats', () => {
         const advanced = signal<AdvancedReport | undefined>(undefined);
         const mock = {
           advanced,
+          advancedStale: () => false,
           season: () => undefined,
           league: () => ({ ...EMPTY, nights }),
           busy: () => false,
