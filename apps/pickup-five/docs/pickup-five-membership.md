@@ -142,7 +142,7 @@ These powers cannot be delegated by creating or renaming a role. A data export c
 
 ## Member experience
 
-Use Court, Players and History as the main destinations. Show Settings only when the effective role permits a settings task. Players brings together My Progress, Roster and authorized league analysis. Linked members with `ownStats` can open My Progress from Players. Omit My Progress from the [avatar menu](pickup-five-experience.md#navigation).
+Use [the same pages for every role](adr/0032-shared-pages-by-permission.md). Court, Players and History are the main destinations. Show Settings only when the effective role permits a settings task. Players opens on Statistics for standard Players and Admins. Linked members with `ownStats` can review their own Night, Season and Career results there and use My Progress for trends and personal bests. Omit My Progress from the [avatar menu](pickup-five-experience.md#navigation).
 
 [My Profile](pickup-five-experience.md#my-profile) opens directly to the player card. Check `ownProfile` for editing the member’s own avatar, playstyle and preferred positions. Validate choices and keep drafts private. [Player preview](adr/0017-player-preview.md) is read-only. Derive the level and border from league participation.
 

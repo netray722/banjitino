@@ -73,11 +73,13 @@ Only a linked owner can start [Preview as Player](pickup-five-experience.md#prev
 
 ## Players access checks
 
+Use [one Statistics page](adr/0032-shared-pages-by-permission.md) for all permitted scopes. The server determines the visible rows from the effective permissions and selected period. For personal access, use the signed-in member's linked player ID. Never send the full roster's private figures to the browser for filtering. Apply the same limits to period summaries and individual game breakdowns.
+
 For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member can read published box scores and sort nightly statistics. This exception applies to every role without granting either league-wide permission. No role can request an Open Night leaderboard. The table below describes access beyond that exception.
 
 | Effective access                     | Allowed views and actions                                                                                                                                      |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ownStats` and linked player         | View My Progress under Players independently of card editing access.                                                                                           |
+| `ownStats` and linked player         | View personal statistics by Night, Season and Career in Statistics, plus My Progress. Neither requires card editing access.                                     |
 | `ownProfile` and linked player       | Customize the card in My Profile and request registered name or jersey changes in My Account.                                                                  |
 | `allStats` alone                     | Review any published player profile and the league table. Search and sort by any visible column. Omit rank numbers, award winners, MVP scores and percentiles. |
 | `viewRankings` without `allStats`    | No league table or rankings. Personal access still follows `ownStats`.                                                                                         |
@@ -90,7 +92,7 @@ In **Roles → Visibility**, put **View rankings and awards** immediately below 
 
 Recording, editing or publishing a game does not grant the league table. Keep those workflows accessible through Court and History. Check `ratings` independently of both statistics permissions. Viewing rankings confers no right to edit eligibility, assign roles or inspect detailed attendance.
 
-Log authorized reads of the league table, rankings and other players’ statistics. Verify direct requests, archived season results and exports. With both grants active, revoke `viewRankings` while the MVP Race is open. Clear rankings and keep Statistics available. Restore both grants, then revoke only `allStats`. Confirm both views and their cached records disappear. Repeat with an expiring temporary override.
+Log authorized reads of the league table, rankings and other players’ statistics. Verify direct requests, archived season results and exports. With both grants active, revoke `viewRankings` while the MVP Race is open. Clear rankings and keep Statistics available. Restore both grants, then revoke only `allStats`. Clear rankings, private roster rows, league counts and cached restricted data. Keep the personal row when `ownStats` still applies and retain the Open Night exception. Repeat with an expiring temporary override.
 
 ## Example
 

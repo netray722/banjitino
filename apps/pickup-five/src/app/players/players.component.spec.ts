@@ -4,6 +4,7 @@ import { PlayerListState } from './player-list-state';
 import { Players } from './players.component';
 import { EMPTY } from '../../../domain/pickup.constants';
 import { apply } from '../../../domain/league';
+import { statisticsRows } from '../../../domain/leaders/standings';
 import { signal } from '@angular/core';
 
 function nightFixture() {
@@ -33,6 +34,49 @@ function nightFixture() {
   const send = vi.spyOn(pickup, 'send').mockResolvedValue(true);
   return { pickup, state, send };
 }
+
+it('uses the same table for personal periods and shared Open Nights', async () => {
+  const { pickup, state, send } = nightFixture();
+  vi.spyOn(pickup, 'subject').mockReturnValue(2);
+  vi.spyOn(pickup, 'can').mockImplementation((...keys) => keys.includes('ownStats'));
+  vi.spyOn(pickup, 'season').mockReturnValue(state().seasons[0]);
+  const seasonNight = state().nights[1];
+  send.mockImplementation(async (command) => {
+    expect(command).toMatchObject({ type: 'viewBoard', personal: true, ranked: false });
+    pickup.boardRows.set(command['night'] ? [] : statisticsRows([seasonNight]).slice(0, 1));
+    return true;
+  });
+  const fixture = TestBed.createComponent(Players);
+  await fixture.whenStable();
+  const root: HTMLElement = fixture.nativeElement;
+  const select = async (label: string, value: string) => {
+    const field = root.querySelector<HTMLSelectElement>('select[aria-label="' + label + '"]')!;
+    field.value = value;
+    field.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+  expect(send).toHaveBeenCalledWith(expect.objectContaining({ season: 1, night: 0 }));
+  expect(root.querySelectorAll('app-statistics tbody tr')).toHaveLength(1);
+  expect(
+    root.querySelector('app-statistics .sort, .period-summary, [aria-label="Search statistics"]'),
+  ).toBeNull();
+  await select('Statistics mode', 'Advanced');
+  const explain = Array.from(root.querySelectorAll<HTMLButtonElement>('.explain')).find(
+    (b) => b.textContent.trim() === 'EFF',
+  )!;
+  explain.click();
+  await fixture.whenStable();
+  expect(root.textContent).toContain('Efficiency per game');
+  await select('Period', 'Night');
+  expect(root.querySelectorAll('select[aria-label="Night"] option')).toHaveLength(3);
+  expect(root.querySelectorAll('app-statistics tbody tr')).toHaveLength(2);
+  expect(root.querySelector('.period-summary')).toBeTruthy();
+  await select('Night', String(seasonNight.id));
+  expect(root.textContent).toContain("You didn't play this night");
+  await select('Period', 'Career');
+  expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ season: 0, night: 0 }));
+  expect(root.querySelector('app-statistics .sort, .period-summary')).toBeNull();
+});
 
 it('opens the linked Open Night only and removes its rows after a type correction', async () => {
   const { pickup, state, send } = nightFixture();

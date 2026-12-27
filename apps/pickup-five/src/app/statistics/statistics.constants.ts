@@ -1,5 +1,5 @@
 export const STATISTICS_MODES = ['Per game', 'Totals', 'Advanced', 'Coverage'] as const;
-export const STAT_HELP: Record<string, string> = {
+const ADVANCED_HELP = {
   'FG%': 'Percentage of field goal attempts made, including three-pointers.',
   '3P%': 'Percentage of three-point attempts made.',
   'FT%': 'Percentage of free throws made.',
@@ -14,6 +14,11 @@ export const STAT_HELP: Record<string, string> = {
   EFF: 'Efficiency per game adds points, rebounds, assists, steals and blocks, then subtracts turnovers and missed shots, including free throws.',
   DD: 'Games with at least 10 in two or more of points, rebounds, assists, steals and blocks.',
   TD: 'Games with at least 10 in three or more of points, rebounds, assists, steals and blocks.',
+};
+// JSON omits missing values. Keep the columns stable even with a single partial line.
+export const ADVANCED_COLUMNS = Object.keys(ADVANCED_HELP);
+export const STAT_HELP: Record<string, string> = {
+  ...ADVANCED_HELP,
   'Win%': 'Percentage of games won.',
   'Loss%': 'Percentage of games lost.',
   'W–L': 'Wins and losses.',

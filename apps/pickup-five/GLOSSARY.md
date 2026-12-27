@@ -153,10 +153,15 @@ Dates, game counts, scores, named historical lineups and participation totals vi
 The private view in [Players](docs/pickup-five-experience.md#players) where a **member** reviews participation, recent games, personal bests, trends, **Chemistry** and **Rivals**. **Advanced Stats** has a separate view.
 
 **Statistics**\
-The Players view for reviewing published performance across the roster, including **Open Night statistics** for all signed-in **members**. Sorting a column changes the table order without assigning **official rankings**.
+The [Players](docs/pickup-five-experience.md#statistics-and-rankings) view where a **member** reviews published performance for a **night**, a **season** or a career. The same measures apply whether the **member** can see only their own results or the whole roster.
+
+**Personal statistics**\
+The signed-in **member’s** own results and published **box score** figures in **Statistics**. Each figure uses the same games and calculation as that **player’s** row in the full table.
 
 **Official rankings**\
-League-assigned places in Leaderboards, the **MVP Race** and **Advanced Stats**. The **owner** can view them, while other **members** need [separate ranking permission](docs/adr/0015-players-and-rankings.md) in addition to access to league-wide **statistics**.
+League-assigned places in Leaderboards, the **MVP Race** and **Advanced Stats**. Sorting a column in **Statistics** changes the table order without assigning **official rankings**.
+
+The **owner** can view **official rankings**, while other **members** need [separate ranking permission](docs/adr/0015-players-and-rankings.md) in addition to access to league-wide **statistics**.
 
 **MVP Race**\
 Season standings based on weighted performance and participation. A provisional player has a score but no rank until they qualify. See the [qualification rules](docs/pickup-five-experience.md#mvp-race).

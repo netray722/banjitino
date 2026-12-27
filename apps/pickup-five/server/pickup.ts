@@ -177,10 +177,12 @@ async function handle(request: Request, env: Env) {
     const rows = playerStatistics(league, c, data);
     reply = { role, rows };
     summary =
-      (data['ranked'] ? 'Viewed league rankings' : 'Viewed league statistics') +
-      ' · ' +
-      rows.length +
-      ' players';
+      data['personal'] === true
+        ? 'Viewed own statistics'
+        : (data['ranked'] ? 'Viewed league rankings' : 'Viewed league statistics') +
+          ' · ' +
+          rows.length +
+          ' players';
   } else if (action === 'viewGame') {
     const night = league.nights.find((n) => n.games.some((g) => g.id === data['id']));
     const game = night?.games.find((g) => g.id === data['id']);
