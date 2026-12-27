@@ -29,6 +29,7 @@ export function authorize(
     case 'night':
       need(command.historical ? 'manageHistory' : 'openNight');
       return;
+    case 'undoSwap':
     case 'swap':
     case 'start':
     case 'cancel':

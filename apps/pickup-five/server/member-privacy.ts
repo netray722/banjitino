@@ -82,6 +82,10 @@ function nightView(n: Night, c: LeagueViewer): Night {
   if (!c.can('court')) return result;
   result.proposal = n.proposal;
   result.stay = n.stay;
+  if (c.can('teams')) {
+    result.review = n.review;
+    result.setup = n.setup;
+  }
   if (c.can('result') && n.undo)
     result.undo = { spots: [], stay: [], departed: [], color: n.color };
   if (n.active) {

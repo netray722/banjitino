@@ -55,6 +55,123 @@ it('assigns one permanent card edition per season, starting at the current seaso
   ]);
 });
 
+describe('Lineup review', () => {
+  it('lets an organizer swap protected winners from either side and undo each change', () => {
+    const { n, send, play, l } = setup(18);
+    play(1);
+    const original = structuredClone(n.proposal!);
+    const queue = waiting(n).map((p) => p.id);
+    const [a, b] = original[1];
+    send('swap', { a, b: original[0][0] });
+    expect(n.stay).not.toContain(a);
+    expect(n.proposal![0][0]).toBe(a);
+    expect(waiting(n).map((p) => p.id)).toEqual(queue);
+    send('swap', { a: b, b: queue.at(-1) });
+    expect(waiting(n).map((p) => p.id)).toEqual([...queue.slice(0, -1), b]);
+    expect(n.stay).not.toContain(b);
+    expect(leagueView(l, playerView).nights[0].review).toBeUndefined();
+    const restored = send('restore', { data: structuredClone(l) });
+    expect(restored.nights[0].proposal).toEqual(n.proposal);
+    apply(restored, { type: 'undoSwap' }, 'admin');
+    expect(waiting(restored.nights[0]).map((p) => p.id)).toEqual(queue);
+    send('undoSwap');
+    expect(n.stay).toContain(b);
+    send('undoSwap');
+    expect(n.proposal).toEqual(original);
+    expect(n.stay).toEqual(original[1]);
+    expect(waiting(n).map((p) => p.id)).toEqual(queue);
+    expect(() => send('undoSwap')).toThrow();
+  });
+  it('keeps the chosen ten through rebalance and preserves the other nine through attendance changes', () => {
+    const { n, send, play, join } = setup(16);
+    play(0);
+    const a = n.proposal![1][0],
+      b = waiting(n).at(-1)!.id;
+    send('swap', { a, b });
+    const manual = structuredClone(n.proposal!);
+    const queue = waiting(n).map((p) => p.id);
+    send('rebalance');
+    expect(new Set(n.proposal!.flat())).toEqual(new Set(manual.flat()));
+    expect(waiting(n).map((p) => p.id)).toEqual(queue);
+    expect(n.stay.length).toBeLessThan(5);
+    send('undoSwap');
+    expect(n.proposal).toEqual(manual);
+    join();
+    expect(n.proposal).toEqual(manual);
+    expect(() => send('undoSwap')).toThrow();
+    const next = waiting(n)[0].id;
+    send('checkout', { id: manual[0][2] });
+    expect(n.proposal![1]).toEqual(manual[1]);
+    expect(n.proposal![0]).toEqual([...manual[0].filter((id) => id !== manual[0][2]), next]);
+  });
+  it('retains a manual split when attendance drops below ten', () => {
+    const { n, send, join } = setup(10);
+    send('swap', { a: n.proposal![1][1], b: n.proposal![0][4] });
+    const [white, black] = structuredClone(n.proposal!);
+    send('checkout', { id: black.pop() });
+    expect(n.proposal).toBeUndefined();
+    expect(() => send('start')).toThrow();
+    const id = join();
+    expect(n.proposal).toEqual([white, [...black, id]]);
+    expect(() => send('undoSwap')).toThrow();
+  });
+  it('holds a warm-up player behind newcomers, skips them for a ready sub and resets after play', () => {
+    const { n, send, play } = setup(18);
+    play(0);
+    const a = n.proposal![1][0],
+      q = waiting(n);
+    send('swap', { a, b: q.at(-1)!.id });
+    expect(waiting(n).map((p) => p.id)).toEqual([
+      q[0].id,
+      q[1].id,
+      q[2].id,
+      a,
+      ...q.slice(3, -1).map((p) => p.id),
+    ]);
+    for (const spot of q.slice(0, 3)) send('checkout', { id: spot.id });
+    send('start', { mode: 'Live', basket: 1 });
+    expect(n.review).toBeUndefined();
+    const out = n.active!.teams[0][0];
+    send('sub', { id: out });
+    expect(n.active!.changes[0].other).toBe(q[3].id);
+    expect(waiting(n).at(-1)!.id).toBe(out);
+    send('score', { event: { kind: 'two', side: 1, substitutions: 1 } });
+    send('finish', { winner: 1 });
+    expect(n.proposal!.flat()).toContain(a);
+    expect(n.spots.find((p) => p.id === a)?.queue).toBeUndefined();
+    expect(n.setup).toEqual({ mode: 'Live', basket: 1 });
+  });
+  it('falls back to a warming newcomer and retains their queue credit after a substitute loss', () => {
+    const { n, send, l } = setup(11);
+    const a = n.proposal![0][0];
+    send('swap', { a, b: waiting(n)[0].id });
+    send('start');
+    send('sub', { id: n.active!.teams[1][0] });
+    expect(n.active!.changes[0].other).toBe(a);
+    send('finish', { winner: 0 });
+    expect(board(l.nights).find((r) => r.id === a)?.gp).toBe(1);
+    expect(n.spots.find((p) => p.id === a)?.played).toBe(0);
+    expect(n.proposal![1]).toContain(a);
+  });
+  it('rejects invalid starters, teammates, unauthorized edits and changes during play', () => {
+    const { n, send, l } = setup(12);
+    const [a, b] = n.proposal![0],
+      id = waiting(n)[0].id;
+    for (const pair of [
+      { a, b },
+      { a, b: 999 },
+      { a: id, b: a },
+      { a, b: a },
+    ])
+      expect(() => send('swap', pair)).toThrow();
+    for (const type of ['swap', 'rebalance', 'undoSwap'])
+      expect(() => apply(l, { type, a, b: id }, 'player')).toThrow(/permitted/);
+    send('start');
+    for (const type of ['swap', 'rebalance', 'undoSwap'])
+      expect(() => send(type, { a, b: id })).toThrow();
+  });
+});
+
 describe('Court rotation', () => {
   it('keeps a newly arrived waiter when a result is undone', () => {
     const { n, join, play, send } = setup(10);

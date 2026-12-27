@@ -24,7 +24,7 @@ import {
   finish,
   substitute,
   swap,
-  select,
+  undoSwap,
 } from './court/rotation';
 
 function validate(l: League) {
@@ -72,11 +72,23 @@ function validate(l: League) {
       );
       participants(n.active.teams, n.active.changes);
     }
-    if (n.proposal)
+    if (n.proposal || n.review) {
+      const present = new Set(n.spots.map((p) => p.id));
+      const valid = (teams: number[][]) => teams.flat().every((id) => present.has(id));
       requireRule(
-        n.proposal.flat().every((id) => select(n).ids.includes(id)),
+        !n.closed &&
+          !n.active &&
+          (n.proposal ? valid(n.proposal) : !!n.review?.held && valid(n.review.held)) &&
+          (!n.review ||
+            n.review.history.every(
+              (change) =>
+                valid(change.teams) &&
+                change.positions.every((p) => present.has(p.id)) &&
+                change.stay.every((id) => present.has(id)),
+            )),
         'Invalid proposed lineup.',
       );
+    }
     for (const g of n.games) {
       requireRule(
         participants(g.teams, g.changes)
@@ -438,6 +450,9 @@ export function apply(
         case 'rebalance':
           prepare(l, n, true);
           return l;
+        case 'undoSwap':
+          undoSwap(n);
+          return l;
         case 'swap':
           swap(n, a.a, a.b);
           return l;
@@ -448,6 +463,7 @@ export function apply(
           requireRule(!n.active, 'Finish or cancel the current game.');
           remember(n);
           n.closed = true;
+          delete n.review;
           delete n.proposal;
           delete n.undo;
           return l;
@@ -459,6 +475,7 @@ export function apply(
           n.undo.spots.push(...n.spots.filter((p) => !originalIds.has(p.id)));
           n.undo.departed.push(...n.departed.filter((p) => !originalIds.has(p.id)));
           delete n.proposal;
+          delete n.review;
           Object.assign(n, n.undo);
           delete n.undo;
           return l;
