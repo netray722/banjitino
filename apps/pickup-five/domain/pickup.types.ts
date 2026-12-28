@@ -10,6 +10,7 @@ export type Teams = [number[], number[]];
 export type Score = [number, number];
 export type Role = 'public' | 'player' | 'admin';
 export interface Player {
+  shadesOf?: string;
   level?: number;
   border?: SeasonBorder;
   playstyle?: CardAppearance['playstyle'];

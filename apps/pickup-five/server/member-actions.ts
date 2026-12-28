@@ -244,7 +244,8 @@ export async function memberAction(t: Transaction, raw: unknown) {
       permit(can('ownProfile'));
       guarded(
         t,
-        'UPDATE members SET appearance=? WHERE player=? AND ',
+        `UPDATE members SET appearance=json_set(?, '$.seenComparison',
+          json_extract(appearance,'$.seenComparison')) WHERE player=? AND `,
         JSON.stringify(a.appearance),
         subject,
       );

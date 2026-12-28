@@ -6,7 +6,7 @@ import { CardFigure } from './card-figure/card-figure.component';
   selector: 'pf-player-card',
   imports: [CardFigure],
   templateUrl: './player-card.component.html',
-  styleUrls: ['./player-card.component.scss', './season-designs.scss'],
+  styleUrls: ['./player-card.component.scss', './season-designs.scss', './shades-of.scss'],
   host: { '[class.in-grid]': 'roster()' },
 })
 export class PlayerCard {

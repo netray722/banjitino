@@ -1,0 +1,49 @@
+.shades {
+  --ink: #0b162e;
+  --foil: #ffda88;
+  display: flex;
+  align-items: center;
+  gap: 3.3cqw;
+  padding: 1.8cqw 4.3cqw;
+  min-height: 10cqw;
+  border-radius: 0 0 3cqw 3cqw;
+  border-top: 1px solid #ffffff36;
+  background: linear-gradient(115deg, #ffffff12 29%, transparent 29.2%), var(--ink);
+  color: #fff9eb;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+}
+.shades-label,
+.mystery {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+}
+.shades-label {
+  font:
+    800 max(10px, 2.85cqw)/1.1 Inter,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--foil);
+  white-space: nowrap;
+  flex: none;
+}
+.shades svg {
+  width: 4.5cqw;
+  fill: currentColor;
+}
+.shades b,
+.mystery {
+  font:
+    italic 850 max(14px, 4.6cqw)/1.1 Inter,
+    sans-serif;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.mystery {
+  color: #c5ccda;
+  letter-spacing: 0.12em;
+}

@@ -11,6 +11,7 @@ import type {
 } from '../domain/membership/membership.types';
 import { personalGames, leagueView } from './member-privacy';
 import { participation } from '../domain/membership/participation';
+import { comparisons } from '../domain/shades-of/compare';
 
 export async function load(db: D1Database) {
   const [meta, parts] = await db.batch<Record<string, unknown>>([
@@ -180,6 +181,7 @@ export async function snapshot(c: Context, league: League) {
       ? league.nights.filter((n) => n.attendance.includes(subject)).map((n) => n.date)
       : [],
   };
+  const matches = comparisons(league);
   const view = leagueView(league, c);
   const totals = membership.directory ?? participation(league, -1).directory;
   const attendance = seasonAttendance(league);
@@ -187,7 +189,21 @@ export async function snapshot(c: Context, league: League) {
     .prepare("SELECT player,appearance FROM members WHERE status!='pending'")
     .all<Pick<MemberRow, 'player' | 'appearance'>>();
   const saved = new Map(rows.results.map((row) => [row.player, row.appearance]));
+  const comparison = matches.get(subject);
+  if (personal && comparison && !c.request.headers.has('X-Pickup-Preview')) {
+    const seen = JSON.parse(saved.get(subject) ?? '{}')?.seenComparison;
+    membership.comparison = {
+      ...comparison,
+      notice:
+        seen === comparison.primary
+          ? undefined
+          : seen
+            ? 'Your NBA comparison changed from ' + seen + ' to ' + comparison.primary + '.'
+            : 'You unlocked your NBA comparison. Shades of ' + comparison.primary + '!',
+    };
+  }
   for (const player of view.players) {
+    player.shadesOf = matches.get(player.id)?.primary;
     delete player.photo;
     const appearance = readAppearance(player.id, saved.get(player.id));
     player.avatar = appearance.avatar;

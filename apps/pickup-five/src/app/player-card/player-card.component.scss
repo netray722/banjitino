@@ -51,7 +51,7 @@
   overflow: hidden;
   grid-template-columns: 49% minmax(0, 1fr);
   min-height: 46cqw;
-  border-radius: 3cqw;
+  border-radius: 3cqw 3cqw 0 0;
   background: #070f21 url('./arena.svg') center / 100% 100%;
   color: #fff9e9;
   text-transform: uppercase;

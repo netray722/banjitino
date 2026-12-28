@@ -109,6 +109,8 @@ Default signed-in access. The [Open Night exception](#players-access-checks) tak
 | --------------------------------------------------------------------------- | ---- | ------------- | -------------------------------------- |
 | Registered name, jersey, avatar, preferred positions and playstyle          | Yes  | Yes           | Yes                                    |
 | Season border and career level on the roster and profile                   | Yes  | Yes           | Yes                                    |
+| [Shades of](adr/0034-shades-of.md) primary NBA name on the player card | Yes | Yes | Yes |
+| Shades of explanation, additional matches and private notices | Yes | No | No |
 | Unsaved card edits                                                        | Yes  | No            | No                                     |
 | Seasons, nights and games played (totals)                                   | Yes  | Yes           | Yes                                    |
 | Historical lineups and results                                              | Yes  | Yes           | Yes                                    |
