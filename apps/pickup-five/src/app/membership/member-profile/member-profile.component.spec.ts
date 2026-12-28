@@ -94,6 +94,24 @@ it('opens directly in editing mode, keeps a failed draft and retries without edi
   expect(root.textContent).not.toContain('Save');
 });
 
+it('defaults to showing the comparison and previews, cancels and saves an opt-out', async () => {
+  const { root, fixture, click, saveProfile } = await profile();
+  const toggle = root.querySelector<HTMLInputElement>('[name=showComparison]')!;
+  expect(toggle.checked).toBe(true);
+  expect(root.querySelector('.mystery')).not.toBeNull();
+  toggle.click();
+  await fixture.whenStable();
+  expect(root.querySelector('.shades')?.getAttribute('aria-hidden')).toBe('true');
+  expect(root.querySelector('.mystery')).toBeNull();
+  vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
+  await click('Cancel');
+  expect(toggle.checked).toBe(true);
+  toggle.click();
+  await fixture.whenStable();
+  await click('Save');
+  expect(saveProfile.mock.calls[0][0].appearance.showComparison).toBe(false);
+});
+
 it('lets the owner try and discard profile changes in preview without saving', async () => {
   const { root, fixture, click, player, saveProfile } = await profile(true);
   const jersey = root.querySelector<HTMLButtonElement>('[aria-label="Jersey color Violet"]')!;

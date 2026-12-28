@@ -1,4 +1,12 @@
 [data-design='ticket'] {
+  .shades {
+    --ink: #252038;
+    --foil: #ffd08c;
+    border-radius: 0;
+    border-top: 1px dashed #ffebca;
+    padding-inline: 5.5cqw;
+    padding-bottom: 1cqw;
+  }
   border-radius: 0;
   // Punch through the entire stock and attendance rim at both ends of the stub.
   mask:
@@ -86,6 +94,11 @@
   }
 }
 [data-design='blacktop'] {
+  .shades {
+    --ink: #171819;
+    --foil: #ffe18e;
+    border-top-color: #ceff25;
+  }
   .surface {
     background: #171819 url('./blacktop.svg') center / 100% 100%;
     grid-template-columns: 39% 36% 25%;

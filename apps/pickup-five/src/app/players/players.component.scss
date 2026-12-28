@@ -71,10 +71,12 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(10px, 1.65vw, 22px);
-  align-items: start;
+  align-items: stretch;
 }
 .roster .person {
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
   width: 100%;
   min-width: 0;
   border: none;
@@ -95,7 +97,7 @@
   place-items: center;
   background: var(--panel);
   border-radius: 16px;
-  aspect-ratio: 2/1;
+  aspect-ratio: 100/60;
   overflow-wrap: anywhere;
 }
 @media (max-width: 1020px) {

@@ -10,6 +10,8 @@ export type Teams = [number[], number[]];
 export type Score = [number, number];
 export type Role = 'public' | 'player' | 'admin';
 export interface Player {
+  // An absent match is still locked. Null means the member turned it off.
+  shadesOf?: string | null;
   level?: number;
   border?: SeasonBorder;
   playstyle?: CardAppearance['playstyle'];

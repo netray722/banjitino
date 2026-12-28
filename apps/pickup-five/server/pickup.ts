@@ -1,4 +1,5 @@
 import { playerStatistics } from './player-statistics';
+import { comparisons } from '../domain/shades-of/compare';
 import { advancedReport } from '../domain/advanced/report';
 import type { Env } from './pickup-env.types';
 import type { Context, Transaction } from './member.types';
@@ -136,6 +137,22 @@ async function handle(request: Request, env: Env) {
   const s = auth && data['purpose'] !== 'claim' ? { league: EMPTY, revision } : await load(db);
   if (revision !== s.revision || (!auth && data['revision'] !== revision)) return stale();
   const { league } = s;
+  if (action === 'claimComparisonNotice') {
+    if (subject <= 0 || subject !== data['subject'] || !can('ownStats')) return blocked(c);
+    const name = comparisons(league).get(subject)?.primary;
+    if (!name || name !== data['name']) return stale();
+    // Claim once across tabs and devices without invalidating live court edits.
+    const result = await db
+      .prepare(
+        `UPDATE members SET appearance=json_set(coalesce(appearance,'{}'),'$.seenComparison',?)
+       WHERE player=? AND json_extract(appearance,'$.seenComparison') IS NOT ?
+       AND json_extract(appearance,'$.showComparison') IS NOT 0
+       AND EXISTS(SELECT 1 FROM court_version WHERE revision=?)`,
+      )
+      .bind(name, subject, name, revision)
+      .run();
+    return response({ claimed: result.meta.changes === 1 });
+  }
   const t: Transaction = {
     ...c,
     league,

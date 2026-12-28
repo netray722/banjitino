@@ -9,6 +9,7 @@ const choice = (options: readonly string[]) =>
     .min(0)
     .max(options.length - 1);
 export const appearanceSchema = z.strictObject({
+  showComparison: z.boolean().optional(),
   avatar: z.strictObject({
     skin: choice(PARTS.skin),
     hair: choice(PARTS.hair),
@@ -23,7 +24,8 @@ export function readAppearance(id: number, value?: string | null): Appearance {
   // Old presets and saved looks have a different shape. Leave legacy storage
   // alone until the member publishes a new appearance.
   if (value) {
-    const saved = appearanceSchema.safeParse(JSON.parse(value));
+    const { seenComparison, ...appearance } = JSON.parse(value) ?? {};
+    const saved = appearanceSchema.safeParse(appearance);
     if (saved.success) return saved.data;
   }
   return { avatar: startingAvatar(id), playstyle: 'All-around' };

@@ -337,7 +337,7 @@ On phones, show **Preview card** only while the card is offscreen. Keep the butt
 
 #### Player card
 
-Use [the current season’s card design](adr/0027-simple-player-card.md#seasonal-designs) on the roster, in the player profile and in My Profile. Show the full-body avatar, registered name, approved jersey number, preferred positions, playstyle, level and season border. Show the approved number on the avatar’s jersey too, including 0. Keep individual performance off the card. The card has no tilt, animations, reactions or other effects.
+Use [the current season’s card design](adr/0027-simple-player-card.md#seasonal-designs) on the roster, in the player profile and in My Profile. Show the full-body avatar, registered name, approved jersey number, preferred positions, playstyle, level and season border. Show the approved number on the avatar’s jersey too, including 0. [Shades of](#shades-of) is the only comparison drawn from game statistics on the card. Keep performance figures private. The card has no tilt, animations, reactions or other effects.
 
 **Avatar.** Offer eight skin tones, eight hairstyles, five hair colors, eight jersey colors and four sneaker choices. All choices are free. Use a head-and-shoulders crop of the same saved character in circular portraits. A draft stays private until saved.
 
@@ -354,6 +354,54 @@ Use [the current season’s card design](adr/0027-simple-player-card.md#seasonal
 - A player checks in on five completed Season Nights and two Open Nights. With no other history, the roster and profile both show Gold and `LV. 7`.
 - One of those Season Nights is corrected to an Open Night. Both cards now show Silver and `LV. 7`.
 - When the next season begins, the player starts with the Standard border and keeps `LV. 7` and their chosen avatar.
+
+##### Shades of
+
+**My Profile.** Turn **Show NBA comparison** on by default. Members can preview, save and cancel this setting with their other card changes. Turning it off hides the NBA name and the locked state, removes the private comparison from My Progress and stops notices. Keep a decorative strip of the same height on the card so roster rows stay aligned. Turning it back on restores the current comparison or the locked state.
+
+**Card footer.** Keep the player’s chosen Playstyle in place. Give the [NBA comparison](adr/0034-shades-of.md) a full-width strip inside the bottom border. Pair a small gold star with a subtle uppercase “SHADES OF” label and the primary NBA name in bold italic type. Adapt the strip’s colors to Arena, Admission Ticket and Blacktop. Allow long names to wrap without obscuring the avatar, jersey or border. Include the comparison in the card’s accessible name.
+
+**First match.** Until the player has five games with complete published box scores, show a small mystery silhouette and “Shades of ???” in the footer. Apply the same rules to guests and members.
+
+At the end of each night, use the player’s most recent 20 eligible games or all eligible games if they have fewer than 20. Include Season Nights and Open Nights across seasons. Skip drafts, partial box scores and games with only a final score.
+
+Compare relative contributions and shot selection with 60 curated NBA profiles. Include players who combine several styles. Use attempts from beyond the arc for three-point tendency whether the game awards two or three points for that shot. Exclude the player’s preferred positions, chosen Playstyle and internal ability rating.
+
+| Playing tendency | Weight |
+| --- | ---: |
+| Three-point attempts as a share of field goal attempts | 20% |
+| Playmaking | 20% |
+| Scoring involvement | 20% |
+| Rebounding | 15% |
+| Steals | 10% |
+| Shot blocking | 15% |
+
+<details>
+<summary>Launch pool of 60 NBA players</summary>
+
+The groups help check the range of styles. Every profile uses all six tendencies, and every player can match anyone in the pool.
+
+| Style | NBA players |
+| --- | --- |
+| Perimeter shooters | Stephen Curry, Ray Allen, Reggie Miller, Klay Thompson, Damian Lillard, Peja Stojaković, Kyle Korver |
+| Playmakers | Magic Johnson, Steve Nash, Chris Paul, John Stockton, Jason Kidd, Rajon Rondo, Tyrese Haliburton |
+| Scorers | Michael Jordan, Kobe Bryant, Kevin Durant, James Harden, Carmelo Anthony, Devin Booker, Tracy McGrady |
+| All-around creators | LeBron James, Luka Dončić, Nikola Jokić, Larry Bird, Oscar Robertson, Grant Hill, Penny Hardaway |
+| Slashers | Dwyane Wade, Derrick Rose, Allen Iverson, Russell Westbrook, Ja Morant, Giannis Antetokounmpo |
+| Perimeter defenders | Gary Payton, Kawhi Leonard, Scottie Pippen, Jrue Holiday, Michael Cooper, Sidney Moncrief |
+| Rebounders | Dennis Rodman, Charles Barkley, Kevin Love, Moses Malone, Ben Wallace, Wes Unseld |
+| Rim protectors | Hakeem Olajuwon, Dikembe Mutombo, Rudy Gobert, Dwight Howard, David Robinson, Victor Wembanyama, Alonzo Mourning |
+| Versatile bigs and post scorers | Shaquille O’Neal, Joel Embiid, Tim Duncan, Kevin Garnett, Dirk Nowitzki, Kareem Abdul-Jabbar, Anthony Davis |
+
+</details>
+
+**Changing the match.** Match each player independently. Two teammates can both get Stephen Curry. On each update, compare the current star and the closest alternative against the same new game history. Switch only if the alternative is closer and reduces the distance by at least 10%. Keep ties with the current match. For example, if the current distance is 20, a challenger at 19 falls short and one at 18 qualifies. Keep distances internal and test the threshold with representative profiles.
+
+**Changes to past games.** Recalculate automatically when a closed night’s published statistics change, including a late publication, correction or return to draft. Use game order when selecting the most recent 20 appearances. If fewer than five eligible games remain, restore “Shades of ???” and remove the private comparisons.
+
+**Private comparisons.** In [My Progress → Overview](#overview-layout), show the primary name followed by two other close matches. Explain the strongest shared tendencies in a short sentence, such as “You take most of your shots from beyond the arc and set up teammates for baskets.” Only the player with personal statistics access can see this section. Omit similarity percentages everywhere.
+
+**Private notices.** Show a one-time in-app notice when the player first unlocks a comparison or their primary name changes. For example, “Your NBA comparison changed from Stephen Curry to Damian Lillard.” Changes to the other two names alone do not trigger a notice. Show only the latest unseen change per account. Once the member sees it on one device, omit it on their other devices. Clear any obsolete notice if the comparison becomes unavailable.
 
 ### My Account
 

@@ -850,6 +850,72 @@ test('shares only published Open Night lines and never its leaderboard', async (
   await member.post('viewBoard', { night: 2 }, 403);
   await owner.post('viewBoard', { ranked: true, night: 2 });
 });
+test('Shades of shares one name, keeps details private and claims a notice once per account', async (t) => {
+  const { owner, db, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const player = client(),
+    phone = client(),
+    teammate = client();
+  await claim(owner, player, 3, 'shooter@example.test');
+  await claim(owner, teammate, 4, 'teammate@example.test');
+  await phone.post('signIn', { email: 'shooter@example.test', password });
+  const league = await owner.get('?backup');
+  const night = league.nights[0];
+  const game = night.games[0];
+  game.published.complete = true;
+  game.published.totals[3] = { fga: 12, tpa: 10, ast: 5, reb: 1 };
+  night.games = Array.from({ length: 5 }, (_, i) => ({ ...game, id: 10 + i }));
+  const save = () =>
+    db
+      .prepare('UPDATE court_parts SET body=? WHERE part=0')
+      .bind(new TextEncoder().encode(JSON.stringify(league)).buffer)
+      .run();
+  await save();
+  const state = await player.get();
+  const match = state.membership.comparison;
+  assert.equal(match.alternatives.length, 2);
+  assert.match(match.notice, /unlocked/);
+  assert.equal(match.primary, state.league.players[0].shadesOf);
+  const shared = await teammate.get();
+  assert.equal(shared.league.players[0].shadesOf, match.primary);
+  assert.equal(shared.league.players[0].comparison, undefined);
+  assert.equal(shared.league.nights[0].games[0].published, undefined);
+  assert.equal((await owner.get()).membership.comparison, undefined);
+  const claimData = { subject: 3, name: match.primary };
+  await teammate.post('claimComparisonNotice', claimData, 403);
+  await phone.post('claimComparisonNotice', { ...claimData, name: 'stale' }, 409);
+  const claims = await Promise.all(
+    [player, phone].map((c) => c.post('claimComparisonNotice', claimData)),
+  );
+  assert.equal(claims.filter((c) => c.claimed).length, 1);
+  await player.post('editSelf', { appearance: newAppearance, positions: ['Wing'] });
+  const later = await phone.get();
+  assert.equal(later.membership.comparison.notice, undefined);
+  assert.deepEqual(later.membership.appearance, newAppearance);
+  await player.post('editSelf', {
+    appearance: { ...newAppearance, showComparison: false },
+    positions: ['Wing'],
+  });
+  const hidden = await phone.get();
+  assert.equal(hidden.membership.appearance.showComparison, false);
+  assert.equal(hidden.membership.comparison, undefined);
+  assert.equal((await teammate.get()).league.players[0].shadesOf, null);
+  assert.equal((await owner.get()).league.players[0].shadesOf, null);
+  game.published.totals[3] = { fga: 2, tpa: 0, blk: 4, reb: 10 };
+  await save();
+  assert.equal((await player.get()).membership.comparison, undefined);
+  await player.post('editSelf', { appearance: newAppearance, positions: ['Wing'] });
+  const corrected = (await player.get()).membership.comparison;
+  assert.equal((await teammate.get()).league.players[0].shadesOf, corrected.primary);
+  assert.notEqual(corrected.primary, match.primary);
+  assert.ok(corrected.notice.includes(match.primary));
+  night.games.pop();
+  await save();
+  const locked = await player.get();
+  assert.equal(locked.membership.comparison, undefined);
+  assert.equal(locked.league.players[0].shadesOf, undefined);
+});
+
 test('personal statistics distinguish a missed night from an unrecorded appearance', async (t) => {
   const { owner, client } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
