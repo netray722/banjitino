@@ -2,10 +2,11 @@ import { Pickup } from '../../pickup.service';
 import { SectionMemory } from '../../navigation/section-memory.directive';
 import { SignIn } from '../sign-in/sign-in.component';
 import { Reviews } from '../reviews/reviews.component';
+import { OwnerJersey } from '../owner-jersey/owner-jersey.component';
 import { Component, inject, computed } from '@angular/core';
 
 @Component({
-  imports: [SectionMemory, SignIn, Reviews],
+  imports: [SectionMemory, SignIn, Reviews, OwnerJersey],
   selector: 'app-my-account',
   styleUrl: './my-account.component.scss',
   templateUrl: './my-account.component.html',
@@ -13,6 +14,13 @@ import { Component, inject, computed } from '@angular/core';
 export class MyAccount {
   protected readonly p = inject(Pickup);
   protected readonly player = computed(() => this.p.player(this.p.subject() ?? 0));
+  protected requestChange(form: HTMLFormElement) {
+    const fields = new FormData(form);
+    const name = fields.get('name');
+    const jersey = fields.has('jersey') ? Number(fields.get('jersey')) : undefined;
+    void this.p.send({ type: 'requestProfile', name, jersey }, 'Request submitted');
+  }
+
   protected async remove() {
     if (
       confirm(

@@ -7,12 +7,13 @@ import { ProfileBadge } from '../profile-badge/profile-badge.component';
 import { POSITIONS } from '../../../domain/pickup.constants';
 import { availableNumbers } from '../../../domain/jersey-numbers';
 import { PlayerEditor } from './player-editor/player-editor.component';
+import { OwnerJersey } from '../membership/owner-jersey/owner-jersey.component';
 import type { Player } from '../../../domain/pickup.types';
 import { hasGameHistory } from '../../../domain/players/player-history';
 
 @Component({
   selector: 'app-check-in',
-  imports: [DraftGuard, SectionMemory, ProfileBadge, PlayerEditor],
+  imports: [DraftGuard, SectionMemory, ProfileBadge, PlayerEditor, OwnerJersey],
   templateUrl: './check-in.component.html',
   styleUrl: './check-in.component.scss',
 })

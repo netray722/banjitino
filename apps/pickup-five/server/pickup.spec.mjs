@@ -475,6 +475,42 @@ const newAppearance = {
   playstyle: 'Rebounder',
 };
 
+test('only the owner can directly change their own jersey, independently of name reviews', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const me = client();
+  const admin = client();
+  const email = 'jersey@example.test';
+  await claim(owner, me, 3, email);
+  await claim(owner, admin, 4, 'reviewer@example.test');
+  await me.post('setOwnJersey', { jersey: 21 }, 403);
+  await owner.post('assign', { id: 4, role: 'admin' });
+  await admin.post('setOwnJersey', { jersey: 21 }, 403);
+  await owner.post('transfer', { id: 3 });
+  await me.post('signIn', { email, password });
+  const before = (await me.get()).league.players[0];
+  await me.post('setOwnJersey', { jersey: 12 }, 400);
+  await me.post('setOwnJersey', { jersey: 21, name: 'Ignored', rating: 1, id: 4 });
+  const saved = await me.get();
+  assert.deepEqual(saved.league.players[0], { ...before, jersey: 21 });
+  assert.equal(saved.league.players[1].jersey, 12);
+  assert.deepEqual(saved.membership.requests, []);
+  await me.post('profile', {
+    id: 4,
+    player: { name: 'Jordan', positions: [], jersey: 0, rating: 3 },
+  });
+  assert.equal((await me.get()).league.players[1].jersey, 0);
+  await me.post('requestProfile', { name: 'New Name' });
+  const request = (await me.get()).membership.requests[0];
+  const decision = { id: request.id, approve: true, reason: 'Verified' };
+  await me.post('reviewRequest', decision, 403);
+  await me.post('setOwnJersey', { jersey: 12 });
+  await admin.post('reviewRequest', decision);
+  const renamed = (await me.get()).league.players[0];
+  assert.equal(renamed.name, 'New Name');
+  assert.equal(renamed.jersey, 12);
+});
+
 test('revoking roster edits removes Reviews immediately and keeps personal saves', async (t) => {
   const { owner, client } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
@@ -755,6 +791,7 @@ test('temporary privileges, custom roles, independent corrections, activity and 
   assert.equal(preview.settings, undefined);
   assert.equal(preview.league.nights[0].games[0].published, undefined);
   await q.preview({ type: 'selfCheckIn', revision: preview.revision }, 403);
+  await q.preview({ type: 'setOwnJersey', jersey: 7, revision: preview.revision }, 403);
   await q.preview({ type: 'logout' }, 403);
   assert.equal((await q.get()).owner, true);
   assert.ok((await q.get('?activity')).some((e) => e.summary.includes('Player preview')));

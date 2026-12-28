@@ -139,9 +139,15 @@
           <div class="item">
             <app-profile-badge [id]="player.id" />
             <div class="actions">
-              @if (management() && p.can('profile') && player.id !== p.subject()) {
+              @if (management() && p.can('profile') && (player.id !== p.subject() || p.owner())) {
                 <button class="text" (click)="editPlayer(player.id)">
-                  {{ editing() === player.id ? 'Close' : 'Edit' }}
+                  {{
+                    editing() === player.id
+                      ? 'Close'
+                      : player.id === p.subject()
+                        ? 'Edit jersey'
+                        : 'Edit'
+                  }}
                 </button>
               }
               @if (management() && p.can('deletePlayer')) {
@@ -170,11 +176,15 @@
               }
             </div>
             @if (management() && editing() === player.id && p.can('profile')) {
-              <app-player-editor
-                [player]="player"
-                (saved)="editing.set(0)"
-                (discarded)="editing.set(0)"
-              />
+              @if (player.id === p.subject()) {
+                <app-owner-jersey (closed)="editing.set(0)" />
+              } @else {
+                <app-player-editor
+                  [player]="player"
+                  (saved)="editing.set(0)"
+                  (discarded)="editing.set(0)"
+                />
+              }
             }
           </div>
         } @empty {

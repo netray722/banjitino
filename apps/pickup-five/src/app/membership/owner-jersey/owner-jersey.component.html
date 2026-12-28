@@ -1,0 +1,21 @@
+@if (player(); as v) {
+  @if (p.owner() && !v.archived) {
+    <form
+      class="pair"
+      pfDraft
+      #draft="pfDraft"
+      (discarded)="closed.emit()"
+      (submit)="$event.preventDefault(); save(+jersey.value, draft)"
+    >
+      <label>
+        Jersey number
+        <select #jersey name="jersey" required>
+          @for (n of numbers(); track n) {
+            <option [value]="n" [selected]="n === v.jersey">#{{ n }}</option>
+          }
+        </select>
+      </label>
+      <button class="primary" [disabled]="p.busy()">Save jersey number</button>
+    </form>
+  }
+}
