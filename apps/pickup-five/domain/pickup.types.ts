@@ -257,6 +257,16 @@ export interface Rating {
   ability: number;
   form: number;
 }
+export interface AbilityRating extends Rating {
+  gp: number;
+  complete: number;
+  calculated: number;
+  components: { score: number | null; points: number }[];
+}
+export interface AbilityReport {
+  ratings: Record<number, AbilityRating>;
+  checkedIn: number[];
+}
 export interface Split {
   teams: Teams;
   similarity: number;

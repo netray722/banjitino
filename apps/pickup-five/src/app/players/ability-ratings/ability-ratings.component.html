@@ -1,0 +1,135 @@
+@if (p.can('ratings')) {
+  <div class="row heading">
+    <div>
+      <h2>Ability Ratings</h2>
+      <small>Team balancing · All seasons and Open Nights</small>
+    </div>
+    <button class="icon" aria-label="Refresh ratings" [disabled]="p.busy()" (click)="load()">
+      <pf-icon name="refresh" />
+    </button>
+  </div>
+  @if (loading()) {
+    <p role="status">Loading ability ratings…</p>
+  } @else if (failed() || !p.abilities()) {
+    <p role="alert">
+      Couldn’t load ratings. <button (click)="load()" [disabled]="p.busy()">Retry</button>
+    </p>
+  } @else {
+    @if (p.abilitiesStale()) {
+      <div class="notice" role="status">
+        League updated.
+        <button class="text" [disabled]="p.busy()" (click)="load()">Refresh ratings</button>
+      </div>
+    }
+    <div class="controls">
+      <input
+        type="search"
+        #search
+        aria-label="Search ratings"
+        placeholder="Search by name or jersey"
+        [value]="query()"
+        (input)="changeFilter(search)"
+      />
+      <select
+        aria-label="Filter players"
+        #subset
+        [value]="filter()"
+        (change)="changeFilter(subset)"
+      >
+        @for (f of filters; track f) {
+          <option [value]="f">{{ f }}</option>
+        }
+      </select>
+      <div class="mobileSort">
+        <select
+          aria-label="Sort ratings by"
+          #sortField
+          (change)="order(columns[sortField.selectedIndex])"
+        >
+          @for (c of columns; track c) {
+            <option [selected]="sort() === c">{{ c }}</option>
+          }
+        </select>
+        <button
+          class="icon"
+          [attr.aria-label]="descending() ? 'Sort ascending' : 'Sort descending'"
+          (click)="order(sort())"
+        >
+          {{ descending() ? '↓' : '↑' }}
+        </button>
+      </div>
+    </div>
+    <div class="caption">
+      <span role="status"
+        >{{ rows().length }} {{ rows().length === 1 ? 'player' : 'players' }}</span
+      >
+      <span>* Provisional · No games played</span>
+    </div>
+    <div class="card">
+      <table aria-label="Player ability ratings">
+        <thead>
+          <tr>
+            @for (c of columns; track c) {
+              <th
+                scope="col"
+                [attr.aria-sort]="sort() === c ? (descending() ? 'descending' : 'ascending') : null"
+              >
+                <button class="link" (click)="order(c)">
+                  {{ c }}
+                  @if (sort() === c) {
+                    <span aria-hidden="true">{{ descending() ? '↓' : '↑' }}</span>
+                  }
+                </button>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.player.id) {
+            @let r = row.rating;
+            @let open = expanded() === row.player.id;
+            <tr class="entry" [class.open]="open">
+              <td>
+                <button class="player" (click)="toggle(row.player.id)" [attr.aria-expanded]="open">
+                  <pf-face [id]="row.player.id" [avatar]="row.player.avatar" />
+                  <span
+                    ><strong>{{ row.name }}</strong>
+                    <small
+                      >#{{ row.jersey }} ·
+                      {{ !r.gp ? 'Unplayed' : r.gp < 10 ? 'Developing' : 'Established'
+                      }}<span class="games"> · {{ r.gp }} GP</span></small
+                    ></span
+                  >
+                </button>
+              </td>
+              <td>{{ row.initial }}</td>
+              <td>{{ row.form == null ? '—' : display(row.form) }}</td>
+              <td>{{ r.gp }}</td>
+              <td>
+                <div class="score">
+                  <strong
+                    ><span>{{ display(r.ability) }}</span>
+                    @if (!r.gp) {
+                      <sup aria-label="Provisional">*</sup>
+                    }</strong
+                  ><pf-icon [name]="open ? 'up' : 'down'" />
+                </div>
+              </td>
+            </tr>
+            @if (open) {
+              <tr>
+                <td colspan="5" class="detail">
+                  <app-rating-breakdown [player]="row.player" [rating]="r" />
+                </td>
+              </tr>
+            }
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty">No players match these filters.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

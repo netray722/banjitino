@@ -14,6 +14,7 @@ const bundle = buildSync({
   stdin: {
     contents: `
     export { apply } from './domain/league';
+    export { abilityReport } from './domain/leaders/standings';
     export { advancedReport } from './domain/advanced/report';
     export { startingAvatar, seasonBorder } from './domain/player-face/card';
     export { EMPTY } from './domain/pickup.constants';
@@ -26,9 +27,10 @@ const bundle = buildSync({
   platform: 'node',
   format: 'esm',
 });
-const { apply, advancedReport, startingAvatar, seasonBorder, EMPTY, DEFAULT_ROLES } = await import(
-  'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
-);
+const { apply, abilityReport, advancedReport, startingAvatar, seasonBorder, EMPTY, DEFAULT_ROLES } =
+  await import(
+    'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
+  );
 
 function fixture(role) {
   const league = structuredClone(EMPTY);
@@ -213,6 +215,35 @@ async function review(browser, theme, role) {
           if (body.type === 'editInviteRole') return route.fulfill({ json: state });
           row.emailBound = !!body.email;
           return route.fulfill({ json: { ...state, key: 'synthetic-' + ++invitations } });
+        }
+        case 'viewRatings':
+        case 'setInitialRating': {
+          assert.ok(state.access.permissions.includes('ratings'));
+          if (body.type === 'setInitialRating') {
+            assert.ok(state.owner);
+            state.league.players.find((p) => p.id === body.id).rating = body.rating;
+          }
+          const ids = state.league.players.slice(0, 10).map((p) => p.id);
+          const games = Array.from({ length: 12 }, (_, i) => ({
+            id: 800 + i,
+            teams: [ids.slice(0, 5), ids.slice(5)],
+            changes: [],
+            winner: i < 8 ? 0 : 1,
+            published:
+              i < 9
+                ? {
+                    complete: true,
+                    events: [],
+                    totals: { [ids[0]]: { fgm: 3, fga: 4, tpm: 1, ftm: 0, fta: 0, ast: 2 } },
+                  }
+                : undefined,
+          }));
+          const abilities = abilityReport({
+            ...state.league,
+            nights: [{ ...state.league.nights[0], games }],
+          });
+          state.revision++;
+          return route.fulfill({ json: { role: state.role, abilities } });
         }
         case 'viewAdvanced': {
           const ids = state.league.players.slice(0, 10).map((p) => p.id);
@@ -771,6 +802,29 @@ async function review(browser, theme, role) {
       assert.equal(await page.getByText('No games yet').count(), 0);
       await findPlayer.fill('');
       await measure('statistics', checkInlineRefresh, [1280, 375, 320]);
+      await page.getByLabel('Player view', { exact: true }).selectOption('Ability Ratings');
+      const ratings = page.locator('app-ability-ratings');
+      await ratings.locator('tr.entry').first().waitFor();
+      assert.equal(await ratings.locator('tr.entry').count(), 11);
+      assert.equal(await ratings.locator('tr.entry').last().locator('sup').innerText(), '*');
+      await measure('ability-ratings', undefined, [1280, 768, 375, 320]);
+      await ratings.locator('button.player').first().tap();
+      await ratings.getByText(/Limited coverage/).waitFor();
+      await measure(
+        'ability-breakdown',
+        async () => {
+          await ratings.locator('tr.open').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+          const row = await ratings.locator('tr.open').boundingBox();
+          assert.ok(row.height < 110, 'Expanded row should remain compact');
+        },
+        [1280, 375, 320],
+      );
+      await ratings.getByLabel('Filter players').selectOption('No games played');
+      await ratings.locator('button.player').tap();
+      await ratings.getByLabel('Initial rating', { exact: true }).selectOption('4');
+      await ratings.getByText('Ability 50* → 75*').waitFor();
+      await button('Save initial rating').tap();
+      await ratings.locator('.score').filter({ hasText: '75*' }).waitFor();
       await page.setViewportSize({ width: 375, height: 844 });
       await page.getByLabel('Player view', { exact: true }).selectOption('Roster', { force: true });
       await button('Manage roster').waitFor();

@@ -527,6 +527,48 @@ test('only the owner can edit their own full roster profile and use the jersey s
   assert.equal(renamed.jersey, 12);
 });
 
+test('a ratings-only grant exposes the same breakdown as the owner without granting edits or game records', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const reader = client();
+  await claim(owner, reader, 3, 'ratings@example.test');
+  await reader.post('viewRatings', {}, 403);
+  const original = (await owner.get()).league.players[0];
+  const { abilities } = await owner.post('viewRatings');
+  assert.deepEqual(Object.keys(abilities.ratings), ['3', '4']);
+  assert.equal(abilities.ratings[3].gp, 1);
+  assert.equal(abilities.ratings[3].components.length, 4);
+  const role = (await owner.get()).settings.roles.find((r) => r.id === 'player');
+  const grant = (permissions) =>
+    owner.post('saveRole', { role: role.id, name: role.name, permissions });
+  await grant(['ratings']);
+  assert.deepEqual((await reader.post('viewRatings')).abilities, abilities);
+  await reader.post('viewStats', { id: 4 }, 403);
+  await reader.post('setInitialRating', { id: 4, rating: 5 }, 403);
+  await reader.post(
+    'profile',
+    { id: 4, player: { name: 'Jordan', positions: [], rating: 5 } },
+    403,
+  );
+  for (const rating of [0, 6, 2.5, '3', null])
+    await owner.post('setInitialRating', { id: 3, rating }, 400);
+  await owner.post('setInitialRating', { id: 5, rating: 4 }, 400);
+  const saved = await owner.post('setInitialRating', {
+    id: 3,
+    rating: 5,
+    name: 'Ignored',
+    jersey: 77,
+  });
+  assert.deepEqual((await owner.get()).league.players[0], { ...original, rating: 5 });
+  assert.ok(
+    Math.abs(saved.abilities.ratings[3].ability - abilities.ratings[3].ability - 22.5) < 1e-8,
+  );
+  assert.deepEqual((await reader.post('viewRatings')).abilities, saved.abilities);
+  assert.ok((await owner.get('?activity')).some((row) => row.summary === 'Viewed ability ratings'));
+  await grant(role.permissions);
+  await reader.post('viewRatings', {}, 403);
+});
+
 test('revoking roster edits removes Reviews immediately and keeps personal saves', async (t) => {
   const { owner, client } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });

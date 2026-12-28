@@ -1,5 +1,14 @@
 import { KEYS, WEIGHTS, MVP_MINIMUMS } from '../pickup.constants';
-import type { Appearance, BoardRow, League, Line, Night, Rating, Side } from '../pickup.types';
+import type {
+  AbilityRating,
+  AbilityReport,
+  Appearance,
+  BoardRow,
+  League,
+  Line,
+  Night,
+  Side,
+} from '../pickup.types';
 import { box } from '../scorebook/box-score';
 
 export const mean = (values: number[]) =>
@@ -206,8 +215,14 @@ export function board(nights: Night[], previous: number[] = [], limits = MVP_MIN
   });
   return rows;
 }
+export function performanceShare(games: number) {
+  return Math.min(games / 10, 1);
+}
+export function initialAbility(rating = 3) {
+  return (rating - 1) * 25;
+}
 export function blend(initial: number, calculated: number, games: number) {
-  return initial + (calculated - initial) * Math.min(games / 10, 1);
+  return initial + (calculated - initial) * performanceShare(games);
 }
 export function ratings(league: League) {
   const rows = board(league.nights);
@@ -220,13 +235,13 @@ export function ratings(league: League) {
           .map((g) => production(g.stats)),
       ) ?? null,
   );
-  const map: Record<number, Rating> = {};
+  const map: Record<number, AbilityRating> = {};
   for (const p of league.players) {
-    const initial = ((p.rating ?? 3) - 1) * 25;
+    const initial = initialAbility(p.rating);
     const i = rows.findIndex((r) => r.id === p.id);
     const r = rows[i];
     if (!r) {
-      map[p.id] = { ability: initial, form: 50 };
+      map[p.id] = { ability: initial, form: 50, gp: 0, complete: 0, calculated: 0, components: [] };
       continue;
     }
     const adjusted = (v: number | null, values: (number | null)[], n: number) =>
@@ -247,12 +262,30 @@ export function ratings(league: League) {
       ),
     ];
     const weights = [35, 30, 20, 15].map((w, j) => (scores[j] == null ? 0 : w));
-    const calculated =
-      scores.reduce<number>((s, v, j) => s + (v ?? 0) * weights[j], 0) /
-      weights.reduce((a, b) => a + b);
-    map[p.id] = { ability: blend(initial, calculated, r.gp), form: form ?? 50 };
+    const total = weights.reduce((a, b) => a + b);
+    const calculated = scores.reduce<number>((s, v, j) => s + (v ?? 0) * weights[j], 0) / total;
+    map[p.id] = {
+      ability: blend(initial, calculated, r.gp),
+      form: form ?? 50,
+      gp: r.gp,
+      complete: r.complete,
+      calculated,
+      components: scores.map((score, j) => ({
+        score,
+        points: (((score ?? 0) * weights[j]) / total) * performanceShare(r.gp),
+      })),
+    };
   }
   return map;
+}
+export function abilityReport(league: League): AbilityReport {
+  // Archived players still contribute historical comparisons, but have no active roster row.
+  const all = ratings(league);
+  for (const player of league.players) if (player.archived) delete all[player.id];
+  return {
+    ratings: all,
+    checkedIn: league.nights.find((n) => !n.closed)?.spots.map((spot) => spot.id) ?? [],
+  };
 }
 export function seasonBoard(league: League, id: number) {
   return board(

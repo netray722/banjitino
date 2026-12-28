@@ -1,0 +1,105 @@
+@let r = rating();
+<div class="summary">
+  <h3>Score breakdown</h3>
+  <span
+    >{{ r.gp }} {{ r.gp === 1 ? 'game' : 'games' }} · {{ r.complete }} complete box
+    {{ r.complete === 1 ? 'score' : 'scores' }}</span
+  >
+</div>
+@if (!r.gp) {
+  <p>Provisional score. Only the initial rating counts until the first game.</p>
+} @else if (r.complete < r.gp) {
+  <p class="coverage">
+    Limited coverage · {{ r.complete }} of {{ r.gp }} games have complete box scores. Only complete
+    games contribute to production and recent form.
+  </p>
+}
+<div class="layout">
+  <div>
+    <div class="line heading"><span>Component</span><span>Score</span><span>Points</span></div>
+    @for (part of r.components; track $index) {
+      <div class="line">
+        <span>{{ metrics[$index][0] }}</span>
+        <span>{{ part.score === null ? '—' : display(part.score) }}</span>
+        <strong>{{ part.score === null ? '—' : display(part.points) }}</strong>
+      </div>
+    }
+    <div class="line">
+      <span>Initial · {{ initialPercent() }}%</span><span>{{ initialScore() }}</span>
+      <strong>{{ display((initialScore() * initialPercent()) / 100) }}</strong>
+    </div>
+    <div class="line total">
+      <strong>Ability</strong><strong>{{ display(r.ability) }}{{ r.gp ? '' : '*' }}</strong>
+    </div>
+    <details>
+      <summary>How points are calculated</summary>
+      @for (metric of metrics; track metric[0]) {
+        <p>
+          <strong>{{ metric[0] }}</strong> · {{ metric[1] }}
+        </p>
+      }
+      <p>
+        Base weights are 35% production, 30% adjusted wins, 20% form and 15% plus/minus. Missing
+        scores (—) are excluded and the remaining weights scale up.
+      </p>
+      <p>
+        Except for wins, scores compare players with the league and move toward 50 for small
+        samples. Each game shifts 10% from the initial rating to performance. Points include this
+        adjustment and may differ slightly in total due to rounding.
+      </p>
+    </details>
+  </div>
+  <div class="initial">
+    <strong>Initial rating · {{ initial() }} / 5</strong>
+    @if (player().rating === undefined) {
+      <small>Default rating</small>
+    }
+    <p>
+      {{
+        initialPercent()
+          ? 'The initial rating accounts for ' + initialPercent() + '% of Ability.'
+          : 'After 10 games, the initial rating no longer affects Ability.'
+      }}
+    </p>
+    @if (p.owner()) {
+      <form
+        pfDraft
+        #guard="pfDraft"
+        (discarded)="draft.set(initial())"
+        (submit)="$event.preventDefault(); save(guard)"
+      >
+        <label
+          >Initial rating
+          <select
+            aria-label="Initial rating"
+            name="rating"
+            #choice
+            (change)="draft.set(+choice.value); failed.set(false)"
+            [disabled]="p.busy() || p.abilitiesStale()"
+          >
+            @for (n of [1, 2, 3, 4, 5]; track n) {
+              <option [value]="n" [selected]="n === draft()">{{ n }}</option>
+            }
+          </select>
+        </label>
+        <div aria-live="polite">
+          @if (draft() !== initial()) {
+            <strong
+              >Ability {{ display(r.ability) }}{{ r.gp ? '' : '*' }} → {{ display(preview())
+              }}{{ r.gp ? '' : '*' }}</strong
+            >
+          }
+        </div>
+        @if (failed()) {
+          <p role="alert">Couldn’t save the rating. Refresh and try again.</p>
+        }
+        <button
+          class="primary"
+          [disabled]="p.busy() || p.abilitiesStale() || draft() === initial()"
+        >
+          Save initial rating
+        </button>
+      </form>
+    }
+  </div>
+</div>

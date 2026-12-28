@@ -13,6 +13,7 @@ import { PlayerMatchups } from '../membership/player-matchups/player-matchups.co
 import { Statistics } from '../statistics/statistics.component';
 import { Leaders } from '../leaders/leaders.component';
 import { AdvancedStats } from '../advanced-stats/advanced-stats.component';
+import { AbilityRatings } from './ability-ratings/ability-ratings.component';
 
 @Component({
   selector: 'app-players',
@@ -27,6 +28,7 @@ import { AdvancedStats } from '../advanced-stats/advanced-stats.component';
     Statistics,
     Leaders,
     AdvancedStats,
+    AbilityRatings,
   ],
   templateUrl: './players.component.html',
   styleUrl: './players.component.scss',
@@ -80,6 +82,7 @@ export class Players implements OnInit {
     'Roster',
     ...(this.hasStatistics() ? ['Statistics'] : []),
     ...(this.p.rankings() || this.ownStats() || this.hasOpenNight() ? ['Advanced Stats'] : []),
+    ...(this.p.can('ratings') ? ['Ability Ratings'] : []),
     ...(this.p.rankings() ? ['Leaderboards', 'MVP Race', 'Awards'] : []),
   ]);
   protected readonly tab = computed(() => {
@@ -225,7 +228,7 @@ export class Players implements OnInit {
     }
     if (
       (!this.p.can('allStats') && !this.personalTable()) ||
-      ['My Progress', 'Roster', 'Advanced Stats'].includes(this.tab())
+      ['My Progress', 'Roster', 'Advanced Stats', 'Ability Ratings'].includes(this.tab())
     )
       return;
     if (

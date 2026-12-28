@@ -290,8 +290,17 @@ The roles a **player** prefers on the court. A **player** can choose any combina
 A private copy of a **member’s** past **player card** retained from the former season archive.
 
 **Ability rating**\
-An internal assessment used to balance teams, separate from a **player’s** recorded game statistics. A helper can balance teams without permission to see the ratings.\
+A **player’s** current skill estimate on a 0–100 scale, used to balance teams. It combines the **initial rating** with performance across **Season Nights** and **Open Nights**.\
 _Avoid_ Player ranking
+
+**Initial rating**\
+The starting assessment of a **player’s** skill on a scale of 1 to 5. Its influence on the **ability rating** decreases with each game and ends after ten games.
+
+**Recent form**\
+An estimate of a **player’s** recent performance based on complete **box scores** among their last ten games.
+
+**Unplayed**, **Developing** and **Established**\
+The three stages of an **ability rating**. An unplayed player has no games, a developing player has played one to nine games and an established player has played at least ten. An established rating can still have limited **box score** coverage.
 
 **Box score**\
 Individual statistics for a game. A **draft** is work in progress, while a **published box score** contributes to the official record.

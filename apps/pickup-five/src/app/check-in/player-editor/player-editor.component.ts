@@ -1,4 +1,4 @@
-import { Component, inject, computed, input, output } from '@angular/core';
+import { Component, inject, computed, input, output, OnInit } from '@angular/core';
 import { DraftGuard } from '../../navigation/draft-guard.directive';
 import { Pickup, display } from '../../pickup.service';
 import type { Player } from '../../../../domain/pickup.types';
@@ -12,7 +12,7 @@ import { ratings } from '../../../../domain/leaders/standings';
   templateUrl: './player-editor.component.html',
   styleUrl: './player-editor.component.scss',
 })
-export class PlayerEditor {
+export class PlayerEditor implements OnInit {
   protected readonly p = inject(Pickup);
   readonly player = input.required<Player>();
   readonly saved = output<void>();
@@ -21,9 +21,16 @@ export class PlayerEditor {
   protected readonly numbers = computed(() =>
     availableNumbers(this.p.activePlayers(), this.player().id),
   );
-  protected readonly ability = computed(() =>
-    display(ratings(this.p.league())[this.player().id]?.ability),
-  );
+  protected readonly ability = computed(() => {
+    // Only owners receive the complete league. A filtered history would skew the score.
+    const id = this.player().id;
+    if (this.p.owner()) return display(ratings(this.p.league())[id]?.ability);
+    return display(this.p.abilitiesStale() ? undefined : this.p.abilities()?.ratings[id]?.ability);
+  });
+  ngOnInit() {
+    if (!this.p.owner() && this.p.can('ratings') && this.p.abilitiesStale())
+      void this.p.send({ type: 'viewRatings' });
+  }
   protected async save(el: HTMLFormElement) {
     const v = this.player();
     const f = new FormData(el);

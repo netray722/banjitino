@@ -1,4 +1,5 @@
 import { playerStatistics } from './player-statistics';
+import { abilityReport } from '../domain/leaders/standings';
 import { advancedReport } from '../domain/advanced/report';
 import type { Env } from './pickup-env.types';
 import type { Context, Transaction } from './member.types';
@@ -105,7 +106,10 @@ async function handle(request: Request, env: Env) {
   const data = await request.json<Command>().catch(() => null);
   if (!data || typeof data.type !== 'string') return response({ error: 'Missing request.' }, 400);
   const action = data.type;
-  if (preview && !['viewStats', 'viewGame', 'viewBoard', 'viewAdvanced'].includes(action))
+  if (
+    preview &&
+    !['viewStats', 'viewGame', 'viewBoard', 'viewAdvanced', 'viewRatings'].includes(action)
+  )
     return blocked(c);
   const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
   if (action === 'logout') return changeSession(c, null);
@@ -162,6 +166,25 @@ async function handle(request: Request, env: Env) {
   } else if (action === 'previewPlayer') {
     if (!owner || subject <= 0) return blocked(c);
     summary = 'Opened read-only Player preview';
+  } else if (action === 'viewRatings' || action === 'setInitialRating') {
+    requireRule(can('ratings'), 'Private access not permitted.');
+    if (action === 'setInitialRating') {
+      requireRule(owner, 'Changing initial ratings is not permitted.');
+      const player = league.players.find((p) => p.id === data['id']);
+      requireRule(player && !player.archived, 'Choose an active player.');
+      const rating = data['rating'];
+      requireRule(
+        typeof rating === 'number' && Number.isInteger(rating) && rating >= 1 && rating <= 5,
+        'Choose a rating from 1 to 5.',
+      );
+      const previous = player.rating ?? 3;
+      // Reuse roster validation and lineup preparation, preserving all other player fields.
+      await leagueAction(t, { type: 'profile', id: player.id, player: { ...player, rating } });
+      summary = `Updated initial rating for player ${player.id} · ${previous} → ${rating}`;
+    } else {
+      summary = 'Viewed ability ratings';
+    }
+    reply = { role, abilities: abilityReport(t.league) };
   } else if (action === 'viewAdvanced') {
     const night = data['night'] ?? 0;
     const season = data['season'] ?? 0;

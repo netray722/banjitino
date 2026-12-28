@@ -155,6 +155,12 @@
           <p>No matching players.</p>
         }
       </div>
+    } @else if (tab() === 'Ability Ratings' && p.can('ratings')) {
+      @defer (on immediate) {
+        <app-ability-ratings />
+      } @placeholder {
+        <p role="status">Loading ability ratings…</p>
+      }
     } @else if (tab() === 'Advanced Stats') {
       @defer (on immediate) {
         <app-advanced-stats
