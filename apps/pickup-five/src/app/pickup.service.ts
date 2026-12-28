@@ -1,5 +1,6 @@
 import { HistoryState } from './history/history-state';
 import { openNightResults } from './advanced-stats/open-night-results';
+import { reportInputs } from './advanced-stats/report-inputs';
 import { BackStack } from './navigation/back-stack';
 import type { AdvancedReport } from '../../domain/advanced/advanced.types';
 import type { Activity, Permission } from '../../domain/organizer/access.types';
@@ -81,10 +82,14 @@ export class Pickup {
   readonly playersView = signal('');
   readonly boardRows = signal<BoardRow[]>([]);
   readonly advanced = signal<AdvancedReport | undefined>(undefined);
-  private readonly advancedRevision = signal(-1);
-  readonly advancedStale = computed(
-    () => !!this.advanced() && this.advancedRevision() !== this.state().revision,
-  );
+  private readonly advancedSource = signal<
+    { night: number; season: number; inputs: string } | undefined
+  >(undefined);
+  readonly advancedStale = computed(() => {
+    const source = this.advancedSource();
+    if (!this.advanced() || !source) return false;
+    return source.inputs !== reportInputs(this.state(), source.night, source.season);
+  });
   readonly rankings = computed(() => this.can('allStats') && this.can('viewRankings'));
   readonly reviewedGames = signal<PersonalGame[]>([]);
   readonly editing = signal(0);
@@ -293,6 +298,7 @@ export class Pickup {
       this.comparisonNotice.set('');
       this.boardRows.set([]);
       this.advanced.set(undefined);
+      this.advancedSource.set(undefined);
       this.stack.reset();
       this.lastSettingsSection = undefined;
       this.routeScroll.clear();
@@ -476,7 +482,10 @@ export class Pickup {
             !sameSharedResults(before, current, reply.advanced.openNight)
           )
             return false;
-          this.advancedRevision.set(before.revision + 1);
+          // The server calculated this report before the verification GET.
+          const night = Number(data['night'] ?? 0);
+          const season = Number(data['season'] ?? 0);
+          this.advancedSource.set({ night, season, inputs: reportInputs(before, night, season) });
           this.advanced.set(reply.advanced);
         }
       }
