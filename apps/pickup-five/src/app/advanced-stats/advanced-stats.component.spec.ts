@@ -3,12 +3,113 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { AdvancedStats } from './advanced-stats.component';
 import { Pickup } from '../pickup.service';
-import { EMPTY } from '../../../domain/pickup.constants';
+import { BLANK, EMPTY } from '../../../domain/pickup.constants';
 import type { AdvancedReport } from '../../../domain/advanced/advanced.types';
 import { advancedReport } from '../../../domain/advanced/report';
 import type { Night, Teams } from '../../../domain/pickup.types';
 
 describe('Advanced Stats', () => {
+  it('orders each metric within qualification groups and marks only provisional values', async () => {
+    const teams: Teams = [
+      [1, 2, 3, 4, 5],
+      [6, 7, 8, 9, 10],
+    ];
+    const games = [{ id: 1, teams, winner: 0 as const, changes: [], published: BLANK }];
+    const night: Night = {
+      id: 1,
+      season: 0,
+      date: '2026-02-01',
+      games,
+      name: 'Friday',
+      closed: true,
+      free: true,
+      attendance: teams.flat(),
+      serial: 2,
+      departed: [],
+      spots: [],
+      stay: [],
+      color: 0,
+    };
+    const report = advancedReport(
+      EMPTY,
+      [night],
+      {
+        owner: false,
+        role: 'player',
+        subject: 1,
+        can: () => true,
+      },
+      false,
+      night.id,
+    );
+    const row = report.players[0];
+    const player = (
+      id: number,
+      efficiency: number,
+      consistency: number,
+      clutch: number,
+      appearances: number,
+    ) => ({
+      ...row,
+      id,
+      efficiency,
+      consistency,
+      clutch,
+      appearances,
+      verifiedGames: appearances,
+      games: 10,
+      effGames: 10,
+    });
+    report.players = [
+      player(1, 4, 1, 9, 1),
+      player(2, 7, 3, 1, 5),
+      player(3, 8, 2, 5, 2),
+      player(4, 5, 0, 2, 10),
+      { ...row, id: 5, efficiency: undefined, consistency: undefined, clutch: undefined },
+    ];
+    const group = report.groups[0];
+    report.groups = [
+      [1, 1],
+      [4, 2],
+      [2, 1],
+      [4, 3],
+      [0, 0],
+    ].map(([games, wins], i) => ({
+      ...group,
+      ids: [1, 2, 3, 4, 5 + i],
+      games,
+      wins,
+    }));
+    TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
+    const pickup = TestBed.inject(Pickup);
+    vi.spyOn(pickup, 'league').mockReturnValue({ ...EMPTY, nights: [night] });
+    vi.spyOn(pickup, 'send').mockImplementation(async () => {
+      pickup.advanced.set(report);
+      return true;
+    });
+    const fixture = TestBed.createComponent(AdvancedStats);
+    fixture.componentRef.setInput('period', 'Night');
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const values = () =>
+      Array.from(el.querySelectorAll('.table .value'), (v) => v.textContent.replace(/\s/g, ''));
+    expect(el.querySelector('[aria-label="Sort order"]')).toBeNull();
+    expect(values()).toEqual(['8.0', '7.0', '5.0', '4.0', '—']);
+    const metric = el.querySelector<HTMLSelectElement>('[aria-label="Impact measure"]')!;
+    metric.value = 'Consistency';
+    metric.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(values()).toEqual(['0.0', '1.0', '2.0', '3.0', '—']);
+    const modes = el.querySelectorAll<HTMLButtonElement>('.modes button');
+    modes[1].click();
+    fixture.detectChanges();
+    expect(values()).toEqual(['2.0', '1.0', '9.0*', '5.0*', '—']);
+    modes[2].click();
+    fixture.detectChanges();
+    expect(values()).toEqual(['75.0%', '50.0%', '100.0%*', '50.0%*', '—']);
+    expect(el.querySelector('.rank')).toBeNull();
+  });
+
   it('keeps the league report visible across a background court update', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {

@@ -41,7 +41,6 @@ export class AdvancedStats {
   protected readonly shared = computed(
     () => this.period() === 'Night' && this.night()?.season === 0,
   );
-  protected readonly ascending = signal(false);
   private readonly selection = computed(() => {
     if (this.p.busy()) return;
     if (this.period() === 'Night') {
@@ -85,7 +84,7 @@ export class AdvancedStats {
     const r = this.report();
     if (!r) return [];
     const metric = this.tab() === 'Clutch' ? 'Clutch Impact' : this.metric();
-    const low = r.openNight ? this.ascending() : metric === 'Consistency';
+    const low = metric === 'Consistency';
     const list = r.players
       .map((player) => {
         const m = player.impact;
@@ -104,15 +103,16 @@ export class AdvancedStats {
               : needsMix
                 ? 'Needs varied lineups'
                 : n < min
-                  ? 'Provisional · ' + (min - n) + ' more needed'
+                  ? min - n + ' more needed'
                   : n >= 2 * min && n >= 10 && !uncertain && n >= player.games * 0.6
                     ? 'Established'
                     : 'Qualified';
-        return { player, value, n, qualified, status, rank: 0 };
+        const provisional = value != null && !experimental && !qualified;
+        return { player, value, n, qualified, provisional, status, rank: 0 };
       })
       .sort(
         (a, b) =>
-          (r.openNight ? 0 : Number(b.qualified) - Number(a.qualified)) ||
+          Number(b.qualified) - Number(a.qualified) ||
           Number(b.value != null) - Number(a.value != null) ||
           (low ? 1 : -1) * ((a.value ?? 0) - (b.value ?? 0)) ||
           b.n - a.n,
@@ -136,14 +136,15 @@ export class AdvancedStats {
           min,
           rate: g.games ? g.wins / g.games : undefined,
           qualified: g.games >= min,
+          provisional: g.games > 0 && g.games < min,
           rank: 0,
         };
       })
       .sort(
         (a, b) =>
-          (r.openNight ? 0 : Number(b.qualified) - Number(a.qualified)) ||
+          Number(b.qualified) - Number(a.qualified) ||
           Number(b.rate != null) - Number(a.rate != null) ||
-          (r.openNight && this.ascending() ? -1 : 1) * ((b.rate ?? 0) - (a.rate ?? 0)) ||
+          (b.rate ?? 0) - (a.rate ?? 0) ||
           b.games - a.games ||
           b.pm - a.pm,
       );
@@ -154,6 +155,10 @@ export class AdvancedStats {
     return list.filter((g) => this.matches(g.ids));
   });
   protected readonly limit = signal(25);
+  protected readonly hasProvisional = computed(() => {
+    const list = this.tab() === 'Lineups' ? this.lineups() : this.rows();
+    return list.slice(0, this.limit()).some((row) => row.provisional);
+  });
   protected readonly more = (n: number) => n + 25;
   protected readonly runs = computed(() =>
     [...(this.report()?.teams ?? [])]
@@ -164,7 +169,10 @@ export class AdvancedStats {
     [...(this.report()?.mixes ?? [])].sort((a, b) => b.wins / b.games - a.wins / a.games),
   );
   protected readonly pairs = computed(
-    () => this.report()?.comparisons.filter((p) => this.matches([p.id, p.other])) ?? [],
+    () =>
+      this.report()
+        ?.comparisons.filter((p) => this.matches([p.id, p.other]))
+        .sort((a, b) => b.withEff - b.withoutEff - (a.withEff - a.withoutEff)) ?? [],
   );
   private measure(
     p: PlayerStats,

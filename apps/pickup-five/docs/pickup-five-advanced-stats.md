@@ -20,7 +20,7 @@ Apply the [Players access checks](pickup-five-permissions.md#players-access-chec
 
 ### Open Night reports
 
-For [one Open Night](adr/0033-open-night-advanced-stats.md), every signed-in member can review every player’s published results in Player Impact, Clutch and Lineups, including on nights they missed. Allow sorting. Omit official ranks, podiums and named leaders for every role. Show sample sizes and reliability labels.
+For [one Open Night](adr/0033-open-night-advanced-stats.md), every signed-in member can review every player’s published results in Player Impact, Clutch and Lineups, including on nights they missed. Apply the same automatic ordering as other periods. Omit official ranks, podiums and named leaders for every role. Show sample sizes and reliability labels.
 
 Include each game when its box score is published, even during a live night. Apply this filter before calculating appearances, lineup records, comparisons or any other shared measure. A confirmed win with a draft box score contributes nothing to this report. Withdraw the game if it returns to draft. Recheck access immediately if the night becomes a Season Night.
 
@@ -135,6 +135,8 @@ Capture these attributes for future games. Where historical evidence is missing,
 Count each player once. For example, a player who selected Guard and Wing occupies one Guard/Wing place. Keep single-position and multi-position groups distinct. Analyze playstyles separately. On [account deletion](pickup-five-membership.md#delete-account), remove the player’s historical playstyle snapshots and refresh affected summaries. Retain game-time positions and basketball results.
 
 ## Reliability
+
+Order Qualified and Established results together, followed by Provisional results marked with an asterisk (\*). Show missing values last. Within each group, put higher values first for efficiency, impact, shares and lineup win rates. For consistency, put the lowest variation first. With or Without You lists the largest increases in EFF first.
 
 Show a status and recording coverage for each measure. Explain unmet requirements, such as “3 more clutch appearances needed” or “Always played with the same teammates.” Consider sample size and recording coverage for every measure, plus lineup variation and model uncertainty where relevant.
 

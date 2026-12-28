@@ -76,7 +76,7 @@ Only a linked owner can start [Preview as Player](pickup-five-experience.md#prev
 
 Use [one Statistics page](adr/0032-shared-pages-by-permission.md) for all permitted scopes. The server determines the visible rows from the effective permissions and selected period. For personal access, use the signed-in member's linked player ID. Never send the full roster's private figures to the browser for filtering. Apply the same limits to period summaries and individual game breakdowns.
 
-For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member can read published box scores and sort results in Statistics and [Advanced Stats](pickup-five-advanced-stats.md#open-night-reports). No statistics or ranking grant is required. No role can request an Open Night leaderboard or official ranks. The table below describes access beyond that exception.
+For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member can read published box scores, sort results in Statistics and see automatically ordered [Advanced Stats](pickup-five-advanced-stats.md#open-night-reports). No statistics or ranking grant is required. No role can request an Open Night leaderboard or official ranks. The table below describes access beyond that exception.
 
 | Effective access                     | Allowed views and actions                                                                                                                                      |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

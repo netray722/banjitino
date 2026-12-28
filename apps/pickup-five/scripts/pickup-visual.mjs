@@ -1649,11 +1649,13 @@ async function review(browser, theme, role) {
       await report.locator('.table details').nth(9).waitFor();
       assert.equal(await report.getByLabel('Advanced night').inputValue(), String(night.id));
       assert.equal(await report.locator('.rank, .readiness').count(), 0);
-      await report.getByLabel('Sort order').selectOption('asc');
+      assert.equal(await report.getByLabel('Sort order').count(), 0);
       await measure('open-night-advanced', undefined, [1280, 375, 320]);
       await report.getByRole('button', { name: 'Lineups' }).tap();
       await report.getByLabel('Lineup measure').selectOption('Duos');
       await report.locator('.table details').first().waitFor();
+      await report.locator('.value sup').first().waitFor();
+      await measure('open-night-provisional', undefined, [1280, 375, 320]);
       assert.equal(await report.locator('.rank').count(), 0);
       await views.selectOption('Statistics', { force: true });
       assert.equal(await page.locator('select[aria-label="Night"]').inputValue(), String(night.id));
