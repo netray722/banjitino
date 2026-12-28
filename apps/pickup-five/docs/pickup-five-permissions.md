@@ -89,7 +89,7 @@ For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member 
 | Owner or `allStats` + `viewRankings` | Include the season-only Awards view with the MVP Race, individual awards, All-Pickup Teams and leaderboard. Allow ranks, podiums, score breakdowns and percentiles. |
 | `minimums`                           | Configure category award minimums. Only the owner changes MVP qualification thresholds.                                                                        |
 
-For [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), linked members with `ownStats` can review their own released metrics and trends. Check history and lineup access before returning their private positive lineup summaries. Outside a single Open Night, league comparisons, including With or Without You, require the owner or both `allStats` and `viewRankings`. Only the owner can change Advanced Stats minimums, open the data readiness report or see experimental models. Exclude owner-only data from Player preview.
+For [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), linked members with `ownStats` can review their own metrics and trends, including [experimental impact estimates](adr/0035-experimental-impact-estimates.md). Check history and lineup access before returning their private positive lineup summaries. Outside a single Open Night, league comparisons, including With or Without You, require the owner or both `allStats` and `viewRankings`. Only the owner can change Advanced Stats minimums, open the data readiness report or see validation details. Exclude owner-only data from Player preview.
 
 In a shared Open Night report, require `history` for detailed Clutch logs and both `history` and `lineups` for named groups and teammate comparisons. If either grant is missing, omit those comparisons from the server response and the interface, including any cached rows. Player Impact and Clutch summaries remain visible.
 
@@ -122,7 +122,8 @@ Default signed-in access. The [Open Night exception](#players-access-checks) tak
 | Chemistry and Rivals | Yes with history and lineups | Yes with history and lineups | With history and lineups |
 | Personal positive lineup summaries | Yes | No | No |
 | League Advanced Stats comparisons and With or Without You                    | No   | No            | With `allStats` and `viewRankings`      |
-| Data readiness report and experimental impact estimates                      | No   | No            | Owner only                             |
+| Experimental impact estimates                                               | Yes  | No            | With `allStats` and `viewRankings`      |
+| Data readiness report and model validation details                           | No   | No            | Owner only                             |
 | Internal ability ratings                                                    | No   | No            | Only with ratings permission           |
 | Email and account details                                                   | Own  | No            | Restricted to authorized account tasks |
 

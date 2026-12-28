@@ -191,10 +191,9 @@ export function advancedReport(
     if (!ranked && !open && id !== subject) continue;
     const row = playerRow(id, p);
     const estimate = estimates.get(id);
-    if (estimate && (owner || boxReady)) {
+    if (estimate) {
       row.impact = {
         ...estimate,
-        adjusted: owner || adjustedReady ? estimate.adjusted : undefined,
         offense:
           validation.splitReady && estimate.stable && estimate.varied
             ? estimate.offense
