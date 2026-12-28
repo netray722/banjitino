@@ -41,7 +41,7 @@ export function seasonComparisons(league: League, season: number) {
   return (row: BoardRow) => {
     // All three counts must come from the same games. A missing split isn't zero.
     const scores = row.games.flatMap(({ stats: { stl, blk, dreb } }) =>
-      stl != null && blk != null && dreb != null ? [stl + blk + dreb] : [],
+      stl != null && blk != null && dreb != null ? [2 * blk + stl + 0.5 * dreb] : [],
     );
     const before = baseline.get(row.id);
     const current = row.advanced['EFF'];

@@ -4,9 +4,8 @@ import { Component, inject, computed, signal, input, output } from '@angular/cor
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { filter, distinctUntilChanged, skip } from 'rxjs';
 import { Pickup, display } from '../pickup.service';
-import { MVP_MINIMUMS } from '../../../domain/pickup.constants';
+import { CATEGORIES, MVP_MINIMUMS } from '../../../domain/pickup.constants';
 import { DEFAULT_LIMITS } from '../../../domain/advanced/advanced.constants';
-import { CATEGORIES } from '../../../domain/pickup.constants';
 import { ProfileBadge } from '../profile-badge/profile-badge.component';
 import { allPickupTeams, rankedValues, seasonResults } from '../../../domain/leaders/season-awards';
 import type { BoardRow, Season } from '../../../domain/pickup.types';
@@ -47,7 +46,7 @@ export class Leaders {
   protected readonly minimum = computed(() => this.p.league().minimums[1]);
   protected readonly metric = signal('pts');
   protected readonly metrics = [
-    ['pts', 'Points'],
+    ['pts', 'Points per game'],
     ['tpm', '3-pointers made'],
     ['FG%', 'FG%'],
     ['3P%', '3P%'],
@@ -121,9 +120,10 @@ export class Leaders {
       .join(' · ');
   }
   protected readonly categories = CATEGORIES;
-  protected readonly mvpLeaders = computed(() =>
-    this.rows().filter((r) => r.eligible && r.rank === 1),
-  );
+  protected readonly mvp = computed(() => {
+    const leaders = this.rows().filter((r) => r.eligible && r.rank === 1);
+    return { leaders: leaders.map((r) => this.p.name(r.id)).join(', '), score: leaders[0]?.mvp };
+  });
   protected readonly awards = computed(() => {
     const clutch = (this.p.league().advancedMinimums ?? DEFAULT_LIMITS).clutch;
     const minimum = this.minimum().games;
@@ -141,12 +141,11 @@ export class Leaders {
     return [
       award(
         'Defensive Player',
-        'Steals + blocks + defensive rebounds per game · ' + games + ' with all three recorded',
-        'per game',
+        '2 points per block, 1 per steal and 0.5 per defensive rebound · Minimum ' +
+          games +
+          ' with all three recorded',
+        'score/game',
         (r) => (r.defense && r.defense.games >= minimum ? r.defense.average : undefined),
-      ),
-      award('Scoring Champion', 'Points per game · ' + games, 'PPG', (r) =>
-        (r.coverage.pts ?? 0) >= minimum ? r.averages.pts : undefined,
       ),
       award(
         'Clutch Player',
