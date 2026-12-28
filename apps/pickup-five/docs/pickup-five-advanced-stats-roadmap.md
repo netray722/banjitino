@@ -41,10 +41,17 @@ Add [synergy and composition](pickup-five-advanced-stats.md#lineup-synergy), Wit
 
 - Use validated pregame expectations for synergy. Keep the observed win rate visible when the expected margin is unavailable.
 - Compare game-time position mixes and playstyle mixes separately. Count a multi-position player once. Show coverage for each breakdown.
-- Require five eligible games on each side of With or Without You and enforce ranking access. Keep the member’s positive lineup summaries private. Apply [profile visibility rules](pickup-five-permissions.md#visibility) to Chemistry and Rivals.
+- Require five eligible games on each side of With or Without You. Enforce ranking access outside [single Open Night reports](pickup-five-advanced-stats.md#open-night-reports). Keep the member’s positive lineup summaries private. Apply [profile visibility rules](pickup-five-permissions.md#visibility) to Chemistry and Rivals.
 - Show personal trends in Advanced Stats across Night, Season and Career. Keep performance off player cards.
 
-**Acceptance checks.** Winning 17–14 against an expected margin of +1 gives +2 for that game. A 5-versus-4 sample cannot support With or Without You. Editing a profile leaves earlier composition unchanged. Revoking ranking access removes comparisons while preserving permitted personal trends.
+**Acceptance checks.** Winning 17–14 against an expected margin of +1 gives +2 for that game. A 5-versus-4 sample cannot support With or Without You. Editing a profile leaves earlier composition unchanged. Revoking ranking access removes restricted comparisons while preserving permitted personal trends and shared Open Night results.
+
+**Open Night checks**
+
+1. Select an older Open Night in Statistics. Switch to Advanced Stats and verify the same night appears. Choose a different Open Night there and switch back. Verify Statistics shows the new selection.
+2. As a member who missed the night and has History and Lineups access but no statistics grants, compare a published win and a draft win for the same lineup. Only the published win counts. Publish the second box score during the night and verify both wins count without assigning a rank.
+3. Start with eligible named comparisons and detailed Clutch logs. Revoke Lineups alone, then restore it and revoke History alone. In both cases, verify named comparisons disappear from the response and screen while Player Impact and Clutch summaries remain. Only the loss of History removes Clutch logs.
+4. Reclassify the night as a Season Night and verify shared access ends on refresh and direct requests.
 
 ## Verification for each phase
 

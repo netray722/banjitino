@@ -163,16 +163,22 @@ async function handle(request: Request, env: Env) {
     if (!owner || subject <= 0) return blocked(c);
     summary = 'Opened read-only Player preview';
   } else if (action === 'viewAdvanced') {
-    const nights = league.nights.filter(
-      (n) =>
-        (!data['season'] || n.season === data['season']) &&
-        (!data['night'] || n.id === data['night']),
+    const night = data['night'] ?? 0;
+    const season = data['season'] ?? 0;
+    requireRule(
+      typeof night === 'number' && typeof season === 'number' && !(night && season),
+      'Private access not permitted.',
     );
-    const advanced = advancedReport(league, nights, c, data['personal'] === true);
+    const nights = league.nights.filter(
+      (n) => (!season || n.season === season) && (!night || n.id === night),
+    );
+    const advanced = advancedReport(league, nights, c, data['personal'] === true, night);
     reply = { role, advanced };
-    summary = advanced.ranked
-      ? 'Viewed advanced league comparisons'
-      : 'Viewed own advanced statistics';
+    summary = advanced.openNight
+      ? 'Viewed Open Night advanced statistics · ' + advanced.openNight
+      : advanced.ranked
+        ? 'Viewed advanced league comparisons'
+        : 'Viewed own advanced statistics';
   } else if (action === 'viewBoard') {
     const rows = playerStatistics(league, c, data);
     reply = { role, rows };

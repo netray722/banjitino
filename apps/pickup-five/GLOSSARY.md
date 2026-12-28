@@ -123,7 +123,7 @@ A **night** whose results count toward one **season**. Any active **player** can
 A **night** open to everyone at the court while the app stays private. It belongs to no **season**, even when it takes place during one.
 
 **Open Night statistics**\
-The published **box scores**, player averages, totals, shooting percentages and advanced measures for one **Open Night**. All signed-in **members** can see them, including those who missed that **night**.
+The published **box scores** and results in both **Statistics** and **Advanced Stats** for one **Open Night**. All signed-in **members** can see every **player’s** published results for that **night**, even if they missed it.
 
 **Check-in**\
 The record of a **player** arriving for a **night**. Registration and sign-in are separate events.

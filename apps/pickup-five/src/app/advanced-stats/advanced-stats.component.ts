@@ -1,4 +1,7 @@
-import { Component, computed, inject, input, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, input, model, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, filter } from 'rxjs';
+import { openNightResults } from './open-night-results';
 import { Pickup } from '../pickup.service';
 import { SportIcon } from '../sport-icon/sport-icon.component';
 import {
@@ -14,18 +17,39 @@ import type { AdvancedMinimums, PlayerStats } from '../../../domain/advanced/adv
   templateUrl: './advanced-stats.component.html',
   styleUrl: './advanced-stats.component.scss',
 })
-export class AdvancedStats implements OnInit {
+export class AdvancedStats {
   readonly personal = input(false);
+  readonly openOnly = input(false);
   protected readonly p = inject(Pickup);
   protected readonly report = this.p.advanced;
   protected readonly tab = signal('Player Impact');
   protected readonly metric = signal('Efficiency');
-  protected readonly period = signal(this.p.season() ? 'Season' : 'Career');
+  readonly period = model<string>(this.p.season() ? 'Season' : 'Career');
+  readonly selectedNight = model(0);
   protected readonly season = signal(this.p.season()?.id ?? 0);
   protected readonly nights = computed(() =>
-    [...this.p.league().nights].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
+    this.p
+      .league()
+      .nights.filter((n) => !this.openOnly() || n.season === 0)
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
   );
-  protected readonly night = signal(this.nights()[0]?.id ?? 0);
+  protected readonly night = computed(() =>
+    this.selectedNight()
+      ? this.nights().find((n) => n.id === this.selectedNight())
+      : this.nights()[0],
+  );
+  protected readonly shared = computed(
+    () => this.period() === 'Night' && this.night()?.season === 0,
+  );
+  protected readonly ascending = signal(false);
+  private readonly selection = computed(() => {
+    if (this.p.busy()) return;
+    if (this.period() === 'Night') {
+      const night = this.night();
+      return openNightResults(night) ?? 'night-' + night?.id;
+    }
+    return this.period() + this.season();
+  });
   protected readonly group = signal('Fives');
   protected readonly query = signal('');
   protected readonly loading = signal(false);
@@ -34,7 +58,11 @@ export class AdvancedStats implements OnInit {
   protected readonly keys = Object.keys(DEFAULT_LIMITS) as (keyof AdvancedMinimums)[];
   protected readonly labels = LIMIT_LABELS;
   protected readonly components = BOX_LABELS;
-  protected readonly modes = ['Player Impact', 'Clutch', 'Lineups'];
+  protected readonly modes = computed(() =>
+    this.shared() && !this.report()?.lineupComparisons
+      ? ['Player Impact', 'Clutch']
+      : ['Player Impact', 'Clutch', 'Lineups'],
+  );
   protected readonly metrics = computed(() => [
     'Efficiency',
     ...(this.report()?.boxReady || this.report()?.validation ? ['Box Impact'] : []),
@@ -57,7 +85,7 @@ export class AdvancedStats implements OnInit {
     const r = this.report();
     if (!r) return [];
     const metric = this.tab() === 'Clutch' ? 'Clutch Impact' : this.metric();
-    const low = metric === 'Consistency';
+    const low = r.openNight ? this.ascending() : metric === 'Consistency';
     const list = r.players
       .map((player) => {
         const m = player.impact;
@@ -84,7 +112,7 @@ export class AdvancedStats implements OnInit {
       })
       .sort(
         (a, b) =>
-          Number(b.qualified) - Number(a.qualified) ||
+          (r.openNight ? 0 : Number(b.qualified) - Number(a.qualified)) ||
           Number(b.value != null) - Number(a.value != null) ||
           (low ? 1 : -1) * ((a.value ?? 0) - (b.value ?? 0)) ||
           b.n - a.n,
@@ -100,7 +128,7 @@ export class AdvancedStats implements OnInit {
     if (!r) return [];
     const size = 5 - this.groupModes.indexOf(this.group());
     const list = r.groups
-      .filter((g) => !r.ranked || g.ids.length === size)
+      .filter((g) => !r.lineupComparisons || g.ids.length === size)
       .map((g) => {
         const min = g.ids.length > 3 ? r.limits.large : r.limits.small;
         return {
@@ -113,8 +141,9 @@ export class AdvancedStats implements OnInit {
       })
       .sort(
         (a, b) =>
-          Number(b.qualified) - Number(a.qualified) ||
-          (b.rate ?? -1) - (a.rate ?? -1) ||
+          (r.openNight ? 0 : Number(b.qualified) - Number(a.qualified)) ||
+          Number(b.rate != null) - Number(a.rate != null) ||
+          (r.openNight && this.ascending() ? -1 : 1) * ((b.rate ?? 0) - (a.rate ?? 0)) ||
           b.games - a.games ||
           b.pm - a.pm,
       );
@@ -181,8 +210,14 @@ export class AdvancedStats implements OnInit {
     if (await this.p.send({ type: 'advancedMinimums', limits: this.edit() }, 'Minimums saved'))
       await this.load(true);
   }
-  ngOnInit() {
-    void this.load();
+  constructor() {
+    toObservable(this.selection)
+      .pipe(
+        filter((key) => key !== undefined),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => void this.load());
   }
   protected async load(refresh = false) {
     if (this.p.busy()) return;
@@ -192,15 +227,20 @@ export class AdvancedStats implements OnInit {
       this.p.advanced.set(undefined);
       this.limit.set(25);
     }
+    if (this.period() === 'Night' && !this.night()) {
+      this.loading.set(false);
+      return;
+    }
     const ok = await this.p.send({
       type: 'viewAdvanced',
-      personal: this.personal(),
+      personal: this.personal() && !this.shared(),
       season: this.period() === 'Season' ? this.season() : 0,
-      night: this.period() === 'Night' ? this.night() : 0,
+      night: this.period() === 'Night' ? this.night()!.id : 0,
     });
     const r = this.report();
     this.failed.set(!ok);
     if (ok && r) {
+      if (!this.modes().includes(this.tab())) this.tab.set('Player Impact');
       this.edit.set({ ...r.limits });
       if (!this.metrics().includes(this.metric())) this.metric.set('Efficiency');
     }

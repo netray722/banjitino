@@ -19,6 +19,7 @@ The [UI and interaction QA report](pickup-five-ux-qa.md) compares before-and-aft
 
 The [unified Players page](pickup-five-experience.md#navigation), [membership table](pickup-five-experience.md#settings-and-membership), [statistics and rankings](pickup-five-experience.md#statistics-and-rankings) and [box score rules](pickup-five-experience.md#zeros-and-missing-statistics) define the current design. Check the [visibility matrix](pickup-five-permissions.md#visibility) alongside the acceptance criteria. Release and rollout guides describe the existing system.
 
+- [0033 · Share Advanced Stats for one Open Night without ranking players](adr/0033-open-night-advanced-stats.md)
 - [0032 · Use one page implementation for every role](adr/0032-shared-pages-by-permission.md)
 - [0030 · Share published Open Night statistics with members](adr/0030-open-night-statistics.md)
 - [0031 · Allow pregame swaps and preserve first-game priority](adr/0031-pregame-swaps.md)

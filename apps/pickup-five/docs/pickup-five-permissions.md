@@ -75,7 +75,7 @@ Only a linked owner can start [Preview as Player](pickup-five-experience.md#prev
 
 Use [one Statistics page](adr/0032-shared-pages-by-permission.md) for all permitted scopes. The server determines the visible rows from the effective permissions and selected period. For personal access, use the signed-in member's linked player ID. Never send the full roster's private figures to the browser for filtering. Apply the same limits to period summaries and individual game breakdowns.
 
-For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member can read published box scores and sort nightly statistics. This exception applies to every role without granting either league-wide permission. No role can request an Open Night leaderboard. The table below describes access beyond that exception.
+For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member can read published box scores and sort results in Statistics and [Advanced Stats](pickup-five-advanced-stats.md#open-night-reports). No statistics or ranking grant is required. No role can request an Open Night leaderboard or official ranks. The table below describes access beyond that exception.
 
 | Effective access                     | Allowed views and actions                                                                                                                                      |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -86,7 +86,9 @@ For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member 
 | Owner or `allStats` + `viewRankings` | Include Leaderboards, MVP Race, Awards, ranks, podiums, score breakdowns and percentiles.                                                                      |
 | `minimums`                           | Configure category award minimums. Only the owner changes MVP qualification thresholds.                                                                        |
 
-For [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), linked members with `ownStats` can review their own released metrics and trends. Check history and lineup access before returning their private positive lineup summaries. League comparisons, including With or Without You, require the owner or both `allStats` and `viewRankings`. Only the owner can change Advanced Stats minimums, open the data readiness report or see experimental models. Exclude owner-only data from Player preview.
+For [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), linked members with `ownStats` can review their own released metrics and trends. Check history and lineup access before returning their private positive lineup summaries. Outside a single Open Night, league comparisons, including With or Without You, require the owner or both `allStats` and `viewRankings`. Only the owner can change Advanced Stats minimums, open the data readiness report or see experimental models. Exclude owner-only data from Player preview.
+
+In a shared Open Night report, require `history` for detailed Clutch logs and both `history` and `lineups` for named groups and teammate comparisons. If either grant is missing, omit those comparisons from the server response and the interface, including any cached rows. Player Impact and Clutch summaries remain visible.
 
 In **Roles → Visibility**, put **View rankings and awards** immediately below **All individual statistics**. Disable it with “Requires All individual statistics.” until statistics is selected. Enabling statistics leaves rankings off, including for legacy rankings-only roles. When removing both grants, ask for confirmation. Cancel keeps both checked. Confirm clears both in the draft. Apply the changes on **Save permissions**. Reject a rankings-only save on the server and continue checking both grants on reads.
 
@@ -100,7 +102,7 @@ A player is helping tonight with attendance. The owner assigns a custom role for
 
 ## Visibility
 
-Default signed-in access. The [Open Night exception](#players-access-checks) takes precedence for the published lines and sortable table of that night only. Enforce these boundaries before returning data, including direct requests, exports and refreshes. Admin entries refer to other players. The owner retains administrative authority. [Profile matchups](adr/0029-shared-matchups.md) use only results and lineups already visible to the viewer.
+Default signed-in access. The [Open Night exception](#players-access-checks) takes precedence for published lines, sortable statistics and unranked Advanced Stats comparisons for that night only. Enforce these boundaries before returning data, including direct requests, exports and refreshes. Admin entries refer to other players. The owner retains administrative authority. [Profile matchups](adr/0029-shared-matchups.md) use only results and lineups already visible to the viewer.
 
 | Information                                                                 | Self | Other players | Admin                                  |
 | --------------------------------------------------------------------------- | ---- | ------------- | -------------------------------------- |

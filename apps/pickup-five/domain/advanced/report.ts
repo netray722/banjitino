@@ -71,12 +71,23 @@ export function advancedReport(
   nights: Night[],
   viewer: LeagueViewer,
   personal = false,
+  requestedNight = 0,
 ): AdvancedReport {
   const { subject, can } = viewer;
   const owner = viewer.owner && !personal;
-  const ranked = owner || (!personal && can('allStats') && can('viewRankings'));
-  requireRule(ranked || (subject > 0 && can('ownStats')), 'Private access not permitted.');
+  // A Career report can also happen to contain just one Open Night.
+  const open =
+    requestedNight > 0 &&
+    nights.length === 1 &&
+    nights[0].id === requestedNight &&
+    nights[0].season === 0;
+  const ranked = !open && (owner || (!personal && can('allStats') && can('viewRankings')));
+  requireRule(
+    viewer.role !== 'public' && (open || ranked || (subject > 0 && can('ownStats'))),
+    'Private access not permitted.',
+  );
   const names = can('history') && can('lineups');
+  const lineupComparisons = ranked || (open && names);
   const groups = combinations();
   const limits = league.advancedMinimums ?? DEFAULT_LIMITS;
   const people = new Map<number, ReturnType<typeof accumulator>>();
@@ -96,6 +107,7 @@ export function advancedReport(
   ].map(([label, reason]) => ({ label, reason, count: 0 }));
   for (const n of [...nights].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id))
     for (const g of n.games) {
+      if (open && !g.published) continue;
       const data = evidence(g, n.free, n.date);
       const { full, all, lines } = data;
       const complete = !!g.published?.complete;
@@ -127,7 +139,7 @@ export function advancedReport(
         if (ok) coverage[i].count++;
       });
       if (ranked || names) groups.add(g, data);
-      if (ranked) teams.push(...data.teams);
+      if (lineupComparisons) teams.push(...data.teams);
       const scores = new Map<number, number>();
       for (const [i, team] of all.entries()) {
         const totals = (k: keyof Line) => sum(team.map((id) => lines[id][k] ?? NaN));
@@ -171,12 +183,12 @@ export function advancedReport(
     }
   const { validation, estimates, errors } = impacts(samples, boxes);
   const { boxReady, adjustedReady } = validation;
-  if (ranked && adjustedReady)
+  if (lineupComparisons && adjustedReady)
     for (const { g, predicted, reliable } of errors)
       if (reliable) groups.residual(g.teams, g.margin - predicted);
   const players: PlayerStats[] = [];
   for (const [id, p] of people) {
-    if (!ranked && id !== subject) continue;
+    if (!ranked && !open && id !== subject) continue;
     const row = playerRow(id, p);
     const estimate = estimates.get(id);
     if (estimate && (owner || boxReady)) {
@@ -211,12 +223,16 @@ export function advancedReport(
     .slice(0, 3);
   return {
     ranked,
+    ...(open ? { openNight: requestedNight } : {}),
+    lineupComparisons,
     players,
-    groups: ranked ? records : names ? highlights : [],
+    groups: lineupComparisons ? records : names ? highlights : [],
     limits,
     teams,
-    mixes: ranked ? [...groups.mixes.values()] : [],
-    comparisons: ranked ? comparisons(new Map([...people].map(([id, p]) => [id, p.eff]))) : [],
+    mixes: lineupComparisons ? [...groups.mixes.values()] : [],
+    comparisons: lineupComparisons
+      ? comparisons(new Map([...people].map(([id, p]) => [id, p.eff])))
+      : [],
     boxReady,
     adjustedReady,
     ...(owner

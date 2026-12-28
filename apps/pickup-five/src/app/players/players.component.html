@@ -157,7 +157,12 @@
       </div>
     } @else if (tab() === 'Advanced Stats') {
       @defer (on immediate) {
-        <app-advanced-stats [personal]="!p.rankings()" />
+        <app-advanced-stats
+          [personal]="!p.rankings()"
+          [openOnly]="openOnly()"
+          [(period)]="period"
+          [(selectedNight)]="selectedNight"
+        />
       } @placeholder {
         <p role="status">Loading advanced stats…</p>
       }

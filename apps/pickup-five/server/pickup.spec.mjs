@@ -798,8 +798,27 @@ test('shares only published Open Night lines and never its leaderboard', async (
     await member.post('viewBoard', args, 403);
   await owner.post('viewBoard', { night: 2, ranked: true }, 403);
   await client().post('viewBoard', { night: 2 }, 403);
+  await client().post('viewAdvanced', { night: 2 }, 403);
+  const openReport = async () =>
+    (await member.post('viewAdvanced', { night: 2, season: 0 })).advanced;
+  const report = await openReport();
+  assert.equal(report.openNight, 2);
+  assert.equal(report.ranked, false);
+  assert.ok(report.players.some((p) => p.id === 4));
+  assert.equal(report.validation, undefined);
+  assert.equal((await owner.post('viewAdvanced', { night: 2 })).advanced.ranked, false);
+  await owner.post('saveRole', { role: 'player', name: 'Player', permissions: ['history'] });
+  const limited = await openReport();
+  assert.equal(limited.lineupComparisons, false);
+  assert.deepEqual(
+    limited.players.map((p) => p.id),
+    report.players.map((p) => p.id),
+  );
+  for (const args of [{}, { night: 0 }, { night: 2, season: 1 }, { night: 99 }, { night: [2] }])
+    await member.post('viewAdvanced', args, 403);
   await member.post('viewStats', { id: 4 }, 403);
   await change(1);
+  await member.post('viewAdvanced', { night: 2, openNight: 2 }, 403);
   assert.equal((await game()).sharedBox, undefined);
   await member.post('viewGame', { id: 6 }, 403);
   await member.post('viewBoard', { night: 2 }, 403);

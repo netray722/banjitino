@@ -183,7 +183,9 @@ For every past and future [Open Night](adr/0030-open-night-statistics.md), let a
 
 During an Open Night, offer **Tonight's stats** on Court. In History, show the nightly summary and each game's published box score. Both entry points open **Players → Statistics** with that night selected.
 
-Show one Open Night at a time. The Open Nights filter in History finds individual nights without combining their statistics. Share the Advanced table within Statistics. Keep existing permissions for the separate Advanced Stats report and player profiles.
+Show one Open Night at a time. The Open Nights filter in History finds individual nights without combining their statistics. Share both the Advanced table within Statistics and the separate [Advanced Stats report](pickup-five-advanced-stats.md#open-night-reports) for that night. In both views, members with only Open Night access can select individual Open Nights. Keep existing permissions for player profiles.
+
+When switching between Statistics and Advanced Stats in either direction, keep Night selected and carry over the selected Open Night while it remains accessible. This also applies when the member arrived through Court or History. If they choose a different Open Night in either view, use that selection when they switch back.
 
 Exclude Open Nights from Leaderboards for all roles, including Admin and Owner. Show no podiums, rank numbers or category leaders for an Open Night. Keep Season Night and season leaderboards under their existing permissions and qualification rules. Open Nights remain excluded from season awards and the MVP Race.
 

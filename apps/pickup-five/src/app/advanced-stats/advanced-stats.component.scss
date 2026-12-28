@@ -63,6 +63,15 @@ header,
 .analysis header .actions select {
   width: 100%;
 }
+.analysis header .actions.nightly {
+  width: min(100%, 500px);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 561px) {
+  .analysis header .actions.nightly:has(select + select) {
+    grid-template-columns: 8rem minmax(0, 1fr);
+  }
+}
 .analysis .table details {
   border-radius: 0;
   border: 0;
@@ -208,6 +217,9 @@ label input {
   display: block;
 }
 @media (max-width: 560px) {
+  .analysis header .actions.nightly {
+    grid-auto-flow: row;
+  }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
