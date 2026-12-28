@@ -17,7 +17,7 @@ export class MyAccount {
   protected requestChange(form: HTMLFormElement) {
     const fields = new FormData(form);
     const name = fields.get('name');
-    const jersey = fields.has('jersey') ? Number(fields.get('jersey')) : undefined;
+    const jersey = Number(fields.get('jersey'));
     void this.p.send({ type: 'requestProfile', name, jersey }, 'Request submitted');
   }
 

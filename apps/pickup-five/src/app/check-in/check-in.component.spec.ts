@@ -55,18 +55,32 @@ async function render(management: boolean, open: boolean, role = 'admin', linked
   return { el, button, http, league, fixture };
 }
 describe('Check-in', () => {
-  it('offers a jersey-only editor on the owner’s own roster row', async () => {
+  it('saves the full player editor on the owner’s own roster row', async () => {
     const { el, button, fixture, http, league } = await render(true, false, 'owner', true);
-    button('Edit jersey')!.click();
+    button('Edit')!.click();
     await fixture.whenStable();
-    expect(el.querySelector('app-player-editor')).toBeNull();
-    const field = el.querySelector<HTMLSelectElement>('app-owner-jersey select')!;
-    expect(field.value).toBe('42');
-    field.value = '0';
-    button('Save jersey number')!.click();
+    const editor = el.querySelector<HTMLFormElement>('app-player-editor form')!;
+    const player = {
+      name: 'Taylor Smith',
+      nickname: 'T',
+      jersey: 0,
+      positions: ['Wing'],
+      rating: 4,
+    };
+    editor.querySelector<HTMLInputElement>('[name=name]')!.value = player.name;
+    editor.querySelector<HTMLInputElement>('[name=nickname]')!.value = player.nickname;
+    editor.querySelector<HTMLSelectElement>('[name=jersey]')!.value = '0';
+    editor.querySelector<HTMLInputElement>('[value=Wing]')!.checked = true;
+    editor.querySelector<HTMLInputElement>('[name=rating]')!.value = '4';
+    button('Save profile')!.click();
     const post = http.expectOne((r) => r.method === 'POST');
-    expect(post.request.body).toEqual({ type: 'setOwnJersey', jersey: 0, revision: 1 });
-    league.players[0].jersey = 0;
+    expect(post.request.body).toEqual({
+      type: 'profile',
+      id: league.players[0].id,
+      player,
+      revision: 1,
+    });
+    Object.assign(league.players[0], player);
     post.flush({
       league,
       role: 'admin',
@@ -76,11 +90,11 @@ describe('Check-in', () => {
       revision: 2,
     });
     await fixture.whenStable();
-    expect(el.querySelector('app-owner-jersey')).toBeNull();
+    expect(el.querySelector('app-player-editor')).toBeNull();
+    expect(button('Edit')).toBeDefined();
   });
-  it('keeps both editors off an admin’s own roster row', async () => {
+  it('keeps roster editing off an admin’s own row', async () => {
     const { button } = await render(true, false, 'admin', true);
-    expect(button('Edit jersey')).toBeUndefined();
     expect(button('Edit')).toBeUndefined();
   });
   it('keeps check-in visible and explains how to start a night', async () => {

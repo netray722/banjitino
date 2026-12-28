@@ -91,8 +91,8 @@ export async function leagueAction(t: Transaction, data: Command) {
       ...data['player'],
       rating: data.type === 'profile' ? target?.rating : undefined,
     };
-  if (data.type === 'profile' && subject === data['id'])
-    throw Error('Request a change from your profile.');
+  if (data.type === 'profile' && subject === data['id'] && !owner)
+    throw Error('Editing your own roster entry is not permitted. Request changes in My Account.');
   if (data.type === 'start' && data['mode'] === 'Advanced')
     requireRule(can('recordStats'), 'Advanced scoring is not permitted.');
   const nightId = league.nights.find((n) => !n.closed)?.id;

@@ -1,4 +1,4 @@
-import { Component, computed, inject, output } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { availableNumbers } from '../../../../domain/jersey-numbers';
 import { DraftGuard } from '../../navigation/draft-guard.directive';
 import { Pickup } from '../../pickup.service';
@@ -11,7 +11,6 @@ import { Pickup } from '../../pickup.service';
 })
 export class OwnerJersey {
   protected readonly p = inject(Pickup);
-  readonly closed = output<void>();
   protected readonly player = computed(() => this.p.player(this.p.subject() ?? 0));
   protected readonly numbers = computed(() =>
     availableNumbers(this.p.activePlayers(), this.p.subject()),
@@ -20,7 +19,6 @@ export class OwnerJersey {
   protected async save(jersey: number, draft: DraftGuard) {
     if (await this.p.send({ type: 'setOwnJersey', jersey }, 'Jersey number saved')) {
       draft.saved();
-      this.closed.emit();
     }
   }
 }

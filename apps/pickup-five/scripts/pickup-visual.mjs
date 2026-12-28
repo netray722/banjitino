@@ -776,9 +776,11 @@ async function review(browser, theme, role) {
       await button('Manage roster').waitFor();
       await button('Manage roster').tap();
       await page.getByText('＋ Add player', { exact: true }).waitFor();
-      await button('Edit jersey').tap();
-      await button('Save jersey number').waitFor();
-      await measure('owner-jersey', undefined, [1280, 375, 320]);
+      const ownRow = page.locator('app-check-in .item').filter({ hasText: 'Casey' });
+      await ownRow.getByRole('button', { name: 'Edit', exact: true }).tap();
+      await ownRow.getByRole('button', { name: 'Save profile' }).waitFor();
+      assert.equal(await ownRow.getByLabel('Display name').inputValue(), 'Casey');
+      await measure('owner-roster-edit', undefined, [1280, 375, 320]);
       await open('check-in/register', page.locator('.number-choice button'));
       await measure('registration', async () => {
         const submit = await button('Register & check in').boundingBox();

@@ -136,18 +136,14 @@
       }
       <div class="list">
         @for (player of players(); track player.id) {
+          @let canEdit =
+            management() && p.can('profile') && (p.owner() || player.id !== p.subject());
           <div class="item">
             <app-profile-badge [id]="player.id" />
             <div class="actions">
-              @if (management() && p.can('profile') && (player.id !== p.subject() || p.owner())) {
+              @if (canEdit) {
                 <button class="text" (click)="editPlayer(player.id)">
-                  {{
-                    editing() === player.id
-                      ? 'Close'
-                      : player.id === p.subject()
-                        ? 'Edit jersey'
-                        : 'Edit'
-                  }}
+                  {{ editing() === player.id ? 'Close' : 'Edit' }}
                 </button>
               }
               @if (management() && p.can('deletePlayer')) {
@@ -175,16 +171,12 @@
                 </button>
               }
             </div>
-            @if (management() && editing() === player.id && p.can('profile')) {
-              @if (player.id === p.subject()) {
-                <app-owner-jersey (closed)="editing.set(0)" />
-              } @else {
-                <app-player-editor
-                  [player]="player"
-                  (saved)="editing.set(0)"
-                  (discarded)="editing.set(0)"
-                />
-              }
+            @if (canEdit && editing() === player.id) {
+              <app-player-editor
+                [player]="player"
+                (saved)="editing.set(0)"
+                (discarded)="editing.set(0)"
+              />
             }
           </div>
         } @empty {
