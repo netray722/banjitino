@@ -1,5 +1,5 @@
 <section class="stack race">
-  <details class="mvp-card" pfRemember="mvp-race">
+  <details class="award-card mvp-card" pfRemember="mvp-race">
     <summary>
       <span class="identity">
         <span class="eyebrow">Most Valuable Player</span>
@@ -17,9 +17,10 @@
       {{ limits().attendance }}% attendance and {{ limits().coverage }}% complete box scores.
     </p>
     <div class="standings">
-      @for (r of rows(); track r.id) {
-        <div>
-          <button class="player" (click)="p.visit(r.id)">
+      @let standings = playerList('MVP', rows());
+      @for (r of standings.visible; track r.id) {
+        <details pfRemember="mvp-player" [attr.data-section]="'mvp-player-' + r.id">
+          <summary class="player">
             <span class="position">{{ r.eligible ? '#' + r.rank : '—' }}</span>
             <app-profile-badge [id]="r.id" />
             <span class="value">
@@ -31,13 +32,51 @@
                 }
               </small>
             </span>
-          </button>
-          @if (!r.eligible) {
-            <p class="progress">{{ qualification(r) }}</p>
-          }
-        </div>
+          </summary>
+          <div class="breakdown">
+            @if (!r.eligible) {
+              <p class="progress">{{ qualification(r) }}</p>
+            }
+            <small
+              >{{ r.complete }}/{{ r.gp }} complete ·
+              {{ display(r.attendance, true) }} attendance</small
+            >
+            <table [attr.aria-label]="p.name(r.id) + ' MVP score breakdown'">
+              <thead>
+                <tr>
+                  <th scope="col">Category / input</th>
+                  <th scope="col">Percentile × weight</th>
+                  <th scope="col">Points</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of categories; track c; let i = $index) {
+                  <tr>
+                    <th scope="row">
+                      {{ c }}
+                      <span>{{
+                        r.raw[i] == null ? 'No data' : display(r.raw[i]!, i === 1 || i === 2)
+                      }}</span>
+                    </th>
+                    <td>{{ display(r.percentiles[i]) }} × {{ display(r.weights[i]) }}%</td>
+                    <td>{{ display((r.weights[i] * r.percentiles[i]) / 100) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
       } @empty {
         <p class="criteria">The race starts with the first recorded game.</p>
+      }
+      @if (standings.label) {
+        <button
+          class="text list-toggle"
+          [attr.aria-expanded]="standings.expanded"
+          (click)="toggleList(standings.key)"
+        >
+          {{ standings.label }}
+        </button>
       }
     </div>
     <section class="scoring">
@@ -61,43 +100,6 @@
         percentile.
       </p>
     </section>
-    <div class="breakdowns">
-      @for (r of rows(); track r.id) {
-        <section class="breakdown">
-          <div class="row">
-            <strong>{{ p.name(r.id) }}</strong>
-            <strong>{{ display(r.mvp) }}</strong>
-          </div>
-          <small
-            >{{ r.complete }}/{{ r.gp }} complete ·
-            {{ display(r.attendance, true) }} attendance</small
-          >
-          <table [attr.aria-label]="p.name(r.id) + ' MVP score breakdown'">
-            <thead>
-              <tr>
-                <th scope="col">Category / input</th>
-                <th scope="col">Percentile × weight</th>
-                <th scope="col">Points</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (c of categories; track c; let i = $index) {
-                <tr>
-                  <th scope="row">
-                    {{ c }}
-                    <span>{{
-                      r.raw[i] == null ? 'No data' : display(r.raw[i]!, i === 1 || i === 2)
-                    }}</span>
-                  </th>
-                  <td>{{ display(r.percentiles[i]) }} × {{ display(r.weights[i]) }}%</td>
-                  <td>{{ display((r.weights[i] * r.percentiles[i]) / 100) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </section>
-      }
-    </div>
   </details>
   <div class="honors">
     <section class="stack awards">
@@ -106,7 +108,7 @@
         <span class="tag">{{ season().end ? 'Winners' : 'Current Leaders' }}</span>
       </div>
       @for (a of awards(); track a.name) {
-        <details pfRemember="award" [attr.data-section]="'award-' + a.name">
+        <details class="award-card" pfRemember="award" [attr.data-section]="'award-' + a.name">
           <summary>
             <span class="identity"
               ><span class="eyebrow">{{ a.name }}</span>
@@ -120,7 +122,8 @@
             }
           </summary>
           <p class="criteria">{{ a.criterion }}</p>
-          @for (item of a.entries; track item.id) {
+          @let award = playerList(a.name, a.entries);
+          @for (item of award.visible; track item.id) {
             <button class="player" (click)="p.visit(item.id)">
               <span class="position">#{{ item.rank }}</span>
               <app-profile-badge [id]="item.id" />
@@ -128,6 +131,15 @@
             </button>
           } @empty {
             <small>No qualifying results.</small>
+          }
+          @if (award.label) {
+            <button
+              class="text list-toggle"
+              [attr.aria-expanded]="award.expanded"
+              (click)="toggleList(award.key)"
+            >
+              {{ award.label }}
+            </button>
           }
         </details>
       }
@@ -182,7 +194,8 @@
       </small>
     </div>
     <div class="podium">
-      @for (item of sorted(); track item.id) {
+      @let leaderboard = playerList(metric(), sorted());
+      @for (item of leaderboard.visible; track item.id) {
         <button
           class="place"
           [class.top-three]="item.rank <= 3"
@@ -195,6 +208,15 @@
         </button>
       } @empty {
         <p>No players qualify yet.</p>
+      }
+      @if (leaderboard.label) {
+        <button
+          class="text list-toggle"
+          [attr.aria-expanded]="leaderboard.expanded"
+          (click)="toggleList(leaderboard.key)"
+        >
+          {{ leaderboard.label }}
+        </button>
       }
     </div>
   </section>
