@@ -357,6 +357,8 @@ Use [the current season’s card design](adr/0027-simple-player-card.md#seasonal
 
 ##### Shades of
 
+**My Profile.** Turn **Show NBA comparison** on by default. Members can preview, save and cancel this setting with their other card changes. Turning it off hides the NBA name and the locked state, removes the private comparison from My Progress and stops notices. Keep a decorative strip of the same height on the card so roster rows stay aligned. Turning it back on restores the current comparison or the locked state.
+
 **Card footer.** Keep the player’s chosen Playstyle in place. Give the [NBA comparison](adr/0034-shades-of.md) a full-width strip inside the bottom border. Pair a small gold star with a subtle uppercase “SHADES OF” label and the primary NBA name in bold italic type. Adapt the strip’s colors to Arena, Admission Ticket and Blacktop. Allow long names to wrap without obscuring the avatar, jersey or border. Include the comparison in the card’s accessible name.
 
 **First match.** Until the player has five games with complete published box scores, show a small mystery silhouette and “Shades of ???” in the footer. Apply the same rules to guests and members.
@@ -375,7 +377,7 @@ Compare relative contributions and shot selection with 60 curated NBA profiles. 
 | Shot blocking | 15% |
 
 <details>
-<summary>Proposed launch pool of 60 NBA players</summary>
+<summary>Launch pool of 60 NBA players</summary>
 
 The groups help check the range of styles. Every profile uses all six tendencies, and every player can match anyone in the pool.
 

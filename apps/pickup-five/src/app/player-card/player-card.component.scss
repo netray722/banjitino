@@ -17,8 +17,12 @@
 }
 :host(.in-grid) {
   max-width: none;
+  display: grid;
 }
 .player-card {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   --rim: #687381;
   background: var(--rim);
   padding: clamp(3px, 1.1cqw, 8px);

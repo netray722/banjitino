@@ -4,8 +4,9 @@
   display: flex;
   align-items: center;
   gap: 3.3cqw;
-  padding: 1.8cqw 4.3cqw;
-  min-height: 10cqw;
+  padding-inline: 4.3cqw;
+  // Always reserve two lines, including locked and opted-out cards.
+  min-height: max(36px, 12cqw);
   border-radius: 0 0 3cqw 3cqw;
   border-top: 1px solid #ffffff36;
   background: linear-gradient(115deg, #ffffff12 29%, transparent 29.2%), var(--ink);
@@ -13,6 +14,21 @@
   text-transform: none;
   letter-spacing: normal;
   white-space: normal;
+}
+.shades[aria-hidden='true']::after {
+  content: '';
+  width: 100%;
+  height: 0.8cqw;
+  transform: skew(-22deg);
+  background: linear-gradient(
+    90deg,
+    var(--foil) 4%,
+    transparent 4% 5%,
+    var(--foil) 5% 7%,
+    transparent 7% 8%,
+    #ffffff42 8%,
+    transparent
+  );
 }
 .shades-label,
 .mystery {

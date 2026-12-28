@@ -189,7 +189,10 @@ export async function snapshot(c: Context, league: League) {
     .prepare("SELECT player,appearance FROM members WHERE status!='pending'")
     .all<Pick<MemberRow, 'player' | 'appearance'>>();
   const saved = new Map(rows.results.map((row) => [row.player, row.appearance]));
-  const comparison = matches.get(subject);
+  const comparison =
+    readAppearance(subject, saved.get(subject)).showComparison === false
+      ? undefined
+      : matches.get(subject);
   if (personal && comparison && !c.request.headers.has('X-Pickup-Preview')) {
     const seen = JSON.parse(saved.get(subject) ?? '{}')?.seenComparison;
     membership.comparison = {
@@ -203,9 +206,9 @@ export async function snapshot(c: Context, league: League) {
     };
   }
   for (const player of view.players) {
-    player.shadesOf = matches.get(player.id)?.primary;
     delete player.photo;
     const appearance = readAppearance(player.id, saved.get(player.id));
+    player.shadesOf = appearance.showComparison === false ? null : matches.get(player.id)?.primary;
     player.avatar = appearance.avatar;
     player.playstyle = appearance.playstyle;
     player.level = totals[player.id]?.nights ?? 0;

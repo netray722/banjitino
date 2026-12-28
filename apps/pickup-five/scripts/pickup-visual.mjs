@@ -1076,10 +1076,24 @@ async function review(browser, theme, role) {
           });
         });
         assert.ok(fits, 'Long name and three-digit numbers fit on ' + design);
+        const toggle = page.getByRole('switch', { name: 'Show NBA comparison' });
+        assert.ok(await toggle.isChecked());
+        const before = await edgeCard.boundingBox();
+        await toggle.uncheck();
+        await edgeCard.locator('.shades[aria-hidden="true"]').waitFor();
+        assert.equal(await edgeCard.locator('.shades').innerText(), '');
+        assert.equal(
+          (await edgeCard.boundingBox()).height,
+          before.height,
+          'Opting out preserves card height on ' + design,
+        );
+        await toggle.check();
+        await edgeCard.locator('.shades b').waitFor();
         Object.assign(example, normal);
       }
       current.cardEdition = 1;
       Object.assign(example, saved);
+      state.league.players.find((player) => player.name === 'Chris').shadesOf = null;
       state.membership.comparison = {
         primary: 'Stephen Curry',
         alternatives: ['Ray Allen', 'Damian Lillard'],
@@ -1105,6 +1119,20 @@ async function review(browser, theme, role) {
           );
           const first = page.locator('.person').first();
           await first.locator('pf-card-figure').waitFor();
+          if (width === 1280) {
+            const hidden = page.locator('.roster .person').nth(2);
+            await hidden.locator('.shades[aria-hidden="true"]').waitFor();
+            assert.doesNotMatch(
+              await hidden.getAttribute('aria-label'),
+              /Shades of|comparison locked/,
+            );
+            const heights = await page
+              .locator('.roster .person .player-card')
+              .evaluateAll((cards) =>
+                cards.slice(0, 3).map((card) => card.getBoundingClientRect().height),
+              );
+            assert.equal(new Set(heights).size, 1, 'Matched, locked and hidden cards align');
+          }
           assert.ok(
             await first
               .locator('.art')

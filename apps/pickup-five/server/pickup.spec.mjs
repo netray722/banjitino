@@ -892,9 +892,21 @@ test('Shades of shares one name, keeps details private and claims a notice once 
   const later = await phone.get();
   assert.equal(later.membership.comparison.notice, undefined);
   assert.deepEqual(later.membership.appearance, newAppearance);
+  await player.post('editSelf', {
+    appearance: { ...newAppearance, showComparison: false },
+    positions: ['Wing'],
+  });
+  const hidden = await phone.get();
+  assert.equal(hidden.membership.appearance.showComparison, false);
+  assert.equal(hidden.membership.comparison, undefined);
+  assert.equal((await teammate.get()).league.players[0].shadesOf, null);
+  assert.equal((await owner.get()).league.players[0].shadesOf, null);
   game.published.totals[3] = { fga: 2, tpa: 0, blk: 4, reb: 10 };
   await save();
+  assert.equal((await player.get()).membership.comparison, undefined);
+  await player.post('editSelf', { appearance: newAppearance, positions: ['Wing'] });
   const corrected = (await player.get()).membership.comparison;
+  assert.equal((await teammate.get()).league.players[0].shadesOf, corrected.primary);
   assert.notEqual(corrected.primary, match.primary);
   assert.ok(corrected.notice.includes(match.primary));
   night.games.pop();

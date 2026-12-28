@@ -50,6 +50,24 @@
                   }
                 </div>
               </fieldset>
+              <label class="comparison-setting">
+                <span>
+                  Show NBA comparison
+                  <small id="comparison-hint"
+                    >Turn off to hide Shades of on your card and in My Progress, and stop comparison
+                    notices.</small
+                  >
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  name="showComparison"
+                  aria-label="Show NBA comparison"
+                  aria-describedby="comparison-hint"
+                  [checked]="showComparison()"
+                  (change)="showComparison.set($event.target.checked)"
+                />
+              </label>
               @if (saveError() && dirty()) {
                 <p role="alert">{{ saveError() }}</p>
               }

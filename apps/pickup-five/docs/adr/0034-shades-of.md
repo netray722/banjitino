@@ -10,6 +10,8 @@ Keep the member’s chosen Playstyle on the card. The comparison conveys no rank
 
 ## Privacy
 
+Enable the comparison by default. A member can turn it off in My Profile. In that case the server omits all matches, explanations and notices, including from the member’s own results. The card retains the same space with a decorative footer.
+
 The name can hint at how someone plays. Share only that name through this exception. The server must continue to enforce [existing permissions](../pickup-five-permissions.md#visibility) for the underlying statistics and keep private match inputs off other members’ devices.
 
 Reserve the [explanation, additional matches and notices](../pickup-five-experience.md#shades-of) for the player. Even a member who can review everyone’s statistics sees only the primary name on another player’s card. Omit similarity percentages because a curated profile cannot support that degree of precision and a percentage could be mistaken for an ability rating.

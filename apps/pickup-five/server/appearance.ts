@@ -9,6 +9,7 @@ const choice = (options: readonly string[]) =>
     .min(0)
     .max(options.length - 1);
 export const appearanceSchema = z.strictObject({
+  showComparison: z.boolean().optional(),
   avatar: z.strictObject({
     skin: choice(PARTS.skin),
     hair: choice(PARTS.hair),

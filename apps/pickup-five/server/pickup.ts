@@ -146,6 +146,7 @@ async function handle(request: Request, env: Env) {
       .prepare(
         `UPDATE members SET appearance=json_set(coalesce(appearance,'{}'),'$.seenComparison',?)
        WHERE player=? AND json_extract(appearance,'$.seenComparison') IS NOT ?
+       AND json_extract(appearance,'$.showComparison') IS NOT 0
        AND EXISTS(SELECT 1 FROM court_version WHERE revision=?)`,
       )
       .bind(name, subject, name, revision)
