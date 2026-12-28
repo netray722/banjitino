@@ -42,4 +42,10 @@ export const LABELS: Record<Key, string> = {
 export const KEYS = Object.keys(LABELS) as Key[];
 export const CORE = KEYS.filter((k) => !['oreb', 'dreb', 'pm', 'pf'].includes(k));
 export const WEIGHTS = [40, 25, 15, 10, 10];
-export const CATEGORIES = ['Production', 'Winning', 'Efficiency', 'Plus/minus', 'Participation'];
+export const CATEGORIES = [
+  'Production',
+  'Adjusted wins',
+  'Effective shooting',
+  'Plus/minus',
+  'Participation',
+];

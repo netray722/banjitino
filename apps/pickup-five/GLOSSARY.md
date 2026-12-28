@@ -172,8 +172,11 @@ Season honors for the highest qualifying **players** in the **MVP Race**. The Fi
 **Season award**\
 Recognition shared by all qualifying **players** who lead a category over one **season**. Only **Season Nights** count.
 
+**Individual awards**\
+**Season awards** for achievements that have no equivalent in the leaderboard selector. The **MVP Race** has its own standings.
+
 **Defensive Player**\
-The **season award** for the highest per-game average of steals, blocks and defensive rebounds added together. Only games with all three counts known qualify.
+The **season award** for the highest average defensive score per game. A block earns 2 points, a steal earns 1 and a defensive rebound earns 0.5. Only games with all three counts known qualify.
 
 **Most Improved Player**\
 The **player** with the largest positive increase in **efficiency** per game over the immediately preceding **season**. Both seasons must meet the minimum number of games with recorded efficiency.

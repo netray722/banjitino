@@ -294,9 +294,9 @@ async function review(browser, theme, role) {
                 wins: 5 - i,
                 complete: i < 4 ? 7 : 3,
                 attendance: 1,
-                mvp: 70.58 - i * 3,
+                mvp: 74.25 - i * 3,
                 raw: [12, 0.6, 0.5, 4, 1],
-                percentiles: [80, 65, 70, 65, 90],
+                percentiles: [80, 65, 70, 65, 90].map((value) => value - i * 3),
                 weights: [40, 25, 15, 10, 10],
                 averages: { pts: 10 - i },
                 coverage: { pts: 10, reb: 10 },
@@ -1577,7 +1577,7 @@ async function review(browser, theme, role) {
       await clutch.locator('button').first().waitFor();
       await page.setViewportSize({ width: 1280, height: 844 });
       for (const selector of [
-        '.mvp-card button',
+        '.mvp-card summary',
         '.awards button:visible',
         '.honor-roster button',
         '.podium button',
@@ -1590,20 +1590,46 @@ async function review(browser, theme, role) {
         assert.equal(await background(), initial, selector + ' changed background on hover');
       }
       await clutch.locator('summary').press('Enter');
-      await page.locator('details[pfRemember="mvp-race"] > summary').click();
-      const contenders = page.locator('.standings summary');
+      const mvp = page.locator('.race > details.mvp-card > summary');
+      await mvp.tap();
+      const contenders = page.locator('.standings button');
       await contenders.nth(4).waitFor();
+      assert.equal(await page.locator('.race details details').count(), 0);
+      assert.equal(await page.locator('.breakdown table:visible').count(), 5);
       await measure(
         'mvp',
         async () => {
-          await checkSeasonList('.standings');
-          await targets('.race summary');
+          await checkInlineRefresh();
+          await targets('.race summary, .standings button');
+          const spacing = await page.locator('.scoring').evaluate((section) => {
+            const heading = section.querySelector('h3').getBoundingClientRect();
+            const first = section.querySelector('p').getBoundingClientRect();
+            const last = section.lastElementChild.getBoundingClientRect();
+            return [
+              first.top - heading.bottom,
+              section.getBoundingClientRect().bottom - last.bottom,
+            ];
+          });
+          assert.ok(
+            spacing.every((gap) => gap >= 12),
+            'Space around MVP scoring copy',
+          );
+          assert.ok(
+            await page
+              .locator('.breakdown table')
+              .evaluateAll((tables) =>
+                tables.every((table) => table.scrollWidth <= table.parentElement.clientWidth + 1),
+              ),
+          );
         },
         [1280, 768, 375, 320],
       );
-      await contenders.first().press('Enter');
-      await page.locator('.standings table:visible').waitFor();
-      await contenders.first().press('Enter');
+      await page.locator('.scoring').scrollIntoViewIfNeeded();
+      await capture('mvp-scores-320');
+      await page.locator('.breakdown').first().scrollIntoViewIfNeeded();
+      await capture('mvp-breakdown-320');
+      await mvp.press('Enter');
+      await contenders.first().waitFor({ state: 'hidden' });
       stage = 'leaderboards';
       const places = page.locator('app-leaders .place');
       await places.nth(4).waitFor();

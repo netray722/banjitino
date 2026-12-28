@@ -221,13 +221,12 @@ Outside the Open Night exception, sorting requires `allStats`. Apply the [rankin
 
 ### Awards
 
-One season selection controls the MVP Race, five other individual awards, All-Pickup Teams and the leaderboard on one page. If no season exists, explain when awards will be available. Show current leaders while the season is active and winners after closure. Refresh results after publication or corrections. Share exact ties and show pending categories without a qualifying result. Expand an award to see its criteria, standings and player profiles.
+One season selection controls the MVP Race, four individual awards, All-Pickup Teams and the leaderboard on one page. Reserve Individual Awards for achievements outside the leaderboard selector. Find the scoring leader under Leaderboard → Points per game. If no season exists, explain when awards will be available. Show current leaders while the season is active and winners after closure. Refresh results after publication or corrections. Share exact ties and show pending categories without a qualifying result. Expand an award to see its criteria, standings and player profiles.
 
 | Award | Selection |
 | --- | --- |
 | Most Valuable Player | Highest qualified [MVP score](#mvp-race). Retain provisional progress and score breakdowns. |
-| Defensive Player | Highest average sum of steals, blocks and defensive rebounds. Count games with all three known toward the season minimum. |
-| Scoring Champion | Highest points per recorded game, subject to the season minimum. |
+| Defensive Player | Highest average defensive score per game (2 × blocks + steals + 0.5 × defensive rebounds). Blocks carry more weight because this league sees frequent bad passes. Use only games with all three counts known for both the average and the season minimum. |
 | Clutch Player | Highest [Clutch Impact](pickup-five-advanced-stats.md#clutch) per appearance among players meeting the configured clutch minimum. |
 | Most Improved | Largest positive gain in EFF per game from the immediately preceding season. Require the season minimum of games with EFF in each season. |
 | Iron Man | Most appearances, including games without a box score. |
@@ -237,6 +236,8 @@ Select the **All-Pickup First Team** from the first five qualified MVP candidate
 The leaderboard selector offers points, three-pointers made, FG%, 3P%, FT%, rebounds, assists, steals, blocks, win percentage, EFF, plus/minus and verified game-winning shots. Require at least one verified finish for the last category. Show the applicable minimum, unit and top three places with avatars, followed by compact ranked rows. Show when nobody qualifies.
 
 ### MVP Race
+
+Keep the Most Valuable Player card above Individual Awards. Its header shows the leaders and their score. Expand this card once to see qualification criteria and standings. Each player row opens a profile. Show the scoring explanation and each player's breakdown inline below the standings.
 
 Keep the [existing season scoring calculation](../domain/leaders/standings.ts). The owner can change the following qualification thresholds under Settings → Awards. Keep them independent of the minimums shared by season leaderboards and awards.
 
