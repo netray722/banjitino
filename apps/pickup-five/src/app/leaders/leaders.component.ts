@@ -1,12 +1,15 @@
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { ChoiceSegments } from '../navigation/choice-segments.component';
-import { Component, inject, computed, signal, input } from '@angular/core';
+import { Component, inject, computed, signal, input, output } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { filter, distinctUntilChanged, skip } from 'rxjs';
 import { Pickup, display } from '../pickup.service';
 import { MVP_MINIMUMS } from '../../../domain/pickup.constants';
 import { DEFAULT_LIMITS } from '../../../domain/advanced/advanced.constants';
 import { CATEGORIES } from '../../../domain/pickup.constants';
 import { ProfileBadge } from '../profile-badge/profile-badge.component';
-import type { BoardRow } from '../../../domain/pickup.types';
+import { allPickupTeams, rankedValues, seasonResults } from '../../../domain/leaders/season-awards';
+import type { BoardRow, Season } from '../../../domain/pickup.types';
 @Component({
   selector: 'app-leaders',
   imports: [SectionMemory, ChoiceSegments, ProfileBadge],
@@ -17,11 +20,31 @@ export class Leaders {
   protected readonly p = inject(Pickup);
   protected readonly display = display;
 
-  readonly view = input('MVP Race');
+  readonly season = input.required<Season>();
   readonly rows = input<BoardRow[]>([]);
-  readonly nightly = input(false);
+  readonly resultsChanged = output<void>();
+  // Ranked reads are audited and advance the revision themselves. Watch only results
+  // that can change this season's standings or the Most Improved baseline.
+  private readonly awardInputs = computed(() => {
+    if (this.p.busy()) return;
+    const season = this.season();
+    const league = this.p.league();
+    const index = league.seasons.findIndex((s) => s.id === season.id);
+    const previous = league.seasons[index - 1];
+    const results = (s: Season) => s.awardVersion ?? seasonResults(league, s.id);
+    return JSON.stringify([
+      season.id,
+      season.end,
+      previous?.id,
+      league.minimums[1],
+      league.mvpMinimums,
+      results(season),
+      previous && results(previous),
+    ]);
+  });
+  protected readonly teams = computed(() => allPickupTeams(this.rows()));
   protected readonly limits = computed(() => this.p.league().mvpMinimums ?? MVP_MINIMUMS);
-  protected readonly minimum = computed(() => this.p.league().minimums[this.nightly() ? 0 : 1]);
+  protected readonly minimum = computed(() => this.p.league().minimums[1]);
   protected readonly metric = signal('pts');
   protected readonly metrics = [
     ['pts', 'Points'],
@@ -36,10 +59,13 @@ export class Leaders {
     ['wins', 'Win %'],
     ['EFF', 'Efficiency'],
     ['pm', 'Plus/minus'],
+    ['winners', 'Game-winning shots'],
   ] as const;
   protected readonly threshold = computed(() => {
     const min = this.minimum();
     switch (this.metric()) {
+      case 'winners':
+        return 1;
       case 'wins':
         return min.win;
       case 'FG%':
@@ -52,26 +78,31 @@ export class Leaders {
   });
   protected readonly sorted = computed(() => {
     const key = this.metric();
-    const rows = this.rows()
-      .flatMap((r) => {
-        const stat = key as keyof typeof r.averages;
-        const value = key === 'wins' ? r.wins / r.gp : (r.advanced[key] ?? r.averages[stat]);
-        const count =
-          key === 'wins'
-            ? r.gp
-            : key === 'EFF'
-              ? r.advanced['EFF games']
-              : key.endsWith('%')
-                ? r.advanced[key.slice(0, 2) + ' attempts']
-                : r.coverage[stat];
-        return value != null && (count ?? 0) >= this.threshold() ? [{ id: r.id, value }] : [];
-      })
-      .sort((a, b) => b.value - a.value);
-    return rows.map((item) => ({
-      ...item,
-      rank: rows.findIndex((other) => item.value === other.value) + 1,
-    }));
+    return rankedValues(this.rows(), (r) => {
+      if (key === 'winners') return r.awardStats?.winners || undefined;
+      const stat = key as keyof typeof r.averages;
+      const value = key === 'wins' ? r.wins / r.gp : (r.advanced[key] ?? r.averages[stat]);
+      const count =
+        key === 'wins'
+          ? r.gp
+          : key === 'EFF'
+            ? r.advanced['EFF games']
+            : key.endsWith('%')
+              ? r.advanced[key.slice(0, 2) + ' attempts']
+              : r.coverage[stat];
+      return (count ?? 0) >= this.threshold() ? value : undefined;
+    });
   });
+  constructor() {
+    toObservable(this.awardInputs)
+      .pipe(
+        filter((key) => key !== undefined),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.resultsChanged.emit());
+  }
   protected qualification(r: BoardRow) {
     const min = this.limits();
     return [
@@ -90,80 +121,54 @@ export class Leaders {
       .join(' · ');
   }
   protected readonly categories = CATEGORIES;
+  protected readonly mvpLeaders = computed(() =>
+    this.rows().filter((r) => r.eligible && r.rank === 1),
+  );
   protected readonly awards = computed(() => {
-    const data = this.rows();
-    const min = this.minimum();
-    const clutchMin = (this.p.league().advancedMinimums ?? DEFAULT_LIMITS).clutch;
-    const games = min.games + (min.games === 1 ? ' game' : ' games');
-    const top = (
+    const clutch = (this.p.league().advancedMinimums ?? DEFAULT_LIMITS).clutch;
+    const minimum = this.minimum().games;
+    const games = minimum + (minimum === 1 ? ' game' : ' games');
+    const award = (
       name: string,
       criterion: string,
-      score: (r: BoardRow) => number | undefined,
-      percent = false,
+      unit: string,
+      score: (row: BoardRow) => number | undefined,
     ) => {
-      const scores = data
-        .map((r) => ({ id: r.id, n: score(r) }))
-        .filter((v) => v.n != null)
-        .sort((a, b) => b.n! - a.n!);
-      return {
-        name,
-        criterion,
-        leaders:
-          scores
-            .filter((r) => r.n === scores[0].n)
-            .map((r) => this.p.name(r.id))
-            .join(', ') || 'Pending',
-        value: display(scores[0]?.n, percent),
-      };
+      const entries = rankedValues(this.rows(), score);
+      const leaders = entries.filter((item) => item.rank === 1).map((item) => this.p.name(item.id));
+      return { name, criterion, unit, entries, leaders: leaders.join(', ') };
     };
     return [
-      top(
+      award(
+        'Defensive Player',
+        'Steals + blocks + defensive rebounds per game · ' + games + ' with all three recorded',
+        'per game',
+        (r) => (r.defense && r.defense.games >= minimum ? r.defense.average : undefined),
+      ),
+      award('Scoring Champion', 'Points per game · ' + games, 'PPG', (r) =>
+        (r.coverage.pts ?? 0) >= minimum ? r.averages.pts : undefined,
+      ),
+      award(
         'Clutch Player',
-        'Highest Clutch Impact per appearance · ' +
-          clutchMin +
-          (clutchMin === 1 ? ' appearance' : ' appearances'),
+        'Clutch Impact per appearance · ' +
+          clutch +
+          (clutch === 1 ? ' appearance' : ' appearances'),
+        'impact',
         (r) =>
-          r.awardStats && r.awardStats.appearances >= clutchMin ? r.awardStats.clutch : undefined,
+          r.awardStats && r.awardStats.appearances >= clutch ? r.awardStats.clutch : undefined,
       ),
-      top(
-        'The Closer',
-        'Most game-winning shots · At least one verified finish',
-        (r) => r.awardStats?.winners || undefined,
+      award(
+        'Most Improved',
+        'Positive gain in EFF per game over the previous season · ' + games + ' in each season',
+        'EFF gain',
+        (r) => (r.improvement != null && r.improvement > 0 ? r.improvement : undefined),
       ),
-      top('Scoring Champ', 'Most points per game · ' + games, (r) =>
-        (r.coverage.pts ?? 0) >= min.games ? r.averages.pts : undefined,
+      award(
+        'Iron Man',
+        'Most games played, including games without a box score',
+        'GP',
+        (r) => r.gp || undefined,
       ),
-      top('Glass Cleaner', 'Most rebounds per game · ' + games, (r) =>
-        (r.coverage.reb ?? 0) >= min.games ? r.averages.reb : undefined,
-      ),
-      top('Playmaker', 'Most assists per game · ' + games, (r) =>
-        (r.coverage.ast ?? 0) >= min.games ? r.averages.ast : undefined,
-      ),
-      top('Defensive Anchor', 'Most steals and blocks combined per game · ' + games, (r) =>
-        (r.defenseGames ?? 0) >= min.games ? r.advanced['STOCKS'] : undefined,
-      ),
-      top(
-        'Deadeye',
-        'Best field goal percentage · ' + min.field + ' attempts',
-        (r) => ((r.advanced['FG attempts'] ?? 0) >= min.field ? r.advanced['FG%'] : undefined),
-        true,
-      ),
-      top(
-        'Sharpshooter',
-        'Best three-point percentage · ' + min.three + ' attempts',
-        (r) => ((r.advanced['3P attempts'] ?? 0) >= min.three ? r.advanced['3P%'] : undefined),
-        true,
-      ),
-      top('All-Around Ace', 'Highest efficiency (EFF) per game · ' + games, (r) =>
-        (r.advanced['EFF games'] ?? 0) >= min.games ? r.advanced['EFF'] : undefined,
-      ),
-      top(
-        'Winning Ways',
-        'Highest win rate · ' + min.win + (min.win === 1 ? ' game' : ' games'),
-        (r) => (r.gp >= min.win ? r.wins / r.gp : undefined),
-        true,
-      ),
-      top('Iron Man', 'Most games played', (r) => r.gp || undefined),
     ];
   });
 }

@@ -7,36 +7,96 @@
 .podium {
   gap: var(--list-gap);
 }
-.awards article,
 .place {
   padding: 12px var(--list-inset);
   border-radius: 14px;
 }
-.awards article {
+.mvp-card {
+  color: var(--fg);
+  border-color: var(--accent);
+  background: linear-gradient(120deg, var(--tint), var(--panel));
+}
+.honors,
+.honor-rosters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .honors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 640px) and (max-width: 899px), (min-width: 1150px) {
+  .honor-rosters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.honor-roster,
+.player,
+.honors > section {
+  min-width: 0;
+}
+.mvp-card h2,
+.honor-roster h3 {
+  margin: 0;
+}
+.race .player {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  min-height: 48px;
+}
+.player strong,
+.value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.lead {
+  --face: 56px;
+  margin-top: 12px;
+  padding-bottom: 0;
+  font-size: 1.2rem;
+}
+.lead b {
+  font-size: 2.4rem;
+}
+.value,
+.identity {
   display: grid;
   gap: 4px;
-  align-content: start;
-  min-width: 0;
+}
+.value {
+  text-align: right;
+  flex-shrink: 0;
+}
+.value small {
+  font-size: 12px;
+}
+.identity {
+  overflow-wrap: anywhere;
 }
 .awards .eyebrow {
   margin: 0;
   color: var(--accent);
   font:
-    800 1.2rem 'Barlow Condensed',
+    800 1.1rem 'Barlow Condensed',
     sans-serif;
   letter-spacing: 0.035em;
 }
-.awards b {
-  font-size: 1.05rem;
-  overflow-wrap: anywhere;
-  flex: 1;
+.honor-roster {
+  padding: var(--list-inset);
 }
-.awards .pending :is(b, strong) {
-  color: var(--soft);
-  font-weight: 500;
-}
-.awards small {
-  line-height: 1.4;
+.honor-roster h3 {
+  margin-bottom: 12px;
 }
 .race details {
   padding: 0 var(--list-inset);
@@ -48,7 +108,7 @@
 .race details > summary {
   margin-inline: calc(-1 * var(--list-inset));
   margin-bottom: 0;
-  padding-block: calc(var(--row-padding) + 2px);
+  padding-block: 12px;
   padding-inline: var(--list-inset) calc(var(--list-inset) + 28px);
   gap: var(--list-gap);
 }
@@ -75,7 +135,7 @@
   color: var(--soft);
 }
 summary b,
-.panel strong {
+.value b {
   font:
     700 30px/1 'Barlow Condensed',
     sans-serif;
@@ -87,8 +147,11 @@ summary b,
   color: var(--soft);
 }
 @media (max-width: 540px) {
-  .race,
-  .awards {
+  .lead {
+    --face: 40px;
+    font-size: 1rem;
+  }
+  .race {
     --list-inset: 12px;
   }
   .race details > summary {
@@ -139,9 +202,6 @@ summary b,
 .place.first {
   border-color: var(--accent);
   background: linear-gradient(145deg, var(--tint), var(--panel));
-}
-.place:hover {
-  border-color: var(--accent);
 }
 @media (max-width: 680px) {
   .place.top-three {

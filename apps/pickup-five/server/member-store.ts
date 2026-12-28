@@ -11,6 +11,7 @@ import type {
 } from '../domain/membership/membership.types';
 import { personalGames, leagueView } from './member-privacy';
 import { participation } from '../domain/membership/participation';
+import { seasonResults } from '../domain/leaders/season-awards';
 
 export async function load(db: D1Database) {
   const [meta, parts] = await db.batch<Record<string, unknown>>([
@@ -181,6 +182,15 @@ export async function snapshot(c: Context, league: League) {
       : [],
   };
   const view = leagueView(league, c);
+  // A ranking grant does not necessarily include game history, lineups or attendance.
+  // Only the change marker goes on the filtered snapshot, never on stored seasons.
+  if (!owner && can('allStats') && can('viewRankings')) {
+    for (const season of view.seasons) {
+      const inputs = JSON.stringify(seasonResults(league, season.id));
+      const version = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(inputs));
+      season.awardVersion = btoa(String.fromCharCode(...new Uint8Array(version)));
+    }
+  }
   const totals = membership.directory ?? participation(league, -1).directory;
   const attendance = seasonAttendance(league);
   const rows = await db

@@ -159,15 +159,27 @@ The [Players](docs/pickup-five-experience.md#statistics-and-rankings) view where
 The signed-in **member’s** own results and published **box score** figures in **Statistics**. Each figure uses the same games and calculation as that **player’s** row in the full table.
 
 **Official rankings**\
-League-assigned places in Leaderboards, the **MVP Race** and **Advanced Stats**. Sorting a column in **Statistics** changes the table order without assigning **official rankings**.
+League-assigned places in [Awards](docs/pickup-five-experience.md#awards) and **Advanced Stats**. Sorting a column in **Statistics** changes the table order without assigning **official rankings**.
 
 The **owner** can view **official rankings**, while other **members** need [separate ranking permission](docs/adr/0015-players-and-rankings.md) in addition to access to league-wide **statistics**.
 
 **MVP Race**\
 Season standings based on weighted performance and participation. A provisional player has a score but no rank until they qualify. See the [qualification rules](docs/pickup-five-experience.md#mvp-race).
 
+**All-Pickup Teams**\
+Season honors for the highest qualifying **players** in the **MVP Race**. The First Team recognizes the top five and the Second Team the next five, regardless of position. More complete games, then higher **efficiency**, break ties for team selection only.
+
 **Season award**\
 Recognition shared by all qualifying **players** who lead a category over one **season**. Only **Season Nights** count.
+
+**Defensive Player**\
+The **season award** for the highest per-game average of steals, blocks and defensive rebounds added together. Only games with all three counts known qualify.
+
+**Most Improved Player**\
+The **player** with the largest positive increase in **efficiency** per game over the immediately preceding **season**. Both seasons must meet the minimum number of games with recorded efficiency.
+
+**Current leader**\
+A qualifying **player** leading a **season award** category while the **season** is open. When it closes, all **players** tied for the lead share the award as winners.
 
 **Nightly average**\
 A player’s average per eligible game for one night. Both Season and Career display nightly points.

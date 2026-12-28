@@ -1,43 +1,36 @@
-<section class="stack" [class.race]="view() === 'MVP Race'">
-  @if (view() === 'Leaderboards') {
+<section class="stack race">
+  <div class="panel mvp-card">
     <div class="row">
-      <select
-        #pfChoice1
-        aria-label="Leaderboard metric"
-        (change)="metric.set($any($event.target).value)"
-      >
-        @for (m of metrics; track m[0]) {
-          <option [value]="m[0]">{{ m[1] }}</option>
-        }</select
-      ><pf-segments [field]="pfChoice1" />
-      <small
-        >Minimum {{ threshold() }}
-        {{
-          metric().endsWith('%')
-            ? 'attempts'
-            : metric() === 'wins'
-              ? 'games'
-              : 'recorded games · Per game'
-        }}</small
-      >
-    </div>
-    <div class="podium">
-      @for (item of sorted(); track item.id) {
-        <button
-          class="place"
-          [class.top-three]="item.rank <= 3"
-          [class.first]="item.rank === 1"
-          (click)="p.visit(item.id)"
+      <h2>Most Valuable Player</h2>
+      @if (mvpLeaders().length) {
+        <span class="tag"
+          >{{ season().end ? 'Winner' : 'Current Leader'
+          }}{{ mvpLeaders().length > 1 ? 's' : '' }}</span
         >
-          <span>#{{ item.rank }}</span
-          ><app-profile-badge [id]="item.id" />
-          <strong>{{ display(item.value, metric() === 'wins' || metric().endsWith('%')) }}</strong>
-        </button>
-      } @empty {
-        <p>No players qualify yet.</p>
       }
     </div>
-  } @else if (view() === 'MVP Race') {
+    @for (leader of mvpLeaders(); track leader.id) {
+      <button class="player lead" (click)="p.visit(leader.id)">
+        <app-profile-badge [id]="leader.id" />
+        <span class="value"
+          ><b>{{ display(leader.mvp) }}</b
+          ><small>MVP score</small></span
+        >
+      </button>
+    } @empty {
+      <p>
+        {{
+          rows().length
+            ? 'No players qualify for MVP yet.'
+            : 'The race starts with the first recorded game.'
+        }}
+      </p>
+    }
+  </div>
+  <details pfRemember="mvp-race">
+    <summary>
+      MVP Race <small>{{ rows().length }} players</small>
+    </summary>
     <p>
       Qualify with {{ limits().games }} complete games, {{ limits().attendance }}% attendance and
       {{ limits().coverage }}% complete box scores.
@@ -118,18 +111,104 @@
         <p class="panel">The race starts with the first recorded game.</p>
       }
     </div>
-  } @else {
-    <small>Tied players share the award.</small>
-    <div class="cols awards">
+  </details>
+  <div class="honors">
+    <section class="stack awards">
+      <div class="row">
+        <h2>Individual awards</h2>
+        <span class="tag">{{ season().end ? 'Winners' : 'Current Leaders' }}</span>
+      </div>
       @for (a of awards(); track a.name) {
-        <article class="panel" [class.pending]="a.value === '—'">
-          <h3 class="eyebrow">{{ a.name }}</h3>
-          <div class="row">
-            <b>{{ a.leaders }}</b><strong>{{ a.value }}</strong>
-          </div>
-          <small>{{ a.criterion }}</small>
-        </article>
+        <details pfRemember="award" [attr.data-section]="'award-' + a.name">
+          <summary>
+            <span class="identity"
+              ><span class="eyebrow">{{ a.name }}</span>
+              <strong>{{ a.leaders || 'Pending' }}</strong>
+            </span>
+            @if (a.entries.length) {
+              <span class="value"
+                ><b>{{ display(a.entries[0].value) }}</b
+                ><small>{{ a.unit }}</small></span
+              >
+            }
+          </summary>
+          <p>{{ a.criterion }}</p>
+          @for (item of a.entries; track item.id) {
+            <button class="player" (click)="p.visit(item.id)">
+              <span class="position">#{{ item.rank }}</span>
+              <app-profile-badge [id]="item.id" />
+              <strong>{{ display(item.value) }}</strong>
+            </button>
+          } @empty {
+            <small>No qualifying results.</small>
+          }
+        </details>
+      }
+    </section>
+    <section class="stack selections">
+      <h2>All-Pickup Teams</h2>
+      <div class="honor-rosters">
+        @for (team of teams(); track $index) {
+          <article class="panel honor-roster">
+            <h3>{{ $first ? 'First' : 'Second' }} Team</h3>
+            @for (player of team; track player.id) {
+              <button class="player" (click)="p.visit(player.id)">
+                <app-profile-badge [id]="player.id" />
+                <strong>{{ display(player.mvp) }}</strong>
+              </button>
+            } @empty {
+              <small>{{
+                $first ? 'No qualified players.' : 'Starts with the sixth MVP qualifier.'
+              }}</small>
+            }
+          </article>
+        }
+      </div>
+      <small>Selected by MVP score. Ties favor more complete games, then higher EFF.</small>
+    </section>
+  </div>
+  <section class="stack">
+    <h2>Leaderboard</h2>
+    <div class="row">
+      <select
+        #pfChoice1
+        aria-label="Leaderboard metric"
+        (change)="metric.set($any($event.target).value)"
+      >
+        @for (m of metrics; track m[0]) {
+          <option [value]="m[0]">{{ m[1] }}</option>
+        }</select
+      ><pf-segments [field]="pfChoice1" />
+      <small>
+        @if (metric() === 'winners') {
+          Minimum 1 verified finish
+        } @else {
+          Minimum {{ threshold() }}
+          {{
+            metric().endsWith('%')
+              ? 'attempts'
+              : metric() === 'wins'
+                ? 'games'
+                : 'recorded games · Per game'
+          }}
+        }
+      </small>
+    </div>
+    <div class="podium">
+      @for (item of sorted(); track item.id) {
+        <button
+          class="place"
+          [class.top-three]="item.rank <= 3"
+          [class.first]="item.rank === 1"
+          (click)="p.visit(item.id)"
+        >
+          <span>#{{ item.rank }}</span
+          ><app-profile-badge [id]="item.id" />
+          <strong>{{ display(item.value, metric() === 'wins' || metric().endsWith('%')) }}</strong>
+        </button>
+      } @empty {
+        <p>No players qualify yet.</p>
       }
     </div>
-  }
+  </section>
 </section>

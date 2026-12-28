@@ -7,10 +7,7 @@
       </button>
     } @else if (tab() === 'Roster' && canManage() && !managing()) {
       <button class="primary" (click)="manage(true)">Manage roster</button>
-    } @else if (
-      !managing() &&
-      (tab() === 'Statistics' || tab() === 'Leaderboards' || (seasonOnly() && season()))
-    ) {
+    } @else if (!managing() && (tab() === 'Statistics' || (seasonOnly() && season()))) {
       <button
         class="icon refresh"
         [class.refreshing]="loading()"
@@ -193,9 +190,7 @@
             (change)="period.set($any($event.target).value); reload()"
           >
             @for (item of ['Season', 'Night', 'Career']; track item) {
-              @if (
-                (item !== 'Career' || tab() === 'Statistics') && (item !== 'Season' || season())
-              ) {
+              @if (item !== 'Season' || season()) {
                 <option [selected]="item === period()">{{ item }}</option>
               }
             }</select
@@ -273,7 +268,11 @@
           }
         } @else if (p.rankings()) {
           @defer (on immediate) {
-            <app-leaders [view]="tab()" [rows]="rows()" [nightly]="period() === 'Night'" />
+            <app-leaders
+              [season]="currentSeason()!"
+              [rows]="table()"
+              (resultsChanged)="reload(true)"
+            />
           } @placeholder {
             <div class="pf-skeleton" role="status" aria-label="Loading rankings"></div>
           }
