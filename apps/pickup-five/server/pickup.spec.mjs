@@ -475,6 +475,32 @@ const newAppearance = {
   playstyle: 'Rebounder',
 };
 
+test('revoking roster edits removes Reviews immediately and keeps personal saves', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const member = client(),
+    other = client();
+  await claim(owner, member, 3, 'personal@example.test');
+  await claim(owner, other, 4, 'request@example.test');
+  const role = (await owner.get()).settings.roles.find((r) => r.id === 'player');
+  const saveRole = (permissions) =>
+    owner.post('saveRole', { role: role.id, name: role.name, permissions });
+  await saveRole([...role.permissions, 'profile']);
+  await other.post('requestProfile', { name: 'New Name', jersey: 14 });
+  const elevated = await member.get();
+  assert.equal(elevated.role, 'admin');
+  const request = elevated.membership.requests.find((r) => r.player === 4);
+  assert.ok(request);
+  await saveRole(role.permissions);
+  const player = await member.get();
+  assert.equal(player.role, 'player');
+  assert.deepEqual(player.membership.requests, []);
+  assert.equal(player.settings, undefined);
+  await member.post('reviewRequest', { id: request.id, approve: true, reason: 'Reviewed' }, 403);
+  await member.post('editSelf', { appearance: newAppearance, positions: ['Wing'] });
+  assert.equal((await member.get()).membership.appearance.playstyle, 'Rebounder');
+});
+
 test('start all players with stable characters, ignoring retired looks and reactions', async (t) => {
   const { owner, client, db } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });

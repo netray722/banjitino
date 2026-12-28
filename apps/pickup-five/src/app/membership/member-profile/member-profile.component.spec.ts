@@ -23,7 +23,7 @@ it('keeps the emergency session separate from a personal account', async () => {
   expect(fixture.nativeElement.textContent).not.toContain('Delete account');
 });
 
-async function profile(preview = false) {
+async function profile(preview = false, ownProfile = true) {
   const saveProfile = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
   const player = {
     id: 3,
@@ -42,7 +42,7 @@ async function profile(preview = false) {
     season: () => undefined,
     preview: () => preview,
     busy: () => false,
-    can: () => true,
+    can: (key: string) => key === 'ownProfile' && ownProfile,
     member: () => ({ requests: [] }),
     loginOptions: async () => ({}),
     resumeProfile: () => undefined,
@@ -94,13 +94,34 @@ it('opens directly in editing mode, keeps a failed draft and retries without edi
   expect(root.textContent).not.toContain('Save');
 });
 
-it('does not offer editing in Player preview', async () => {
-  const { root } = await profile(true);
-  expect(root.querySelector('.player-card')).not.toBeNull();
-  expect(root.querySelector('.edit-avatar')).toBeNull();
-  expect(root.textContent).not.toContain('Customize');
-  expect(root.querySelector('.preview-guard:disabled')).not.toBeNull();
+it('lets the owner try and discard profile changes in preview without saving', async () => {
+  const { root, fixture, click, player, saveProfile } = await profile(true);
+  const jersey = root.querySelector<HTMLButtonElement>('[aria-label="Jersey color Violet"]')!;
+  expect(jersey.matches(':disabled')).toBe(false);
+  jersey.click();
+  await click('Defender');
+  await click('Guard');
+  expect(root.querySelector('.player-card')?.textContent).toContain('Defender');
+  expect(jersey.getAttribute('aria-pressed')).toBe('true');
+  expect(root.querySelector('button[type=submit]:disabled')).not.toBeNull();
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  await fixture.whenStable();
+  expect(saveProfile).not.toHaveBeenCalled();
+  expect(player.playstyle).toBe('All-around');
+  expect(player.positions).toEqual(['Wing']);
+  await click('Cancel');
+  expect(root.querySelector('.player-card')?.textContent).toContain('All-around');
+  expect(root.querySelector('button[type=submit]')).toBeNull();
 });
+
+it.each([true, false])(
+  'hides customization without personal access (preview %s)',
+  async (preview) => {
+    const { root } = await profile(preview, false);
+    expect(root.querySelector('.player-card')).toBeTruthy();
+    expect(root.querySelector('pf-avatar-editor')).toBeNull();
+  },
+);
 
 it('discards a draft only after confirmation and restores the published character', async () => {
   const { root, click, saveProfile } = await profile();

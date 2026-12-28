@@ -41,7 +41,7 @@ dialog {
 @media (max-width: 959px) {
   .tools {
     position: sticky;
-    top: 0;
+    top: var(--preview-offset, 0px);
     z-index: 1;
     min-height: 52px;
     background: var(--panel);
@@ -51,7 +51,7 @@ dialog {
     display: flex;
   }
   form :is(button, input) {
-    scroll-margin-top: 90px;
+    scroll-margin-top: calc(90px + var(--preview-offset, 0px));
   }
 }
 form .actions {

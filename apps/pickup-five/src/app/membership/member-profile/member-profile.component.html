@@ -1,4 +1,4 @@
-<fieldset [disabled]="p.preview()" class="preview-guard">
+<fieldset>
   @if (player()) {
     <div class="stack">
       <h1>My Profile</h1>
@@ -55,8 +55,10 @@
               }
               @if (dirty()) {
                 <div class="actions">
-                  <button class="primary" type="submit">{{ saving() ? 'Saving…' : 'Save' }}</button>
-                  <button type="button" (click)="stack.discardDrafts()">Cancel</button>
+                  <button class="primary" type="submit" [disabled]="p.preview()">
+                    {{ saving() ? 'Saving…' : 'Save' }}
+                  </button>
+                  <button type="button" (click)="cancel()">Cancel</button>
                 </div>
               }
             </fieldset>

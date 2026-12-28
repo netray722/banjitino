@@ -10,8 +10,12 @@
     padding-top: 14px;
   }
 }
+.shell:has(> .preview) {
+  --preview-offset: max(60px, 4rem);
+}
 .preview {
   position: sticky;
+  min-height: var(--preview-offset);
   top: 0;
   z-index: 10;
   display: flex;
@@ -24,6 +28,9 @@
   padding: 6px;
   font-size: 0.86rem;
 }
+.preview button {
+  flex-shrink: 0;
+}
 fieldset {
   border: 0;
   padding: 0;
@@ -32,9 +39,9 @@ fieldset {
 }
 #accountMenu {
   position: fixed;
-  inset: 78px max(4vw, calc(50vw - 580px)) auto auto;
+  inset: calc(78px + var(--preview-offset, 0px)) max(4vw, calc(50vw - 580px)) auto auto;
   @media (max-width: 850px) {
-    inset: 66px 14px auto auto;
+    inset: calc(66px + var(--preview-offset, 0px)) 14px auto auto;
   }
   margin: 0;
   padding: 6px;

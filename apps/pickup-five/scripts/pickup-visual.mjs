@@ -184,9 +184,16 @@ async function review(browser, theme, role) {
         });
       if (!body) {
         await access?.promise;
+        if (req.headers()['x-pickup-preview'] === 'player') {
+          assert.equal(role, 'owner');
+          return route.fulfill({ json: fixture('player') });
+        }
         return route.fulfill({ json: state });
       }
       switch (body.type) {
+        case 'previewPlayer':
+          assert.equal(role, 'owner');
+          return route.fulfill({ json: state });
         case 'viewGame':
           assert.ok(
             state.league.nights[0].season === 0 || state.access.permissions.includes('allStats'),
@@ -1657,6 +1664,35 @@ async function review(browser, theme, role) {
       await measure('open-night-box', undefined, [1280, 375, 320]);
       await page.getByRole('link', { name: 'Night stats' }).tap();
       await page.locator('app-statistics').waitFor();
+    }
+    if (role === 'owner') {
+      stage = 'Preview as Player';
+      await openAccount();
+      await button('Preview as Player').tap();
+      await page.locator('.preview').waitFor();
+      await page.locator('app-court').waitFor();
+      assert.equal(await button('Settings').count(), 0);
+      await account.tap();
+      await button('My Profile').tap();
+      await page.locator('pf-avatar-editor').waitFor();
+      await button('Defender').tap();
+      await button('Jersey color Violet').tap();
+      await button('Guard').tap();
+      assert.equal(await button('Save').isDisabled(), true);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await measure('player-preview-editor', undefined, [1280, 375, 320]);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await button('Preview card').tap();
+      const popup = page.getByRole('dialog', { name: 'Player card preview' });
+      await popup.getByText('Defender', { exact: true }).waitFor();
+      await button('Close preview').tap();
+      await button('Exit preview').tap();
+      await button('Settings').waitFor();
+      await openAccount();
+      await button('My Profile').tap();
+      await page.locator('pf-avatar-editor').waitFor();
+      assert.equal(await button('Save').count(), 0);
+      assert.equal(await button('Defender').getAttribute('aria-pressed'), 'false');
     }
     if (role !== 'public') {
       stage = 'sign-out';

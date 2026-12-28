@@ -17,7 +17,7 @@ The table shows [approved defaults](pickup-five-membership.md#default-capabiliti
 | View internal ability ratings      | Ability ratings (`ratings`)                          |   No   |  No   |
 | Register players                   | Register (`register`)                                |   No   |  Yes  |
 | Generate invitations               | Issue invitations (`invite`)                         |   No   |  Yes  |
-| Manage player profiles             | Edit profile (`profile`)                             |   No   |  Yes  |
+| Manage player profiles             | Edit other players’ profiles (`profile`)              |   No   |  Yes  |
 | Archive players                    | Delete or archive (`deletePlayer`)                   |   No   |  No   |
 | Manage attendance                  | Check in (`checkIn`), Check out (`checkout`)         |   No   |  Yes  |
 | Generate and adjust teams          | Manage teams (`teams`)                               |   No   |  Yes  |
@@ -36,6 +36,7 @@ The table shows [approved defaults](pickup-five-membership.md#default-capabiliti
 
 ## How to read the table
 
+- **Personal editing and roster management.** Give Players `ownProfile` to customize My Profile. The separate `profile` permission lets a role edit other players’ roster records and opens Settings → Members → Reviews for name and jersey requests.
 - **Effective role.** Apply all currently authorized permissions automatically. No mode selector. Recheck every request and clear stale private views when authority changes.
 - **Permissions can work together.** Starting a game uses Manage teams. Registering and immediately checking someone in requires both Register and Check in. Publishing a changed draft requires Edit and Publish. See [action checks](../domain/organizer/authorize.ts).
 - **Public** is the signed-out state and cannot be assigned as a member role.

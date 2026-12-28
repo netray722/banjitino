@@ -48,6 +48,19 @@ async function render() {
   };
   return { el, button, fixture, select, send };
 }
+it('distinguishes personal editing from access to other players and Reviews', async () => {
+  const { el, fixture, select } = await render();
+  select('player');
+  await fixture.whenStable();
+  const own = el.querySelector<HTMLInputElement>('[value=ownProfile]')!;
+  const roster = el.querySelector<HTMLInputElement>('[value=profile]')!;
+  expect(own.checked).toBe(true);
+  expect(roster.checked).toBe(false);
+  expect(own.closest('label')?.textContent).toContain('My Profile');
+  expect(roster.closest('label')?.textContent).toContain('other players');
+  expect(roster.closest('label')?.textContent).toContain('Settings → Members → Reviews');
+});
+
 it('protects built-in roles and prevents deletion of assigned roles', async () => {
   const { el, button, fixture, select } = await render();
   expect(button('Delete role')).toBeUndefined();

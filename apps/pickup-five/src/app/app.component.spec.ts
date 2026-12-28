@@ -1,6 +1,8 @@
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Pickup } from './pickup.service';
 import { EMPTY } from '../../domain/pickup.constants';
+import { startingAvatar } from '../../domain/player-face/card';
+import { DEFAULT_ROLES } from '../../domain/organizer/access.constants';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app.component';
 
@@ -38,6 +40,55 @@ describe('App', () => {
       providers: [provideHttpClientTesting()],
     }).compileComponents();
   });
+
+  async function playerSession(preview: boolean) {
+    const p = TestBed.inject(Pickup);
+    p.preview.set(preview);
+    const pending = p.refresh(true);
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.method === 'GET')
+      .flush({
+        role: 'player',
+        subject: 3,
+        revision: 1,
+        lockdown: false,
+        access: DEFAULT_ROLES.find((r) => r.id === 'player'),
+        membership: { requests: [], games: [], members: [], directory: {}, attendance: [] },
+        league: {
+          ...EMPTY,
+          players: [
+            {
+              id: 3,
+              name: 'Alex',
+              jersey: 12,
+              positions: [],
+              avatar: startingAvatar(3),
+              playstyle: 'All-around',
+            },
+          ],
+        },
+      });
+    await pending;
+    p.route.set('profile');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    return { p, fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it.each([false, true])(
+    'shows the personal editor without Members or Reviews (preview %s)',
+    async (preview) => {
+      const { p, fixture, el } = await playerSession(preview);
+      expect(el.querySelector('pf-avatar-editor')).toBeTruthy();
+      expect(el.querySelector('nav')?.textContent).not.toContain('Settings');
+      for (const path of ['settings', 'settings/membership']) {
+        p.route.set(path);
+        await fixture.whenStable();
+        expect(el.querySelector('app-organizer, app-member-management')).toBeNull();
+        expect(el.textContent).not.toContain('Reviews (');
+      }
+    },
+  );
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
