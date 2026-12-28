@@ -23,13 +23,6 @@ p {
 p.coverage {
   color: var(--history-draft);
 }
-.layout {
-  margin-top: 14px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr);
-  gap: var(--section-gap);
-  align-items: start;
-}
 .line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 4rem 4rem;
@@ -42,33 +35,31 @@ p.coverage {
   overflow-wrap: anywhere;
 }
 .heading {
+  margin-top: 8px;
   font-weight: 700;
 }
 .total strong:last-child {
   grid-column: 3;
   color: var(--accent);
 }
-summary {
-  color: var(--accent);
-  cursor: pointer;
-  padding-block: 12px;
+.initial > div,
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.initial button {
+  min-width: 44px;
   min-height: 44px;
 }
-details strong {
-  color: var(--fg);
-}
-.initial {
-  background: var(--dim);
-  border-radius: 12px;
-  padding: 14px;
-}
 .initial small {
-  display: block;
+  margin-left: 4px;
 }
 form {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 8px 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
 }
 form label {
   display: flex;
@@ -79,10 +70,10 @@ form label {
 form select {
   width: 76px;
 }
-@media (max-width: 720px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+@media (max-width: 480px) {
+  .initial small {
+    display: block;
+    margin-left: 0;
   }
 }
 @media (max-width: 390px) {

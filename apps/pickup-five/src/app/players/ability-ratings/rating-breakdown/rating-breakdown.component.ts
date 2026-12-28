@@ -1,13 +1,4 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  inject,
-  Injector,
-  input,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Pickup, display } from '../../../pickup.service';
 import { DraftGuard } from '../../../navigation/draft-guard.directive';
 import { blend, initialAbility, performanceShare } from '../../../../../domain/leaders/standings';
@@ -22,7 +13,6 @@ import { METRICS } from './rating-breakdown.constants';
 })
 export class RatingBreakdown {
   protected readonly p = inject(Pickup);
-  private readonly injector = inject(Injector);
   readonly player = input.required<Player>();
   readonly rating = input.required<AbilityRating>();
   protected readonly metrics = METRICS;
@@ -37,15 +27,21 @@ export class RatingBreakdown {
     blend(initialAbility(this.draft()), this.rating().calculated, this.rating().gp),
   );
   protected readonly failed = signal(false);
+  protected readonly editing = signal(false);
 
-  protected async save(guard: DraftGuard) {
+  protected toggleEditor() {
+    this.draft.set(this.initial());
+    this.failed.set(false);
+    this.editing.update((open) => !open);
+  }
+
+  protected async save() {
     if (!this.p.owner() || this.p.abilitiesStale() || this.draft() === this.initial()) return;
     const saved = await this.p.send(
       { type: 'setInitialRating', id: this.player().id, rating: this.draft() },
       'Initial rating saved',
     );
     this.failed.set(!saved);
-    // Capture the saved value once the form has been re-enabled.
-    if (saved) afterNextRender(() => guard.saved(), { injector: this.injector });
+    if (saved) this.editing.set(false);
   }
 }

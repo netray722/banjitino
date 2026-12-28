@@ -71,10 +71,20 @@ th:last-child button {
 th[aria-sort] {
   color: var(--accent);
 }
+details p {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin-top: 8px;
+  color: var(--soft);
+}
+details strong {
+  color: var(--fg);
+}
 .entry {
-  position: relative;
+  cursor: pointer;
 }
 .entry:hover,
+.entry:focus-within,
 .entry.open {
   background: var(--tint);
 }
@@ -86,12 +96,6 @@ th[aria-sort] {
   min-height: 48px;
   max-width: 100%;
   white-space: normal;
-}
-.player::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  cursor: pointer;
 }
 .player small,
 .player strong {
@@ -110,6 +114,11 @@ th[aria-sort] {
 }
 .score strong {
   color: var(--accent);
+}
+.score sup {
+  font-size: 0.7em;
+  margin-left: 0.1em;
+  line-height: 0;
 }
 .score pf-icon {
   width: 16px;

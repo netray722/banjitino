@@ -1,10 +1,12 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { performanceShare } from '../../../../domain/leaders/standings';
 import { Pickup, display } from '../../pickup.service';
 import { BackStack } from '../../navigation/back-stack';
 import { PlayerFace } from '../../player-face/player-face.component';
 import { SportIcon } from '../../sport-icon/sport-icon.component';
 import { RatingBreakdown } from './rating-breakdown/rating-breakdown.component';
 import { COLUMNS, FILTERS } from './ability-ratings.constants';
+import { METRICS } from './rating-breakdown/rating-breakdown.constants';
 
 @Component({
   imports: [PlayerFace, SportIcon, RatingBreakdown],
@@ -17,6 +19,7 @@ export class AbilityRatings implements OnInit {
   private readonly stack = inject(BackStack);
   protected readonly display = display;
   protected readonly columns = COLUMNS;
+  protected readonly metrics = METRICS;
   protected readonly filters = FILTERS;
   protected readonly query = signal('');
   protected readonly filter = signal<string>('All active players');
@@ -41,7 +44,8 @@ export class AbilityRatings implements OnInit {
         if (!rating || !(name + ' ' + player.name + ' #' + jersey).toLowerCase().includes(query))
           return [];
         if (this.filter() === 'Checked in tonight' && !checked.has(player.id)) return [];
-        if (this.filter() === 'Fewer than 10 games' && rating.gp >= 10) return [];
+        const provisional = performanceShare(rating.gp) < 1;
+        if (this.filter() === 'Fewer than 10 games' && !provisional) return [];
         if (this.filter() === 'No games played' && rating.gp) return [];
         const form = rating.components[2]?.score ?? null;
         const initial = player.rating ?? 3;
@@ -52,10 +56,11 @@ export class AbilityRatings implements OnInit {
           Form: form,
           Games: rating.gp,
         }[sort];
-        return [{ player, rating, name, jersey, form, initial, value }];
+        return [{ player, rating, name, jersey, form, initial, value, provisional }];
       })
       .sort((a, b) => {
-        // Keep unplayed players at the bottom in both directions, even with an initial 5.
+        // Sort within each stage, keeping established players first in both directions.
+        const provisional = Number(a.provisional) - Number(b.provisional);
         const unplayed = Number(!a.rating.gp) - Number(!b.rating.gp);
         const missing = Number(a.value == null) - Number(b.value == null);
         const comparison =
@@ -63,6 +68,7 @@ export class AbilityRatings implements OnInit {
             ? a.name.localeCompare(b.name)
             : Number(a.value) - Number(b.value);
         return (
+          provisional ||
           unplayed ||
           missing ||
           direction * comparison ||

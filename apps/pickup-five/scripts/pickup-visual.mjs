@@ -807,8 +807,18 @@ async function review(browser, theme, role) {
       await ratings.locator('tr.entry').first().waitFor();
       assert.equal(await ratings.locator('tr.entry').count(), 11);
       assert.equal(await ratings.locator('tr.entry').last().locator('sup').innerText(), '*');
+      const guide = ratings.getByText('How points are calculated', { exact: true });
+      await guide.tap();
+      await ratings.getByText(/Performance weights are/).waitFor();
+      await guide.tap();
       await measure('ability-ratings', undefined, [1280, 768, 375, 320]);
-      await ratings.locator('button.player').first().tap();
+      const firstRating = ratings.locator('tr.entry').first();
+      await page.setViewportSize({ width: 1280, height: 844 });
+      await firstRating.locator('td:nth-child(4)').tap();
+      await ratings.locator('.detail').waitFor();
+      await firstRating.locator('.score').tap();
+      await ratings.locator('.detail').waitFor({ state: 'detached' });
+      await firstRating.locator('button.player').press('Enter');
       await ratings.getByText(/Limited coverage/).waitFor();
       await measure(
         'ability-breakdown',
@@ -820,9 +830,12 @@ async function review(browser, theme, role) {
         [1280, 375, 320],
       );
       await ratings.getByLabel('Filter players').selectOption('No games played');
-      await ratings.locator('button.player').tap();
+      await page.setViewportSize({ width: 320, height: 844 });
+      await ratings.locator('.score pf-icon').tap();
+      await button('Edit initial rating').tap();
       await ratings.getByLabel('Initial rating', { exact: true }).selectOption('4');
       await ratings.getByText('Ability 50* → 75*').waitFor();
+      await measure('ability-preview', undefined, [1280, 375, 320]);
       await button('Save initial rating').tap();
       await ratings.locator('.score').filter({ hasText: '75*' }).waitFor();
       await page.setViewportSize({ width: 375, height: 844 });

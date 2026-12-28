@@ -59,11 +59,32 @@
         </button>
       </div>
     </div>
+    <details>
+      <summary>How points are calculated</summary>
+      <p>
+        The initial rating of 1–5 starts a player at 0, 25, 50, 75 or 100 points. Each game shifts
+        10 percentage points of the rating to performance. After 10 games, only performance counts.
+      </p>
+      @for (metric of metrics; track metric[0]) {
+        <p>
+          <strong>{{ metric[0] }}</strong> · {{ metric[1] }}
+        </p>
+      }
+      <p>
+        Performance weights are 35% production, 30% adjusted wins, 20% recent form and 15%
+        plus/minus. Missing scores (—) are excluded and the remaining weights scale up.
+      </p>
+      <p>
+        Except for wins, scores compare players with the league and move toward 50 for small
+        samples. Points include each component’s weight and may differ slightly in total due to
+        rounding.
+      </p>
+    </details>
     <div class="caption">
       <span role="status"
         >{{ rows().length }} {{ rows().length === 1 ? 'player' : 'players' }}</span
       >
-      <span>* Provisional · No games played</span>
+      <span>* Provisional · Fewer than 10 games played</span>
     </div>
     <div class="card">
       <table aria-label="Player ability ratings">
@@ -88,15 +109,15 @@
           @for (row of rows(); track row.player.id) {
             @let r = row.rating;
             @let open = expanded() === row.player.id;
-            <tr class="entry" [class.open]="open">
+            <tr class="entry" [class.open]="open" (click)="toggle(row.player.id)">
               <td>
-                <button class="player" (click)="toggle(row.player.id)" [attr.aria-expanded]="open">
+                <button type="button" class="player" [attr.aria-expanded]="open">
                   <pf-face [id]="row.player.id" [avatar]="row.player.avatar" />
                   <span
                     ><strong>{{ row.name }}</strong>
                     <small
                       >#{{ row.jersey }} ·
-                      {{ !r.gp ? 'Unplayed' : r.gp < 10 ? 'Developing' : 'Established'
+                      {{ !r.gp ? 'Unplayed' : row.provisional ? 'Developing' : 'Established'
                       }}<span class="games"> · {{ r.gp }} GP</span></small
                     ></span
                   >
@@ -109,7 +130,7 @@
                 <div class="score">
                   <strong
                     ><span>{{ display(r.ability) }}</span>
-                    @if (!r.gp) {
+                    @if (row.provisional) {
                       <sup aria-label="Provisional">*</sup>
                     }</strong
                   ><pf-icon [name]="open ? 'up' : 'down'" />
