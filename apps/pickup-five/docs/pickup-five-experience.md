@@ -221,6 +221,8 @@ Outside the Open Night exception, sorting requires `allStats`. Apply the [rankin
 
 ### Awards
 
+Show the first ten players in the MVP standings, each individual award and the selected leaderboard. Longer lists expand independently with **Show all** and return to **Show first 10**. Rank the full field before limiting the display.
+
 One season selection controls the MVP Race, four individual awards, All-Pickup Teams and the leaderboard on one page. Reserve Individual Awards for achievements outside the leaderboard selector. Find the scoring leader under Leaderboard → Points per game. If no season exists, explain when awards will be available. Show current leaders while the season is active and winners after closure. Refresh results after publication or corrections. Share exact ties and show pending categories without a qualifying result. Expand an award to see its criteria, standings and player profiles.
 
 | Award | Selection |
@@ -237,7 +239,7 @@ The leaderboard selector offers points, three-pointers made, FG%, 3P%, FT%, rebo
 
 ### MVP Race
 
-Keep the Most Valuable Player card above Individual Awards. Its header shows the leaders and their score. Expand this card once to see qualification criteria and standings. Each player row opens a profile. Show the scoring explanation and each player's breakdown inline below the standings.
+Keep the Most Valuable Player card above Individual Awards. Its header shows the leaders and their score. Expand the card to see qualification criteria and standings. Each flat player row toggles that player's attendance, qualification progress and score breakdown in place without opening a profile. Keep the scoring explanation below the standings.
 
 Keep the [existing season scoring calculation](../domain/leaders/standings.ts). The owner can change the following qualification thresholds under Settings → Awards. Keep them independent of the minimums shared by season leaderboards and awards.
 

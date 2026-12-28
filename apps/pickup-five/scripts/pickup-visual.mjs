@@ -285,14 +285,14 @@ async function review(browser, theme, role) {
             assert.equal(body.night, 0);
           }
           const rows = body.ranked
-            ? state.league.players.slice(0, 5).map(({ id }, i) => ({
+            ? state.league.players.slice(0, 11).map(({ id }, i) => ({
                 id,
-                eligible: i < 4,
+                eligible: i < 9,
                 rank: i + 1,
-                movement: [0, 4, -2, 1, 0][i],
-                gp: 7,
-                wins: 5 - i,
-                complete: i < 4 ? 7 : 3,
+                movement: [0, 4, -2, 1][i] ?? 0,
+                gp: i < 5 ? 7 : 6,
+                wins: Math.max(0, 5 - i),
+                complete: i < 5 ? 7 : i < 9 ? 6 : 3,
                 attendance: 1,
                 mvp: 74.25 - i * 3,
                 raw: [12, 0.6, 0.5, 4, 1],
@@ -302,7 +302,7 @@ async function review(browser, theme, role) {
                 coverage: { pts: 10, reb: 10 },
                 defense: { games: 10, average: 2 + i },
                 advanced: { EFF: 12 - i, 'EFF games': 10 },
-                awardStats: { clutch: [9, 4, 4, 1, 2][i], appearances: i ? 6 : 1, winners: i },
+                awardStats: { clutch: [9, 4, 4, 1, 2][i] ?? 0, appearances: i ? 6 : 1, winners: i },
               }))
             : state.league.players.slice(0, 3).map(({ id }) => ({
                 id,
@@ -1592,15 +1592,25 @@ async function review(browser, theme, role) {
       await clutch.locator('summary').press('Enter');
       const mvp = page.locator('.race > details.mvp-card > summary');
       await mvp.tap();
-      const contenders = page.locator('.standings button');
+      const contenders = page.locator('.standings summary');
       await contenders.nth(4).waitFor();
-      assert.equal(await page.locator('.race details details').count(), 0);
-      assert.equal(await page.locator('.breakdown table:visible').count(), 5);
+      assert.equal(await contenders.count(), 10);
+      assert.equal(await page.locator('.podium .place').count(), 10);
+      const breakdown = page.locator('.standings .breakdown:visible');
+      assert.equal(await breakdown.count(), 0);
+      await contenders.first().tap();
+      await breakdown.waitFor();
+      assert.equal(await breakdown.locator('tbody tr').count(), 5);
       await measure(
         'mvp',
         async () => {
           await checkInlineRefresh();
-          await targets('.race summary, .standings button');
+          await targets('.race summary');
+          const rowStyle = await page.locator('.standings details[open]').evaluate((row) => {
+            const style = getComputedStyle(row);
+            return [style.borderRadius, style.borderLeftWidth, style.paddingLeft];
+          });
+          assert.deepEqual(rowStyle, ['0px', '0px', '0px']);
           const spacing = await page.locator('.scoring').evaluate((section) => {
             const heading = section.querySelector('h3').getBoundingClientRect();
             const first = section.querySelector('p').getBoundingClientRect();
@@ -1615,19 +1625,31 @@ async function review(browser, theme, role) {
             'Space around MVP scoring copy',
           );
           assert.ok(
-            await page
-              .locator('.breakdown table')
-              .evaluateAll((tables) =>
-                tables.every((table) => table.scrollWidth <= table.parentElement.clientWidth + 1),
-              ),
+            await breakdown
+              .locator('table')
+              .evaluate((table) => table.scrollWidth <= table.parentElement.clientWidth + 1),
           );
         },
         [1280, 768, 375, 320],
       );
       await page.locator('.scoring').scrollIntoViewIfNeeded();
       await capture('mvp-scores-320');
-      await page.locator('.breakdown').first().scrollIntoViewIfNeeded();
+      await breakdown.scrollIntoViewIfNeeded();
       await capture('mvp-breakdown-320');
+      await contenders.first().press('Enter');
+      await breakdown.waitFor({ state: 'hidden' });
+      await contenders.last().press('Space');
+      await breakdown.locator('.progress').waitFor();
+      await contenders.last().tap();
+      await breakdown.waitFor({ state: 'hidden' });
+      const showPlayers = page.locator('.standings .list-toggle');
+      await showPlayers.tap();
+      await contenders.nth(10).waitFor();
+      assert.equal(await contenders.count(), 11);
+      assert.equal(await page.locator('.podium .place').count(), 10);
+      await showPlayers.press('Enter');
+      await contenders.nth(10).waitFor({ state: 'detached' });
+      assert.equal(await contenders.count(), 10);
       await mvp.press('Enter');
       await contenders.first().waitFor({ state: 'hidden' });
       stage = 'leaderboards';

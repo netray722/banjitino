@@ -93,24 +93,24 @@
 .honor-roster h3 {
   margin-bottom: 12px;
 }
-.race details {
+.race .award-card {
   padding: 0 var(--list-inset);
   border-radius: 14px;
 }
-.race details[open] {
+.race .award-card[open] {
   padding-bottom: 12px;
 }
-.race details > summary {
+.race .award-card > summary {
   margin-inline: calc(-1 * var(--list-inset));
   margin-bottom: 0;
   padding-block: 12px;
   padding-inline: var(--list-inset) calc(var(--list-inset) + 28px);
   gap: var(--list-gap);
 }
-.race details > summary::after {
+.race .award-card > summary::after {
   right: var(--list-inset);
 }
-.race details[open] > summary {
+.race .award-card[open] > summary {
   margin-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
@@ -125,15 +125,25 @@
 .progress {
   font-size: 0.875rem;
 }
+.standings details {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.standings summary.player {
+  margin: 0;
+  padding-right: 22px;
+}
+.standings summary.player::after {
+  right: 2px;
+}
 .standings small {
   color: var(--soft);
 }
-.scoring,
-.breakdown {
+.scoring {
   padding-block: var(--list-inset);
   border-top: 1px solid var(--line);
-}
-.scoring {
   display: grid;
   gap: var(--list-gap);
 }
@@ -143,12 +153,8 @@
 .scoring strong {
   color: var(--fg);
 }
-.breakdowns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  column-gap: var(--section-gap);
-}
 .breakdown {
+  padding-bottom: var(--list-gap);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
@@ -177,6 +183,20 @@
   font-weight: 400;
   display: block;
 }
+@media (min-width: 640px) {
+  .breakdown {
+    padding-right: 22px;
+  }
+  .breakdown th span {
+    display: inline;
+    margin-left: 8px;
+  }
+}
+.race .list-toggle {
+  grid-column: 1 / -1;
+  width: 100%;
+  color: var(--accent);
+}
 .breakdown tbody tr:last-child > * {
   padding-bottom: 0;
   border-bottom: 0;
@@ -195,7 +215,7 @@
   .race {
     --list-inset: 12px;
   }
-  .race details > summary {
+  .race .award-card > summary {
     gap: 8px;
   }
 }

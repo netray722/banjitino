@@ -1,6 +1,6 @@
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { ChoiceSegments } from '../navigation/choice-segments.component';
-import { Component, inject, computed, signal, input, output } from '@angular/core';
+import { Component, inject, computed, signal, input, linkedSignal, output } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { filter, distinctUntilChanged, skip } from 'rxjs';
 import { Pickup, display } from '../pickup.service';
@@ -45,6 +45,10 @@ export class Leaders {
   protected readonly limits = computed(() => this.p.league().mvpMinimums ?? MVP_MINIMUMS);
   protected readonly minimum = computed(() => this.p.league().minimums[1]);
   protected readonly metric = signal('pts');
+  private readonly expandedLists = linkedSignal({
+    source: () => this.season().id,
+    computation: () => new Set<string>(),
+  });
   protected readonly metrics = [
     ['pts', 'Points per game'],
     ['tpm', '3-pointers made'],
@@ -101,6 +105,23 @@ export class Leaders {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.resultsChanged.emit());
+  }
+  protected playerList<T>(key: string, players: T[]) {
+    const expanded = this.expandedLists().has(key);
+    const limit = 10;
+    if (players.length <= limit) return { key, visible: players };
+    return {
+      key,
+      expanded,
+      visible: expanded ? players : players.slice(0, limit),
+      label: expanded ? `Show first ${limit}` : `Show all ${players.length} players`,
+    };
+  }
+  protected toggleList(key: string) {
+    const next = new Set(this.expandedLists());
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    this.expandedLists.set(next);
   }
   protected qualification(r: BoardRow) {
     const min = this.limits();
