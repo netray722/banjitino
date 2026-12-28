@@ -300,7 +300,7 @@ The starting assessment of a **player’s** skill on a scale of 1 to 5. Its infl
 An estimate of a **player’s** recent performance based on complete **box scores** among their last ten games.
 
 **Unplayed**, **Developing** and **Established**\
-The three stages of an **ability rating**. An unplayed player has no games, a developing player has played one to nine games and an established player has played at least ten. An established rating can still have limited **box score** coverage.
+The three stages of an **ability rating**. An unplayed player has no games, a developing player has played one to nine games and an established player has played at least ten. An asterisk marks both unplayed and developing ratings as provisional while the initial rating still contributes. An established rating can still have limited **box score** coverage.
 
 **Box score**\
 Individual statistics for a game. A **draft** is work in progress, while a **published box score** contributes to the official record.
