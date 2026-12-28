@@ -1126,8 +1126,17 @@ test('enforce expiry boundaries, protected roles and immediate permission change
     name: 'Admin',
     permissions: ['allStats', 'viewRankings'],
   });
-  await p.post('viewBoard', { ranked: true });
+  const privateView = (await p.get()).league;
+  assert.equal(privateView.nights.length, 0);
+  const version = privateView.seasons[0].awardVersion;
+  assert.ok(version);
+  const ranked = await p.post('viewBoard', { ranked: true, awards: true, season: 1 });
+  assert.ok(ranked.rows.length && ranked.rows.every((row) => row.defense && !row.games.length));
+  assert.equal((await p.get()).league.seasons[0].awardVersion, version);
+  await owner.post('backfill', { id: 2, teams: [[3], [4]], winner: 0 });
+  assert.notEqual((await p.get()).league.seasons[0].awardVersion, version);
   await owner.post('saveRole', { role: 'admin', name: 'Admin', permissions: ['court'] });
+  assert.equal((await p.get()).league.seasons[0].awardVersion, undefined);
   await p.post('viewBoard', { ranked: true }, 403);
   await p.post('viewBoard', {}, 403);
   await p.post('viewBoard', { personal: true }, 403);

@@ -175,20 +175,40 @@ it('shows Ability Ratings independently of statistics and ranking permissions', 
   await fixture.whenStable();
   expect(views()).toContain('Ability Ratings');
   expect(views()).not.toContain('Leaderboards');
+  expect(views()).not.toContain('Awards');
 });
 
-it('lists only Season Nights for authorized nightly leaderboards', () => {
+it('combines rankings in one private season view even after selecting a night', async () => {
   const { pickup, state, send } = nightFixture();
   vi.spyOn(pickup, 'can').mockReturnValue(true);
-  pickup.playersView.set('Leaderboards');
+  vi.spyOn(pickup, 'season').mockReturnValue(state().seasons[0]);
+  pickup.playersView.set('Awards');
   TestBed.inject(PlayerListState).filters().period.set('Night');
   const fixture = TestBed.createComponent(Players);
   fixture.detectChanges();
   const root: HTMLElement = fixture.nativeElement;
-  expect(root.querySelectorAll('select[aria-label="Night"] option')).toHaveLength(1);
+  const views = root.querySelector('.views')!.textContent;
+  expect(views).toContain('Awards');
+  expect(views).not.toMatch(/Leaderboards|MVP Race/);
+  expect(root.querySelector('[aria-label="Night"], [aria-label="Period"]')).toBeNull();
+  expect(root.querySelector('[aria-label="Season"]')).toBeTruthy();
   expect(send).toHaveBeenCalledWith(
-    expect.objectContaining({ ranked: true, night: state().nights[1].id }),
+    expect.objectContaining({ ranked: true, awards: true, night: 0, season: 1 }),
   );
+  await fixture.whenStable();
+  const update = structuredClone(state());
+  update.nights[0].games[0].published = { ...BLANK, complete: true };
+  state.set(update);
+  await fixture.whenStable();
+  expect(send).toHaveBeenCalledTimes(1);
+  const published = structuredClone(update);
+  published.nights[1].games[0].published = { ...BLANK, complete: true };
+  state.set(published);
+  await fixture.whenStable();
+  expect(send).toHaveBeenCalledTimes(2);
+  state.set(structuredClone(published));
+  await fixture.whenStable();
+  expect(send).toHaveBeenCalledTimes(2);
 });
 
 describe('Players', () => {

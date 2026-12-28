@@ -125,7 +125,7 @@ Allow organizers with **Edit history** to correct a night’s type even after ga
 
 Recalculate affected statistics, standings, attendance and awards after a successful correction. For example, moving a Season Night to an Open Night removes its games and attendance from the season. Each game still counts once in Career.
 
-Apply the new visibility rules when the correction succeeds. Moving a night to a season ends shared access to its player statistics and makes its leaderboard available to authorized viewers. Moving it to Open Night shares its published statistics immediately and removes its leaderboard. Recheck access on direct links and refresh, and clear any newly restricted results from the current view.
+Apply the new visibility rules when the correction succeeds. Moving a night to a season ends shared access to its player statistics and includes eligible results in season awards. Moving it to Open Night shares its published statistics immediately and removes its results from season awards. Recheck access on direct links and refresh, and clear any newly restricted results from the current view.
 
 ### Existing seasons
 
@@ -147,7 +147,7 @@ When the Player role has **Edit own profile**, show the same My Profile editor i
 
 ## Players
 
-Offer My Progress, Roster, Statistics, [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy), Leaderboards, MVP Race and Awards according to the [viewer's permissions](pickup-five-permissions.md#players-access-checks). A standard Player sees Statistics, My Progress, Roster and their own Advanced Stats. Keep My Progress available to linked administrators with personal statistics access. Use secondary tabs where they fit and a labeled view selector on narrow screens. Omit the selector when only one view is available.
+Offer My Progress, Roster, Statistics, [Advanced Stats](pickup-five-advanced-stats.md#views-and-privacy) and Awards according to the [viewer's permissions](pickup-five-permissions.md#players-access-checks). A standard Player sees Statistics, My Progress, Roster and their own Advanced Stats. Keep My Progress available to linked administrators with personal statistics access. Use secondary tabs where they fit and a labeled view selector on narrow screens. Omit the selector when only one view is available.
 
 | First visit this session                                    | Open        |
 | ----------------------------------------------------------- | ----------- |
@@ -191,7 +191,7 @@ Statistics rows and leaderboard entries lead to the same player profile as Roste
 
 On player profiles, put Attendance in its own panel. Show totals without a disclosure arrow when the viewer cannot see dates. Require both shared results and historical lineups for [Chemistry and Rivals](#chemistry-and-rivals). These lists describe the selected player.
 
-Use the [My Progress layout](#overview-layout) for authorized profiles opened from Roster, Statistics and Leaderboards. Keep the player's name and Back button above the section controls, and show the card only on Overview. Viewers without access to a player's stats see the standalone card with permitted participation totals. Keep account credentials and sign-in settings in [My Account](#my-account).
+Use the [My Progress layout](#overview-layout) for authorized profiles opened from Roster, Statistics and Awards. Keep the player's name and Back button above the section controls, and show the card only on Overview. Viewers without access to a player's stats see the standalone card with permitted participation totals. Keep account credentials and sign-in settings in [My Account](#my-account).
 
 ### Statistics and rankings
 
@@ -205,7 +205,7 @@ Show one Open Night at a time. The Open Nights filter in History finds individua
 
 When switching between Statistics and Advanced Stats in either direction, keep Night selected and carry over the selected Open Night while it remains accessible. This also applies when the member arrived through Court or History. If they choose a different Open Night in either view, use that selection when they switch back.
 
-Exclude Open Nights from Leaderboards for all roles, including Admin and Owner. Show no podiums, rank numbers or category leaders for an Open Night. Keep Season Night and season leaderboards under their existing permissions and qualification rules. Open Nights remain excluded from season awards and the MVP Race.
+Keep Awards private to the owner and members with both league statistics and ranking access. Offer only current and past seasons. Night and Career remain available in Statistics. Never include an Open Night in season results.
 
 For personal and league-wide access, open Statistics on the current season's **Per Game** table, falling back to Career when there is no season. Offer Night, Season including past seasons, and Career. List every visible night, including nights the member missed. For members with only Open Night access, limit the selector to individual Open Nights.
 
@@ -219,19 +219,26 @@ Include every player who appeared in the selected period, including guests and p
 
 Outside the Open Night exception, sorting requires `allStats`. Apply the [ranking permission](pickup-five-permissions.md#players-access-checks) to every ranked view and highlights naming leaders. A sorted table alone shows no rank numbers.
 
-| View         | Content                                                                                                                                                                                      |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Leaderboards | Show the top three places with avatars, then compact ranked rows. Include points, three-pointers made, FG%, 3P%, FT%, rebounds, assists, steals, blocks, win percentage, EFF and plus/minus. |
-| MVP Race     | Show seasonal standings, qualification progress and a score breakdown.                                                                                                                       |
-| Awards       | Select a current or past season. Show category winners, including ties, and applicable qualification minimums. If no season exists, explain when awards will be available.                     |
+### Awards
 
-Show the metric, unit, period and applicable game or shooting-attempt minimum. Give equal results the same rank and include tied winners. Never pad an empty podium. Show when nobody qualifies.
+One season selection controls the MVP Race, five other individual awards, All-Pickup Teams and the leaderboard on one page. If no season exists, explain when awards will be available. Show current leaders while the season is active and winners after closure. Refresh results after publication or corrections. Share exact ties and show pending categories without a qualifying result. Expand an award to see its criteria, standings and player profiles.
 
-Clutch Player uses the highest [Clutch Impact](pickup-five-advanced-stats.md#clutch) per appearance among players meeting the configured clutch minimum. The Closer counts verified game-winning shots, including finishes outside the clutch window. Require at least one. All-Around Ace rewards the highest average EFF with enough recorded games. Show each award’s criterion beside its winner. Iron Man counts all appearances, including games without a box score.
+| Award | Selection |
+| --- | --- |
+| Most Valuable Player | Highest qualified [MVP score](#mvp-race). Retain provisional progress and score breakdowns. |
+| Defensive Player | Highest average sum of steals, blocks and defensive rebounds. Count games with all three known toward the season minimum. |
+| Scoring Champion | Highest points per recorded game, subject to the season minimum. |
+| Clutch Player | Highest [Clutch Impact](pickup-five-advanced-stats.md#clutch) per appearance among players meeting the configured clutch minimum. |
+| Most Improved | Largest positive gain in EFF per game from the immediately preceding season. Require the season minimum of games with EFF in each season. |
+| Iron Man | Most appearances, including games without a box score. |
+
+Select the **All-Pickup First Team** from the first five qualified MVP candidates and the **Second Team** from the next five. Ignore positions. For team selection only, break MVP ties by more complete games, higher EFF per game and finally lower player ID. Leave unfilled places vacant.
+
+The leaderboard selector offers points, three-pointers made, FG%, 3P%, FT%, rebounds, assists, steals, blocks, win percentage, EFF, plus/minus and verified game-winning shots. Require at least one verified finish for the last category. Show the applicable minimum, unit and top three places with avatars, followed by compact ranked rows. Show when nobody qualifies.
 
 ### MVP Race
 
-Keep the [existing season scoring calculation](../domain/leaders/standings.ts). The owner can change the following qualification thresholds under Settings → Awards. Keep them independent of the nightly leaderboard minimums and the minimums shared by season leaderboards and awards.
+Keep the [existing season scoring calculation](../domain/leaders/standings.ts). The owner can change the following qualification thresholds under Settings → Awards. Keep them independent of the minimums shared by season leaderboards and awards.
 
 | Requirement                                         | Default |
 | --------------------------------------------------- | ------: |
@@ -315,7 +322,7 @@ Use a simple dropdown for 5–15 choices. At 16 or more, add one search field wi
 
 On desktop, open beside the trigger and keep the menu within the viewport. On phones, open long lists in an accessibly labeled bottom sheet. Focus the sheet when it opens by touch so the keyboard stays closed until the member taps search. Support arrows, Enter, Escape and touch. Dismissal preserves the value and restores focus. Keep actions in action menus.
 
-**Acceptance check.** The 12 leaderboard metrics and 15 correction statistics open without search. A 16th choice enables search. Verify the selected row remains visible and the keyboard stays closed when opening the 20 chart metrics by touch.
+**Acceptance check.** The 13 leaderboard metrics and 15 correction statistics open without search. A 16th choice enables search. Verify the selected row remains visible and the keyboard stays closed when opening the 20 chart metrics by touch.
 
 The whole heading toggles each independent section. Rotate the right chevron over 180 ms unless motion is reduced. Restore ordinary sections when returning in the same session. Start sensitive and destructive sections collapsed and clear remembered state at sign-out. Give checkboxes a 20 px outline, contrasting tick, independent focus ring and a clickable row at least 44 px tall. Use switches for immediate settings.
 
@@ -331,7 +338,7 @@ Keep headings, filters and navigation in place while data arrives. On first load
 
 During a refresh of the same view and period, keep authorized data visible and show progress inside the existing refresh control. Clear restricted content immediately on sign-out or loss of access. On failure, offer a retry and identify any retained results as out of date.
 
-**Acceptance check.** Slow the connection and open Statistics, Leaderboards and MVP Race. The controls stay in place. Show no temporary zero totals or empty states. After loading, distinguish “No games yet” from “No matching players” and show only the applicable message.
+**Acceptance check.** Slow the connection and open Statistics and Awards. The controls stay in place. Show no temporary zero totals or empty states. After loading, distinguish “No games yet” from “No matching players” and show only the applicable message.
 
 ## Sign-in and Profile
 

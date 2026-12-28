@@ -283,29 +283,6 @@ async function review(browser, theme, role) {
             assert.ok(body.ranked);
             assert.equal(body.season, 1);
             assert.equal(body.night, 0);
-            const rows = state.league.players.slice(0, 3).map(({ id }, i) => ({
-              id,
-              gp: 12 + i,
-              wins: 9,
-              averages: { pts: 9 - i, reb: 4 + i, ast: 3 - i },
-              coverage: { pts: 11, reb: 11, ast: 11 },
-              defenseGames: 11,
-              advanced: {
-                STOCKS: 1 + i,
-                'FG attempts': 42,
-                'FG%': 0.6 - i / 10,
-                '3P attempts': 24,
-                '3P%': 0.3 + i / 10,
-                'EFF games': 11,
-                EFF: 12 - i,
-              },
-              awardStats: {
-                clutch: [9, 4, 4][i],
-                appearances: [1, 5, 6][i],
-                winners: [1, 2, 3][i],
-              },
-            }));
-            return route.fulfill({ json: { role: state.role, rows } });
           }
           const rows = body.ranked
             ? state.league.players.slice(0, 5).map(({ id }, i) => ({
@@ -322,8 +299,10 @@ async function review(browser, theme, role) {
                 percentiles: [80, 65, 70, 65, 90],
                 weights: [40, 25, 15, 10, 10],
                 averages: { pts: 10 - i },
-                coverage: { pts: 10 },
-                advanced: {},
+                coverage: { pts: 10, reb: 10 },
+                defense: { games: 10, average: 2 + i },
+                advanced: { EFF: 12 - i, 'EFF games': 10 },
+                awardStats: { clutch: [9, 4, 4, 1, 2][i], appearances: i ? 6 : 1, winners: i },
               }))
             : state.league.players.slice(0, 3).map(({ id }) => ({
                 id,
@@ -1556,7 +1535,7 @@ async function review(browser, theme, role) {
       await measure('advanced-clutch', checkInlineRefresh, [1280, 375, 320]);
       assert.equal(await marker(), '""');
       await page.getByLabel('Player view', { exact: true }).selectOption('Awards');
-      const clutch = page.locator('.awards article').filter({ hasText: 'Clutch Player' });
+      const clutch = page.locator('.awards details').filter({ hasText: 'Clutch Player' });
       await clutch.getByText('Taylor, Alex', { exact: true }).waitFor();
       const checkSeasonList = async (selector) => {
         await checkInlineRefresh();
@@ -1566,7 +1545,7 @@ async function review(browser, theme, role) {
         );
         assert.equal(await page.locator('select[aria-label="Season"]').count(), 1);
         const spacing = await page.locator(selector).evaluate((list) => {
-          const item = list.querySelector('article, summary');
+          const item = list.querySelector('summary');
           const style = getComputedStyle(item);
           return [getComputedStyle(list).rowGap, style.paddingTop, style.paddingLeft];
         });
@@ -1576,8 +1555,41 @@ async function review(browser, theme, role) {
           page.viewportSize().width <= 540 ? '12px' : '16px',
         ]);
       };
-      await measure('awards', () => checkSeasonList('.awards'), [1280, 768, 375, 320]);
-      await page.getByLabel('Player view', { exact: true }).selectOption('MVP Race');
+      await measure(
+        'awards',
+        async () => {
+          await checkSeasonList('.awards');
+          const headings = await page
+            .locator('.honor-roster h3')
+            .evaluateAll((items) =>
+              items.map((item) => item.clientHeight / parseFloat(getComputedStyle(item).fontSize)),
+            );
+          assert.equal(headings.length, 2);
+          assert.ok(
+            headings.every((height) => height < 2),
+            'Team headings must fit on one line',
+          );
+        },
+        [1280, 768, 375, 320],
+      );
+      await clutch.locator('summary').press('Enter');
+      await clutch.locator('button').first().waitFor();
+      await page.setViewportSize({ width: 1280, height: 844 });
+      for (const selector of [
+        '.mvp-card button',
+        '.awards button:visible',
+        '.honor-roster button',
+        '.podium button',
+      ]) {
+        const row = page.locator('app-leaders ' + selector).first();
+        const background = () => row.evaluate((el) => getComputedStyle(el).background);
+        await page.mouse.move(0, 0);
+        const initial = await background();
+        await row.hover();
+        assert.equal(await background(), initial, selector + ' changed background on hover');
+      }
+      await clutch.locator('summary').press('Enter');
+      await page.locator('details[pfRemember="mvp-race"] > summary').click();
       const contenders = page.locator('.standings summary');
       await contenders.nth(4).waitFor();
       await measure(
@@ -1592,9 +1604,6 @@ async function review(browser, theme, role) {
       await page.locator('.standings table:visible').waitFor();
       await contenders.first().press('Enter');
       stage = 'leaderboards';
-      await page
-        .getByLabel('Player view', { exact: true })
-        .selectOption('Leaderboards', { force: true });
       const places = page.locator('app-leaders .place');
       await places.nth(4).waitFor();
       await page.setViewportSize({ width: 1280, height: 844 });

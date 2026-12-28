@@ -47,9 +47,7 @@ export class Players implements OnInit {
   protected readonly selectedSeason = this.filters.selectedSeason;
   protected readonly selectedNight = this.filters.selectedNight;
   protected readonly period = this.filters.period;
-  protected readonly seasonOnly = computed(
-    () => this.tab() === 'MVP Race' || this.tab() === 'Awards',
-  );
+  protected readonly seasonOnly = computed(() => this.tab() === 'Awards');
   private defaultPeriod() {
     if (this.openOnly()) return 'Night';
     return this.season() || this.seasonOnly()
@@ -83,7 +81,7 @@ export class Players implements OnInit {
     ...(this.hasStatistics() ? ['Statistics'] : []),
     ...(this.p.rankings() || this.ownStats() || this.hasOpenNight() ? ['Advanced Stats'] : []),
     ...(this.p.can('ratings') ? ['Ability Ratings'] : []),
-    ...(this.p.rankings() ? ['Leaderboards', 'MVP Race', 'Awards'] : []),
+    ...(this.p.rankings() ? ['Awards'] : []),
   ]);
   protected readonly tab = computed(() => {
     const remembered = this.p.playersView();
@@ -116,7 +114,10 @@ export class Players implements OnInit {
           a.name.localeCompare(b.name),
       ),
   );
-  protected readonly season = computed(() => this.selectedSeason() || this.p.season()?.id || 0);
+  protected readonly currentSeason = computed(
+    () => this.p.league().seasons.find((s) => s.id === this.selectedSeason()) ?? this.p.season(),
+  );
+  protected readonly season = computed(() => this.currentSeason()?.id ?? 0);
   protected readonly openOnly = computed(
     () =>
       !this.ownStats() &&
@@ -127,9 +128,7 @@ export class Players implements OnInit {
   protected readonly nights = computed(() =>
     this.p
       .league()
-      .nights.filter((n) =>
-        this.openOnly() ? n.season === 0 : this.tab() !== 'Leaderboards' || n.season > 0,
-      )
+      .nights.filter((n) => !this.openOnly() || n.season === 0)
       .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
   );
   protected readonly currentNight = computed(() =>
@@ -241,8 +240,8 @@ export class Players implements OnInit {
     const ok = await this.p.send({
       type: 'viewBoard',
       personal: this.personalTable(),
-      ranked: this.tab() !== 'Statistics',
-      awards: this.tab() === 'Awards',
+      ranked: this.seasonOnly(),
+      awards: this.seasonOnly(),
       season: this.period() === 'Season' ? this.season() : 0,
       night: this.period() === 'Night' ? this.night() : 0,
     });

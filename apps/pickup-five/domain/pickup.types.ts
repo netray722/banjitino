@@ -180,6 +180,8 @@ export interface Awards {
   win: number;
 }
 export interface Season {
+  /** Snapshot-only change marker for ranking viewers with filtered game history. */
+  awardVersion?: string;
   cardEdition?: number;
   layout?: 'Arena' | 'Ticket' | 'Blacktop';
   id: number;
@@ -234,7 +236,8 @@ export interface Appearance {
 }
 export interface BoardRow {
   awardStats?: { clutch?: number; appearances: number; winners: number; total: number };
-  defenseGames?: number;
+  defense?: { games: number; average?: number };
+  improvement?: number;
   id: number;
   gp: number;
   wins: number;

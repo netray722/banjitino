@@ -1,5 +1,6 @@
 import type { Command, League } from '../domain/pickup.types';
 import { board, statisticsRows } from '../domain/leaders/standings';
+import { seasonComparisons } from '../domain/leaders/season-awards';
 import { clutchAwards } from '../domain/advanced/game-evidence';
 import { requireRule } from '../domain/scorebook/box-score';
 import type { LeagueViewer } from '../domain/membership/membership.types';
@@ -37,8 +38,10 @@ export function playerStatistics(league: League, viewer: LeagueViewer, data: Com
     : statisticsRows(nights)
         .filter((row) => !personal || row.id === viewer.subject)
         .sort((a, b) => a.id - b.id);
-  const awards =
-    ranked && data['awards'] === true && season && !night ? clutchAwards(nights) : undefined;
+  const awardSeason =
+    ranked && data['awards'] === true && typeof season === 'number' && !night ? season : 0;
+  const awards = awardSeason ? clutchAwards(nights) : undefined;
+  const compare = awardSeason ? seasonComparisons(league, awardSeason) : undefined;
   return rows.map((r) => {
     // Never include teammates, opponents or individual game histories in the table.
     const { id, gp, wins, complete, totals, averages, coverage, advanced } = r;
@@ -47,7 +50,7 @@ export function playerStatistics(league: League, viewer: LeagueViewer, data: Com
       ...r,
       games: [],
       awardStats: awards?.get(id),
-      defenseGames: r.games.filter((g) => g.stats.stl != null && g.stats.blk != null).length,
+      ...compare?.(r),
     };
   });
 }
