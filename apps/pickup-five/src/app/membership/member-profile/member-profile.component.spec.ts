@@ -23,9 +23,10 @@ it('keeps the emergency session separate from a personal account', async () => {
   expect(fixture.nativeElement.textContent).not.toContain('Delete account');
 });
 
-async function profile(preview = false, ownProfile = true) {
+async function profile(preview = false, ownProfile = true, shadesOf?: string) {
   const saveProfile = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
   const player = {
+    shadesOf,
     id: 3,
     jersey: 12,
     name: 'Test Player',
@@ -92,6 +93,17 @@ it('opens directly in editing mode, keeps a failed draft and retries without edi
   expect(saveProfile).toHaveBeenCalledTimes(2);
   expect(root.querySelector('pf-avatar-editor')).not.toBeNull();
   expect(root.textContent).not.toContain('Save');
+});
+
+it('leaves a previous match out of the draft until new positions are saved', async () => {
+  const { root, click } = await profile(false, true, 'Scottie Pippen');
+  expect(root.querySelector('.shades b')?.textContent).toBe('Scottie Pippen');
+  await click('Wing');
+  await click('Guard');
+  expect(root.querySelector('.shades b')?.textContent).toBe('Updates on save');
+  await click('Guard');
+  await click('Wing');
+  expect(root.querySelector('.shades b')?.textContent).toBe('Scottie Pippen');
 });
 
 it('defaults to showing the comparison and previews, cancels and saves an opt-out', async () => {

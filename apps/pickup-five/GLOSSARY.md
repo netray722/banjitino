@@ -284,7 +284,7 @@ A **player’s** total **career nights**, starting at zero with no upper limit. 
 How a **member** describes their approach to basketball, such as Playmaker or Sharpshooter. It is a personal choice independent of their **preferred positions** and **ability rating**.
 
 **Shades of**\
-A comparison between a **player’s** recorded tendencies and the playing styles of current and former NBA stars. The **player card** features the primary match, which is independent of the player’s chosen **playstyle** and **ability rating**.
+A comparison between a **player’s** recorded tendencies and NBA stars who share at least one of their **preferred positions**, or any star if they have no preference. The **player card** features the primary match, which is independent of the player’s chosen **playstyle** and **ability rating**.
 
 **Preferred positions**\
 The roles a **player** prefers on the court. A **player** can choose any combination of Guard, Wing and Big.

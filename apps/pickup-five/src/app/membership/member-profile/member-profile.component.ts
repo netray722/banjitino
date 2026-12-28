@@ -41,6 +41,16 @@ export class MemberProfile implements OnInit {
   protected readonly avatar = signal(startingAvatar(0));
   protected readonly playstyle = signal<Appearance['playstyle']>('All-around');
   protected readonly showComparison = signal(true);
+  protected readonly comparisonPending = computed(() => {
+    const player = this.player();
+    if (!player || !this.allowed() || !this.showComparison()) return false;
+    return (
+      player.shadesOf === null ||
+      (!!player.shadesOf &&
+        (this.chosen().length !== player.positions.length ||
+          this.chosen().some((position) => !player.positions.includes(position))))
+    );
+  });
   protected readonly card = computed(() => {
     const player = this.player();
     return player && this.allowed()

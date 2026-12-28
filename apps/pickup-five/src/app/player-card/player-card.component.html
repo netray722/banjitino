@@ -57,7 +57,9 @@
         </svg>
         Shades of
       </span>
-      @if (v.shadesOf) {
+      @if (comparisonPending()) {
+        <b>Updates on save</b>
+      } @else if (v.shadesOf) {
         <b>{{ v.shadesOf }}</b>
       } @else {
         <span class="mystery" aria-hidden="true">
@@ -68,7 +70,7 @@
           ???
         </span>
         <span class="sr-only"
-          >NBA comparison locked until five games with complete published stats</span
+          >NBA comparison needs five complete published games and recorded contributions</span
         >
       }
     }

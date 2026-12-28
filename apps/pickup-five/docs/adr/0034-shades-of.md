@@ -6,7 +6,7 @@ The [player card](0027-simple-player-card.md) keeps individual performance priva
 
 Launch with 60 curated profiles spanning current NBA stars and legends, including players who combine several styles. Games to 17 differ enough from NBA games that handcrafted profiles let us describe a style more directly than comparing box score averages across the two formats. For example, frequent three-point attempts can suggest a similar shot selection even when shooting percentages differ.
 
-Keep the member’s chosen Playstyle on the card. The comparison conveys no rank or ability rating and has no effect on level or season border.
+Use the [current preferred positions](../pickup-five-experience.md#shades-of) to limit who can appear in all three matches. A player who chooses Guard and Wing wants to know which guards or wings share their tendencies, even if a center is statistically closer. Leave the pool open for players who have no position preference. Keep the member’s chosen Playstyle on the card. The comparison conveys no rank or ability rating and has no effect on level or season border.
 
 ## Privacy
 

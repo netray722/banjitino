@@ -29,5 +29,6 @@ export class PlayerCard {
     return Math.max(5.3, Math.min(ticket ? 13 : 13.8, width / Math.max(length, 1))) + 'cqw';
   });
   readonly roster = input(false);
+  readonly comparisonPending = input(false);
   readonly self = input(false);
 }
