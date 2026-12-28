@@ -35,20 +35,16 @@ async function account(owner: boolean) {
   return { el, send };
 }
 
-it('saves an available owner jersey separately from a pending name change', async () => {
+it('keeps the jersey shortcut and directs the owner to the full roster editor', async () => {
   const { el, send } = await account(true);
   const select = el.querySelector('select')!;
   expect(select.value).toBe('0');
   expect(select.querySelector('option[value="12"]')).toBeNull();
-  el.querySelector<HTMLInputElement>('input[name=name]')!.value = 'New Name';
+  expect(el.textContent).toContain('Manage roster');
+  expect(el.textContent).not.toContain('approval');
   select.value = '23';
   select.form!.requestSubmit();
   expect(send).toHaveBeenCalledWith({ type: 'setOwnJersey', jersey: 23 }, 'Jersey number saved');
-  el.querySelector<HTMLInputElement>('input[name=name]')!.form!.requestSubmit();
-  expect(send).toHaveBeenLastCalledWith(
-    { type: 'requestProfile', name: 'New Name' },
-    'Request submitted',
-  );
 });
 
 it('keeps jersey approval for other members', async () => {

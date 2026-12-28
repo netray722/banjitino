@@ -8,15 +8,16 @@
           <summary>League information</summary>
           @if (p.owner()) {
             <app-owner-jersey />
-            <p>Registered name changes need approval.</p>
+            <p>
+              To edit your full profile, open Players → Roster → Manage roster and select Edit
+              beside your name.
+            </p>
           } @else {
             <p>Registered name and jersey changes need approval.</p>
-          }
-          <form class="stack" #request (submit)="$event.preventDefault(); requestChange(request)">
-            <label
-              >Registered name<input name="name" required maxlength="60" [value]="v.name"
-            /></label>
-            @if (!p.owner()) {
+            <form class="stack" #request (submit)="$event.preventDefault(); requestChange(request)">
+              <label
+                >Registered name<input name="name" required maxlength="60" [value]="v.name"
+              /></label>
               <label
                 >Jersey number<input
                   name="jersey"
@@ -26,11 +27,9 @@
                   max="999"
                   [value]="v.jersey"
               /></label>
-            }
-            <button [disabled]="p.busy()">
-              {{ p.owner() ? 'Request name change' : 'Request approval' }}
-            </button>
-          </form>
+              <button [disabled]="p.busy()">Request approval</button>
+            </form>
+          }
         </details>
       }
       @if (m?.requests?.length) {

@@ -359,9 +359,9 @@ Use [the current season’s card design](adr/0027-simple-player-card.md#seasonal
 
 Open **My Account** directly from the avatar menu. Remove the gear from My Profile. Group sign-in and security options, league information and **My requests** here. Keep [Delete account](pickup-five-membership.md#delete-account) separate and collapsed.
 
-Under **League information**, the linked owner can choose an available jersey number and select **Save jersey number**. Apply it immediately to the roster and card. Offer the same control under **Players → Roster → Manage roster → Edit jersey** on the owner’s row. For other players the owner uses **Edit**.
+Under **Players → Roster → Manage roster**, show the owner the same **Edit** button and player editor on every active row, including their own. **Save profile** applies the display name, nickname, jersey number, initial rating and positions directly. Keep the owner's **Save jersey number** shortcut in **My Account → League information**.
 
-Members with profile editing access can request a registered name change. Other members also need approval for their own jersey changes. Keep pending values off the card until approval. Approving a name-only request preserves the current jersey number. Show the member’s own profile and statistics requests with their status and any review reason. Preserve account access for members without card editing permission. Keep owner recovery and read-only preview restrictions in place.
+Other members with profile editing access can request changes to their own registered name and jersey number. Keep pending values off the card until approval. Approving a name-only request preserves the current jersey number. Show the member’s own profile and statistics requests with their status and any review reason. Preserve account access for members without card editing permission. Keep owner recovery and read-only preview restrictions in place.
 
 ## History and Roster
 

@@ -475,7 +475,7 @@ const newAppearance = {
   playstyle: 'Rebounder',
 };
 
-test('only the owner can directly change their own jersey, independently of name reviews', async (t) => {
+test('only the owner can edit their own full roster profile and use the jersey shortcut', async (t) => {
   const { owner, client } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
   const me = client();
@@ -483,8 +483,17 @@ test('only the owner can directly change their own jersey, independently of name
   const email = 'jersey@example.test';
   await claim(owner, me, 3, email);
   await claim(owner, admin, 4, 'reviewer@example.test');
+  const player = {
+    name: 'Jordan Lee',
+    nickname: 'Jo',
+    positions: ['Guard', 'Big'],
+    rating: 5,
+    jersey: 23,
+  };
+  await me.post('profile', { id: 3, player }, 403);
   await me.post('setOwnJersey', { jersey: 21 }, 403);
   await owner.post('assign', { id: 4, role: 'admin' });
+  await admin.post('profile', { id: 4, player }, 403);
   await admin.post('setOwnJersey', { jersey: 21 }, 403);
   await owner.post('transfer', { id: 3 });
   await me.post('signIn', { email, password });
@@ -495,6 +504,13 @@ test('only the owner can directly change their own jersey, independently of name
   assert.deepEqual(saved.league.players[0], { ...before, jersey: 21 });
   assert.equal(saved.league.players[1].jersey, 12);
   assert.deepEqual(saved.membership.requests, []);
+  await me.post('profile', { id: 3, player: { ...player, jersey: 12 } }, 400);
+  await me.post('profile', { id: 3, player });
+  const edited = await me.get();
+  assert.deepEqual(edited.league.players[0], { ...before, ...player });
+  assert.deepEqual(edited.league.players[1], saved.league.players[1]);
+  assert.deepEqual(edited.membership.requests, []);
+  await me.preview({ type: 'profile', id: 3, player, revision: edited.revision }, 403);
   await me.post('profile', {
     id: 4,
     player: { name: 'Jordan', positions: [], jersey: 0, rating: 3 },

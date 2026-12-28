@@ -37,7 +37,7 @@ The table shows [approved defaults](pickup-five-membership.md#default-capabiliti
 ## How to read the table
 
 - **Personal editing and roster management.** Give Players `ownProfile` to customize My Profile. The separate `profile` permission lets a role edit other players’ roster records and opens Settings → Members → Reviews for name and jersey requests.
-- **Direct jersey changes.** Only the linked owner can save their own jersey number directly. Check ownership on the server, enforce availability and log the change. This action changes only the number and grants no self-review rights.
+- **Owner roster edits.** Only the linked owner can edit their own roster record directly. Use the same editor, validation and activity log as for other players. Check ownership on the server. This grants no self-review rights.
 - **Effective role.** Apply all currently authorized permissions automatically. No mode selector. Recheck every request and clear stale private views when authority changes.
 - **Permissions can work together.** Starting a game uses Manage teams. Registering and immediately checking someone in requires both Register and Check in. Publishing a changed draft requires Edit and Publish. See [action checks](../domain/organizer/authorize.ts).
 - **Public** is the signed-out state and cannot be assigned as a member role.
