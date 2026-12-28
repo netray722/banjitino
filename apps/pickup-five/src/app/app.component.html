@@ -13,7 +13,7 @@
   }
   @if (p.preview()) {
     <div class="preview" role="status">
-      Viewing as Player · Read only
+      <span>Preview as Player · Changes won’t be saved</span>
       <button class="btn" [disabled]="p.busy()" (click)="p.togglePreview()">Exit preview</button>
     </div>
   }

@@ -139,7 +139,9 @@ In Quick scoring, show manual winner selection when both final scores are blank.
 
 ## Preview as Player
 
-A signed-in owner with a linked player chooses **Avatar → Preview as Player**. Show the owner's own games, progress and matchups under the league's configured Player role. Keep the banner **Viewing as Player · Read only** and **Exit preview** in view, even during lockdown. Let the owner browse, change filters and inspect charts. Disable actions that save changes. Exit or reload restores the regular session. The emergency recovery session has no linked player.
+A signed-in owner with a linked player chooses **Avatar → Preview as Player**. Show the owner's own games, progress and matchups under the league's configured Player role. Keep the banner **Preview as Player · Changes won’t be saved** and **Exit preview** in view, even during lockdown. Let the owner browse, change filters and inspect charts. Disable actions that save changes. Exit or reload restores the regular session. The emergency recovery session has no linked player.
+
+When the Player role has **Edit own profile**, show the same My Profile editor in preview. Let the owner try avatar, playstyle and position changes locally and inspect the updated card. Keep Save disabled. Cancel restores the saved appearance. Leaving My Profile or exiting preview discards the preview draft.
 
 **Acceptance check.** Open an owner session in two tabs. Preview in one. Verify the other remains an owner, the preview sees the configured Player navigation, and a direct preview write fails. During lockdown the preview sees the locked screen. Exit, confirm owner access and check the activity log. See [decision 0017](adr/0017-player-preview.md).
 

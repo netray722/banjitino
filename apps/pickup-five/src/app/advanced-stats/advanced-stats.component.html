@@ -173,15 +173,6 @@
           }
         </select>
       }
-      @if (r.openNight && (tab() !== 'Lineups' || groupModes.indexOf(group()) < 4)) {
-        <select
-          aria-label="Sort order"
-          (change)="ascending.set($any($event.target).value === 'asc')"
-        >
-          <option value="desc" [selected]="!ascending()">Highest first</option>
-          <option value="asc" [selected]="ascending()">Lowest first</option>
-        </select>
-      }
       @if ((r.ranked || r.openNight) && (tab() !== 'Lineups' || group() !== 'Composition')) {
         <input
           type="search"
@@ -252,6 +243,9 @@
           Only games with a known team total count.
         </p>
       }
+      @if (hasProvisional()) {
+        <small>* Provisional results appear below qualified results.</small>
+      }
       <div class="table">
         @for (row of rows().slice(0, limit()); track row.player.id) {
           @let v = row.player;
@@ -264,7 +258,8 @@
                 <strong>{{ names([v.id]) }}</strong>
                 <small>
                   @if (tab() !== 'Clutch') {
-                    {{ row.status }} · {{ row.n }} of {{ v.games }} games
+                    {{ row.status }} · {{ row.n }} of {{ v.games }}
+                    {{ v.games === 1 ? 'game' : 'games' }}
                   } @else if (!v.verifiedGames) {
                     No verified play-by-play
                   } @else if (!row.n) {
@@ -279,8 +274,11 @@
                 >{{ number(row.value, tab() !== 'Clutch' && metric().includes('Impact'))
                 }}{{
                   tab() !== 'Clutch' && metric().includes('share') && row.value != null ? '%' : ''
-                }}</b
-              >
+                }}
+                @if (row.provisional) {
+                  <sup aria-label="Provisional">*</sup>
+                }
+              </b>
             </summary>
             @if (tab() === 'Clutch' && !v.verifiedGames) {
               <p>
@@ -426,7 +424,7 @@
     } @else if (r.lineupComparisons && group() === 'With or Without You') {
       <p>
         Average EFF with and without each teammate. At least five games in each group. Differences
-        alone cannot establish cause.
+        alone cannot establish cause. The largest increases in EFF appear first.
       </p>
       @for (c of pairs().slice(0, limit()); track $index) {
         <div class="entry">
@@ -453,6 +451,9 @@
             : 'Your qualifying combinations with a winning record.'
         }}
       </p>
+      @if (hasProvisional()) {
+        <small>* Provisional results appear below qualified results.</small>
+      }
       <div class="table">
         @for (g of lineups().slice(0, limit()); track g.ids.join(',')) {
           <details>
@@ -461,18 +462,29 @@
                 <b class="rank">{{ g.rank || '–' }}</b>
               }
               <div class="identity">
-                <strong>{{ names(g.ids) }}</strong><small
-                  >{{ g.wins }}–{{ g.games - g.wins }} · {{ g.games }} games ·
-                  {{
-                    g.qualified
-                      ? g.games >= 2 * g.min
-                        ? 'Established'
-                        : 'Qualified'
-                      : 'Provisional · ' + (g.min - g.games) + ' more needed'
-                  }}</small
-                >
+                <strong>{{ names(g.ids) }}</strong>
+                <small>
+                  @if (g.games) {
+                    {{ g.wins }}–{{ g.games - g.wins }} · {{ g.games }}
+                    {{ g.games === 1 ? 'game' : 'games' }} ·
+                    {{
+                      g.provisional
+                        ? g.min - g.games + ' more needed'
+                        : g.games >= 2 * g.min
+                          ? 'Established'
+                          : 'Qualified'
+                    }}
+                  } @else {
+                    No full games
+                  }
+                </small>
               </div>
-              <b class="value">{{ g.rate == null ? '—' : number(100 * g.rate) + '%' }}</b>
+              <b class="value"
+                >{{ g.rate == null ? '—' : number(100 * g.rate) + '%' }}
+                @if (g.provisional) {
+                  <sup aria-label="Provisional">*</sup>
+                }
+              </b>
             </summary>
             <div class="grid">
               <div>

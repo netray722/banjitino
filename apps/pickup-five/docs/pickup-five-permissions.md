@@ -17,7 +17,7 @@ The table shows [approved defaults](pickup-five-membership.md#default-capabiliti
 | View internal ability ratings      | Ability ratings (`ratings`)                          |   No   |  No   |
 | Register players                   | Register (`register`)                                |   No   |  Yes  |
 | Generate invitations               | Issue invitations (`invite`)                         |   No   |  Yes  |
-| Manage player profiles             | Edit profile (`profile`)                             |   No   |  Yes  |
+| Manage player profiles             | Edit other players’ profiles (`profile`)              |   No   |  Yes  |
 | Archive players                    | Delete or archive (`deletePlayer`)                   |   No   |  No   |
 | Manage attendance                  | Check in (`checkIn`), Check out (`checkout`)         |   No   |  Yes  |
 | Generate and adjust teams          | Manage teams (`teams`)                               |   No   |  Yes  |
@@ -36,6 +36,7 @@ The table shows [approved defaults](pickup-five-membership.md#default-capabiliti
 
 ## How to read the table
 
+- **Personal editing and roster management.** Give Players `ownProfile` to customize My Profile. The separate `profile` permission lets a role edit other players’ roster records and opens Settings → Members → Reviews for name and jersey requests.
 - **Effective role.** Apply all currently authorized permissions automatically. No mode selector. Recheck every request and clear stale private views when authority changes.
 - **Permissions can work together.** Starting a game uses Manage teams. Registering and immediately checking someone in requires both Register and Check in. Publishing a changed draft requires Edit and Publish. See [action checks](../domain/organizer/authorize.ts).
 - **Public** is the signed-out state and cannot be assigned as a member role.
@@ -75,7 +76,7 @@ Only a linked owner can start [Preview as Player](pickup-five-experience.md#prev
 
 Use [one Statistics page](adr/0032-shared-pages-by-permission.md) for all permitted scopes. The server determines the visible rows from the effective permissions and selected period. For personal access, use the signed-in member's linked player ID. Never send the full roster's private figures to the browser for filtering. Apply the same limits to period summaries and individual game breakdowns.
 
-For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member can read published box scores and sort results in Statistics and [Advanced Stats](pickup-five-advanced-stats.md#open-night-reports). No statistics or ranking grant is required. No role can request an Open Night leaderboard or official ranks. The table below describes access beyond that exception.
+For [one Open Night](adr/0030-open-night-statistics.md), every signed-in member can read published box scores, sort results in Statistics and see automatically ordered [Advanced Stats](pickup-five-advanced-stats.md#open-night-reports). No statistics or ranking grant is required. No role can request an Open Night leaderboard or official ranks. The table below describes access beyond that exception.
 
 | Effective access                     | Allowed views and actions                                                                                                                                      |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

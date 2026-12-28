@@ -34,7 +34,7 @@ export const PERMISSION_GROUPS = [
     name: 'Players',
     actions: [
       ['register', 'Register'],
-      ['profile', 'Edit profile'],
+      ['profile', 'Edit other players’ profiles'],
       ['deletePlayer', 'Delete or archive'],
       ['restorePlayer', 'Restore'],
       ['merge', 'Merge duplicates'],

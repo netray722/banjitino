@@ -61,6 +61,15 @@
                     />
                     <span
                       >{{ item[1] }}
+                      @if (item[0] === 'ownProfile') {
+                        <small>Customize your avatar, playstyle and positions in My Profile.</small>
+                      }
+                      @if (item[0] === 'profile') {
+                        <small
+                          >Grants roster editing and access to Settings → Members → Reviews for name
+                          and jersey requests.</small
+                        >
+                      }
                       @if (dependent) {
                         <small id="rankings-note">Requires All individual statistics.</small>
                       }

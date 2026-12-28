@@ -28,9 +28,7 @@ export class MemberProfile implements OnInit {
   protected readonly p = inject(Pickup);
   protected readonly stack = inject(BackStack);
   protected readonly player = computed(() => this.p.player(this.p.subject() ?? 0));
-  protected readonly allowed = computed(
-    () => !!this.player() && !this.p.preview() && this.p.can('ownProfile'),
-  );
+  protected readonly allowed = computed(() => !!this.player() && this.p.can('ownProfile'));
   protected readonly positions = POSITIONS;
   protected readonly playstyles = PLAYSTYLES;
   protected readonly saveError = signal('');
@@ -54,7 +52,7 @@ export class MemberProfile implements OnInit {
   );
   constructor() {
     effect((cleanup) => {
-      if (this.dirty())
+      if (this.dirty() && !this.p.preview())
         cleanup(this.stack.watchDraft(() => this.reset(), 'Discard unsaved profile changes?'));
     });
     const destroy = inject(DestroyRef);
@@ -71,6 +69,7 @@ export class MemberProfile implements OnInit {
   ngOnInit() {
     if (!this.allowed()) return;
     this.reset();
+    if (this.p.preview()) return;
     const draft = this.p.resumeProfile();
     if (!draft) return;
 
@@ -101,8 +100,13 @@ export class MemberProfile implements OnInit {
     );
   }
 
+  protected cancel() {
+    if (this.p.preview()) this.reset();
+    else this.stack.discardDrafts();
+  }
+
   protected async save() {
-    if (!this.dirty() || this.saving() || this.p.busy()) return;
+    if (this.p.preview() || !this.dirty() || this.saving() || this.p.busy()) return;
     this.saving.set(true);
     this.saveError.set('');
     const saved = await this.p.saveProfile(this.payload());
