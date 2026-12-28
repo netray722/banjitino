@@ -49,6 +49,14 @@ it('shares one explicitly selected Open Night and excludes every unpublished inp
   expect(shared(visitor).players).toHaveLength(10);
   expect(shared(visitor).players[0]).toMatchObject({ games: 1, clutch: 4, logs: [] });
   expect(shared(visitor).validation).toBeUndefined();
+  expect(shared(visitor)).toMatchObject({ boxReady: false, adjustedReady: false });
+  expect(shared(visitor).players[0].impact).toMatchObject({
+    box: expect.any(Number),
+    adjusted: expect.any(Number),
+    games: 1,
+    boxGames: 1,
+  });
+  expect(shared(visitor).players.map((p) => p.impact)).toEqual(all.players.map((p) => p.impact));
   expect(shared(person).groups).toEqual(all.groups);
   for (const grant of ['history', 'lineups']) {
     const partial = shared({ ...visitor, can: (key) => key === grant });
@@ -213,7 +221,13 @@ it('limits personal responses and separates delegated comparisons from owner val
   expect(r.groups.length).toBe(3);
   expect(r.groups.every((g) => g.ids.includes(1))).toBe(true);
   expect(r.validation).toBeUndefined();
-  expect(r.players[0].impact).toBeUndefined();
+  expect(r.players[0].impact).toMatchObject({
+    box: expect.any(Number),
+    adjusted: expect.any(Number),
+  });
+  expect(r.players[0].impact?.offense).toBeUndefined();
+  expect(r.players[0].impact?.defense).toBeUndefined();
+  expect(r.coverage).toBeUndefined();
   expect(r.teams).toEqual([]);
   expect(report(games, { ...owner, owner: false }).coverage).toBeUndefined();
   expect(() => report(games, { ...person, can: () => false })).toThrow(/not permitted/);

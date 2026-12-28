@@ -90,6 +90,9 @@ header,
   max-width: 100%;
   min-width: 0;
 }
+.filters select {
+  flex-basis: 12rem;
+}
 .modes {
   padding: 4px;
   background: var(--panel);

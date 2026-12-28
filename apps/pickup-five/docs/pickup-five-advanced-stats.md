@@ -16,7 +16,7 @@ Open **Players → Advanced Stats** on the current season when permitted. Offer 
 
 In the personal **Advanced Stats** view, show personal metrics, trends and a limited selection of qualifying positive combinations involving the signed-in player. Keep these summaries private to that player. Respect historical lineup access before naming teammates. Do not include other players’ impact scores or league ranks in personal responses. Keep performance off the [player card](adr/0027-simple-player-card.md).
 
-Apply the [Players access checks](pickup-five-permissions.md#players-access-checks) on the server to all views, game logs and exports. Outside a single Open Night, league comparisons, named leaders and With or Without You require ranking access. An authorized league viewer can inspect a group’s record without opening another member’s private summary. Only the owner can see the data readiness report or experimental estimates. This restriction also applies when an estimate describes the signed-in player.
+Apply the [Players access checks](pickup-five-permissions.md#players-access-checks) on the server to all views, game logs and exports. Outside a single Open Night, league comparisons, named leaders and With or Without You require ranking access. An authorized league viewer can inspect a group’s record without opening another member’s private summary. Only the owner can see the data readiness report. Include [experimental impact estimates](adr/0035-experimental-impact-estimates.md) for the players already visible in each report.
 
 ### Open Night reports
 
@@ -143,6 +143,7 @@ Show a status and recording coverage for each measure. Explain unmet requirement
 | Status | What the viewer sees |
 | --- | --- |
 | Insufficient data | A dash and the missing evidence |
+| Experimental | An estimate awaiting model validation, with no rank |
 | Provisional | A value, the remaining requirements and no rank |
 | Qualified | A value eligible for ranking |
 | Established | A qualified value with stronger evidence of reliability |
@@ -151,7 +152,7 @@ Ranking permission still applies to qualified and established results. An unvali
 
 ### Model validation
 
-Keep Box Impact and Adjusted Impact experimental and owner-only until each has demonstrated reliable performance on later games. Validate offensive and defensive splits separately before showing them. Keep synergy unavailable until Adjusted Impact is reliable. Observed results such as lineup wins and clutch contributions can stand on their own.
+Label Box Impact and Adjusted Impact **Experimental** until each has demonstrated reliable performance on later games. Withhold official ranks for each measure until it passes validation. Validate offensive and defensive splits separately before showing them. Keep synergy unavailable until Adjusted Impact is reliable. Observed results such as lineup wins and clutch contributions can stand on their own.
 
 1. Order games chronologically. Use only earlier evidence to fit weights, estimate player strengths and set the scale for each prediction.
 2. Predict final margins for later games using the pregame lineups. Never use the held-out game’s own box score or final margin to predict it.

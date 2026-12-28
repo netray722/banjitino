@@ -158,7 +158,7 @@
           aria-label="Impact measure"
           (change)="metric.set($any($event.target).value); limit.set(25)"
         >
-          @for (m of metrics(); track m) {
+          @for (m of metrics; track m) {
             <option [selected]="metric() === m">{{ m }}</option>
           }
         </select>
@@ -201,6 +201,9 @@
         </details>
       } @else if (metric().includes('Impact')) {
         <p>
+          @if (experimental()) {
+            <strong>Experimental</strong> · These estimates don’t count toward official rankings.
+          }
           @if (metric() === 'Box Impact') {
             Box Impact estimates how scoring, rebounding, assists, defense and mistakes affect the
             final margin. It uses Pickup Five’s own formula inspired by Box Plus/Minus (BPM).
@@ -220,9 +223,6 @@
         <p>
           Efficiency (EFF) per game adds points, rebounds, assists, steals and blocks, then
           subtracts turnovers, missed field goals and missed free throws. Higher is better.
-          @if (!r.boxReady && !r.validation) {
-            Impact estimates are awaiting validation.
-          }
         </p>
       } @else {
         <p>
@@ -251,7 +251,7 @@
           @let v = row.player;
           <details>
             <summary>
-              @if (r.ranked) {
+              @if (r.ranked && !experimental()) {
                 <b class="rank">{{ row.rank || '–' }}</b>
               }
               <div class="identity">

@@ -1508,6 +1508,7 @@ async function review(browser, theme, role) {
       await analysis.getByText(/Box Plus\/Minus/).waitFor();
       await impact.selectOption('Adjusted Impact');
       await analysis.getByText(/account for teammates and opponents/).waitFor();
+      assert.equal(await analysis.locator('.table .rank').count(), 0);
       await analysis.getByRole('button', { name: 'Lineups', exact: true }).click();
       await analysis.getByText('83.3%', { exact: true }).first().waitFor();
       await measure('advanced-lineups', checkInlineRefresh, [1280, 375, 320]);
@@ -1737,6 +1738,12 @@ async function review(browser, theme, role) {
       assert.equal(await report.locator('.rank, .readiness').count(), 0);
       assert.equal(await report.getByLabel('Sort order').count(), 0);
       await measure('open-night-advanced', undefined, [1280, 375, 320]);
+      for (const metric of ['Box Impact', 'Adjusted Impact']) {
+        await report.getByLabel('Impact measure').selectOption(metric);
+        await report.getByText('Experimental', { exact: true }).first().waitFor();
+        assert.equal(await report.locator('.rank, .readiness').count(), 0);
+      }
+      await measure('open-night-impact', undefined, [375, 320]);
       await report.getByRole('button', { name: 'Lineups' }).tap();
       await report.getByLabel('Lineup measure').selectOption('Duos');
       await report.locator('.table details').first().waitFor();

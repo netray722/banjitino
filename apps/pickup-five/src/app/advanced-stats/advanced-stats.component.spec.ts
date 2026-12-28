@@ -61,7 +61,18 @@ describe('Advanced Stats', () => {
       effGames: 10,
     });
     report.players = [
-      player(1, 4, 1, 9, 1),
+      {
+        ...player(1, 4, 1, 9, 1),
+        impact: {
+          box: 2,
+          adjusted: 1,
+          games: 10,
+          boxGames: 10,
+          varied: true,
+          stable: true,
+          components: [],
+        },
+      },
       player(2, 7, 3, 1, 5),
       player(3, 8, 2, 5, 2),
       player(4, 5, 0, 2, 10),
@@ -96,6 +107,20 @@ describe('Advanced Stats', () => {
     expect(el.querySelector('[aria-label="Sort order"]')).toBeNull();
     expect(values()).toEqual(['8.0', '7.0', '5.0', '4.0', '—']);
     const metric = el.querySelector<HTMLSelectElement>('[aria-label="Impact measure"]')!;
+    for (const [measure, value] of [
+      ['Box Impact', '+2.0'],
+      ['Adjusted Impact', '+1.0'],
+    ]) {
+      metric.value = measure;
+      metric.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      expect(metric.value).toBe(measure);
+      expect(values()[0]).toBe(value);
+      expect(el.querySelector('.identity small')?.textContent).toContain('Experimental');
+      expect(el.textContent).toContain('Insufficient data');
+      expect(el.querySelector('.readiness')).toBeNull();
+      expect(el.querySelector('.rank')).toBeNull();
+    }
     metric.value = 'Consistency';
     metric.dispatchEvent(new Event('change'));
     fixture.detectChanges();

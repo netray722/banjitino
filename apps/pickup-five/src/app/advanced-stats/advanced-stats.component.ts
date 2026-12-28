@@ -62,15 +62,21 @@ export class AdvancedStats {
       ? ['Player Impact', 'Clutch']
       : ['Player Impact', 'Clutch', 'Lineups'],
   );
-  protected readonly metrics = computed(() => [
+  protected readonly metrics = [
     'Efficiency',
-    ...(this.report()?.boxReady || this.report()?.validation ? ['Box Impact'] : []),
-    ...(this.report()?.adjustedReady || this.report()?.validation ? ['Adjusted Impact'] : []),
+    'Box Impact',
+    'Adjusted Impact',
     'Consistency',
     'Scoring share',
     'Assist share',
     'Rebound share',
-  ]);
+  ];
+  protected readonly experimental = computed(
+    () =>
+      this.tab() === 'Player Impact' &&
+      ((this.metric() === 'Box Impact' && !this.report()?.boxReady) ||
+        (this.metric() === 'Adjusted Impact' && !this.report()?.adjustedReady)),
+  );
   protected readonly groupModes = [
     'Fives',
     'Fours',
@@ -85,13 +91,11 @@ export class AdvancedStats {
     if (!r) return [];
     const metric = this.tab() === 'Clutch' ? 'Clutch Impact' : this.metric();
     const low = metric === 'Consistency';
+    const experimental = this.experimental();
     const list = r.players
       .map((player) => {
         const m = player.impact;
         const [value, n, min] = this.measure(player, metric, r.limits);
-        const experimental =
-          (metric === 'Box Impact' && !r.boxReady) ||
-          (metric === 'Adjusted Impact' && !r.adjustedReady);
         const needsMix = metric === 'Adjusted Impact' && !m?.varied;
         const uncertain = (metric === 'Adjusted Impact' || metric === 'Box Impact') && !m?.stable;
         const qualified = value != null && n >= min && !needsMix && !experimental;
@@ -250,7 +254,6 @@ export class AdvancedStats {
     if (ok && r) {
       if (!this.modes().includes(this.tab())) this.tab.set('Player Impact');
       this.edit.set({ ...r.limits });
-      if (!this.metrics().includes(this.metric())) this.metric.set('Efficiency');
     }
     this.loading.set(false);
   }

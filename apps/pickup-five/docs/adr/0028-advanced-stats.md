@@ -1,5 +1,7 @@
 # Keep advanced performance estimates separate from team balancing
 
+[Decision 0035](0035-experimental-impact-estimates.md) supersedes the owner-only restriction on experimental estimates below.
+
 The [shared matchup decision](0029-shared-matchups.md) supersedes the self-only rule for Chemistry and Rivals below.
 
 The [Open Night decision](0033-open-night-advanced-stats.md) allows unranked comparisons for one Open Night, including With or Without You. The access rules below apply to other periods.

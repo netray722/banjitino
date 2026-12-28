@@ -27,13 +27,13 @@ Deliver [Clutch](pickup-five-advanced-stats.md#clutch) and [Lineups](pickup-five
 
 ## 3. Player impact
 
-Develop [Box Impact and Adjusted Impact](pickup-five-advanced-stats.md#player-impact) as owner-only experiments. Check readiness before attempting calibration. Preserve the full-game scale and keep these estimates independent of team selection.
+Develop [Box Impact and Adjusted Impact](pickup-five-advanced-stats.md#player-impact) as [experimental estimates](adr/0035-experimental-impact-estimates.md) in authorized reports. Check readiness before attempting calibration. Preserve the full-game scale and keep these estimates independent of team selection.
 
 - Calibrate box production for both scoring formats. Fit Adjusted Impact on full scored five-on-five games without substitutions. Flag players whose contributions cannot be separated from their regular teammates.
 - Follow the [validation plan](pickup-five-advanced-stats.md#model-validation). Record the training and evaluation periods, games covered, baseline errors, model errors and changes in player estimates as more nights are added.
-- Release each supported estimate independently. Show personal breakdowns and authorized rankings only after the relevant model is validated. Keep unsupported offensive or defensive splits unavailable.
+- Release each supported estimate independently. Show personal breakdowns immediately and allow official rankings only after the relevant model is validated. Keep unsupported offensive or defensive splits unavailable.
 
-**Acceptance checks.** Changing a later result cannot change a prediction made from earlier games alone. Two players who always appear together remain provisional. An unvalidated estimate stays out of members’ screens, direct responses and exports even if the player has passed the game minimum. Synthetic games can test these behaviors. They cannot establish predictive accuracy for the league.
+**Acceptance checks.** Changing a later result cannot change a prediction made from earlier games alone. Two players who always appear together remain provisional. An unvalidated estimate carries the Experimental label and stays unranked even if the player has passed the game minimum. Synthetic games can test these behaviors. They cannot establish predictive accuracy for the league.
 
 ## 4. Advanced comparisons
 
