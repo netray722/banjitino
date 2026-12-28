@@ -39,19 +39,6 @@
         }
       </div>
     </div>
-    @if (!other() && section() === 'Overview' && p.member()?.comparison; as match) {
-      <section class="panel comparison">
-        <small>Shades of · Only you can see these details</small>
-        <h2>{{ match.primary }}</h2>
-        <p>{{ match.explanation }}</p>
-        <div class="alternatives">
-          <small>Also similar to</small>
-          @for (name of match.alternatives; track name) {
-            <b>{{ name }}</b>
-          }
-        </div>
-      </section>
-    }
     @if (!other() && insights().length) {
       <section class="panel stack">
         <h2>Personal notes</h2>

@@ -96,8 +96,6 @@
         }
         @if (p.message()) {
           <div class="toast" role="status">{{ p.message() }}</div>
-        } @else if (!p.screen() && p.comparisonNotice()) {
-          <div class="toast" role="status">{{ p.comparisonNotice() }}</div>
         }
         @if (p.loading()) {
           <div class="pf-skeleton" role="status" aria-label="Loading court"></div>

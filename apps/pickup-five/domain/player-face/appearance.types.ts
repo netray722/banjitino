@@ -9,7 +9,6 @@ export interface Avatar {
 }
 
 export interface Appearance {
-  showComparison?: boolean;
   avatar: Avatar;
   playstyle: (typeof PLAYSTYLES)[number];
 }

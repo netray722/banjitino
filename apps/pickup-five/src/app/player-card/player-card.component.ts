@@ -6,12 +6,7 @@ import { CardFigure } from './card-figure/card-figure.component';
   selector: 'pf-player-card',
   imports: [CardFigure],
   templateUrl: './player-card.component.html',
-  styleUrls: [
-    './player-card.component.scss',
-    './season-designs.scss',
-    './shades-of.scss',
-    './arena.scss',
-  ],
+  styleUrls: ['./player-card.component.scss', './season-designs.scss', './arena.scss'],
   host: { '[class.in-grid]': 'roster()' },
 })
 export class PlayerCard {
@@ -40,6 +35,5 @@ export class PlayerCard {
     return Math.max(5.3, Math.min(ticket ? 13 : 13.8, width / Math.max(em, 1))) + 'cqw';
   });
   readonly roster = input(false);
-  readonly comparisonPending = input(false);
   readonly self = input(false);
 }

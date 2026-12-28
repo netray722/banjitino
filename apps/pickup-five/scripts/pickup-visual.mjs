@@ -962,7 +962,6 @@ async function review(browser, theme, role) {
       const example = state.league.players[0];
       const saved = structuredClone(example);
       Object.assign(example, {
-        shadesOf: 'Stephen Curry',
         name: 'Liam',
         jersey: 7,
         positions: ['Wing', 'Guard'],
@@ -980,12 +979,15 @@ async function review(browser, theme, role) {
           'season-' + design,
           async () => {
             const card = page.locator('.player-card');
-            assert.equal(await card.locator('.shades b').textContent(), 'Stephen Curry');
             assert.equal(await card.locator('.tier').count(), 0);
             const level = await card.locator('.level b').boundingBox();
             assert.ok(level.height > 18);
             const overlay = await card.locator('.level').boundingBox();
             const surface = await card.locator('.surface').boundingBox();
+            const frame = await card.boundingBox();
+            const top = surface.y - frame.y;
+            const bottom = frame.y + frame.height - surface.y - surface.height;
+            assert.ok(Math.abs(top - bottom) < 1, 'Card artwork fills the frame evenly');
             assert.ok(Math.abs(overlay.x - surface.x) < 1 && Math.abs(overlay.y - surface.y) < 1);
             const imprint = await card.locator('.imprint').evaluate((el) => {
               const style = getComputedStyle(el);
@@ -1062,7 +1064,6 @@ async function review(browser, theme, role) {
         }
         Object.assign(example, normal);
         Object.assign(example, {
-          shadesOf: 'Giannis Antetokounmpo',
           name: 'Alexandria Williams',
           jersey: 123,
           level: 105,
@@ -1075,16 +1076,6 @@ async function review(browser, theme, role) {
         await edgeCard.waitFor();
         await page.evaluate(() => document.fonts.ready);
         await capture('long-' + design);
-        assert.ok(
-          await edgeCard
-            .locator('.shades')
-            .evaluate(
-              (el) =>
-                el.scrollWidth <= el.clientWidth + 1 &&
-                el.querySelector('b').scrollWidth <= el.querySelector('b').clientWidth + 1,
-            ),
-          'Full NBA name fits on ' + design,
-        );
         const fits = await edgeCard.locator('.surface').evaluate((el) => {
           const bounds = el.getBoundingClientRect();
           return Array.from(
@@ -1099,29 +1090,10 @@ async function review(browser, theme, role) {
           });
         });
         assert.ok(fits, 'Long name and three-digit numbers fit on ' + design);
-        const toggle = page.getByRole('switch', { name: 'Show NBA comparison' });
-        assert.ok(await toggle.isChecked());
-        const before = await edgeCard.boundingBox();
-        await toggle.uncheck();
-        await edgeCard.locator('.shades[aria-hidden="true"]').waitFor();
-        assert.equal(await edgeCard.locator('.shades').innerText(), '');
-        assert.equal(
-          (await edgeCard.boundingBox()).height,
-          before.height,
-          'Opting out preserves card height on ' + design,
-        );
-        await toggle.check();
-        await edgeCard.locator('.shades b').waitFor();
         Object.assign(example, normal);
       }
       current.cardEdition = 1;
       Object.assign(example, saved);
-      state.league.players.find((player) => player.name === 'Chris').shadesOf = null;
-      state.membership.comparison = {
-        primary: 'Stephen Curry',
-        alternatives: ['Ray Allen', 'Damian Lillard'],
-        explanation: 'You often shoot from beyond the arc.',
-      };
       const ids = state.league.players.map((p) => p.id);
       state.membership.directory[ids[2]] = { nights: 1, games: 10, seasons: 1 };
       state.league.nights[0].games = Array.from({ length: 10 }, (_, i) => ({
@@ -1142,20 +1114,6 @@ async function review(browser, theme, role) {
           );
           const first = page.locator('.person').first();
           await first.locator('pf-card-figure').waitFor();
-          if (width === 1280) {
-            const hidden = page.locator('.roster .person').nth(2);
-            await hidden.locator('.shades[aria-hidden="true"]').waitFor();
-            assert.doesNotMatch(
-              await hidden.getAttribute('aria-label'),
-              /Shades of|comparison locked/,
-            );
-            const heights = await page
-              .locator('.roster .person .player-card')
-              .evaluateAll((cards) =>
-                cards.slice(0, 3).map((card) => card.getBoundingClientRect().height),
-              );
-            assert.equal(new Set(heights).size, 1, 'Matched, locked and hidden cards align');
-          }
           assert.ok(
             await first
               .locator('.art')
@@ -1179,7 +1137,6 @@ async function review(browser, theme, role) {
       assert.equal(await page.locator('.person .motion').count(), 0);
       await page.locator('.person').first().tap();
       await page.locator('.highlights.with-card .player-card').waitFor();
-      assert.match(await page.locator('app-my-progress .comparison').innerText(), /Ray Allen/);
       await page.locator('summary.attendance small').waitFor();
       assert.equal(await page.locator('app-my-progress pf-player-card .facts').count(), 0);
       for (const section of ['Progress', 'Game Log', 'Personal Bests']) {
@@ -1193,8 +1150,6 @@ async function review(browser, theme, role) {
       await button('Back to Roster').tap();
       await page.locator('.person').nth(1).tap();
       await page.locator('app-players > .stack > pf-player-card').waitFor();
-      assert.equal(await page.locator('app-players .comparison').count(), 0);
-      await page.locator('app-players > .stack > pf-player-card .mystery').waitFor();
       assert.equal(await page.locator('app-my-progress').count(), 0);
       const totals = page.locator('app-player-attendance');
       assert.deepEqual(await totals.locator('dd').allTextContents(), ['1', '10', '1']);

@@ -4,11 +4,7 @@
       <h1>My Profile</h1>
       <div class="layout" [class.editable]="allowed()">
         <div #showcase class="showcase">
-          <pf-player-card
-            [edition]="p.season()?.cardEdition"
-            [player]="card()!"
-            [comparisonPending]="comparisonPending()"
-          />
+          <pf-player-card [edition]="p.season()?.cardEdition" [player]="card()!" />
         </div>
         @if (allowed()) {
           <form class="panel stack" (submit)="$event.preventDefault(); save()">
@@ -42,12 +38,6 @@
               </fieldset>
               <fieldset>
                 <legend>Preferred positions</legend>
-                @if (showComparison()) {
-                  <small class="position-hint"
-                    >NBA matches must share at least one selected position. Leave all positions
-                    clear to include everyone.</small
-                  >
-                }
                 <div class="options">
                   @for (position of positions; track position) {
                     <button
@@ -60,24 +50,6 @@
                   }
                 </div>
               </fieldset>
-              <label class="comparison-setting">
-                <span>
-                  Show NBA comparison
-                  <small id="comparison-hint"
-                    >Turn off to hide Shades of on your card and in My Progress, and stop comparison
-                    notices.</small
-                  >
-                </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  name="showComparison"
-                  aria-label="Show NBA comparison"
-                  aria-describedby="comparison-hint"
-                  [checked]="showComparison()"
-                  (change)="showComparison.set($event.target.checked)"
-                />
-              </label>
               @if (saveError() && dirty()) {
                 <p role="alert">{{ saveError() }}</p>
               }
@@ -94,11 +66,7 @@
           <dialog #preview pfBack (close)="showPreview.set(false)" aria-label="Player card preview">
             @if (showPreview()) {
               <div class="stack">
-                <pf-player-card
-                  [edition]="p.season()?.cardEdition"
-                  [player]="card()!"
-                  [comparisonPending]="comparisonPending()"
-                />
+                <pf-player-card [edition]="p.season()?.cardEdition" [player]="card()!" />
                 <button type="button" (click)="preview.close()">Close preview</button>
               </div>
             }
