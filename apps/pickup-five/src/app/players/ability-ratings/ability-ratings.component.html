@@ -40,24 +40,6 @@
           <option [value]="f">{{ f }}</option>
         }
       </select>
-      <div class="mobileSort">
-        <select
-          aria-label="Sort ratings by"
-          #sortField
-          (change)="order(columns[sortField.selectedIndex])"
-        >
-          @for (c of columns; track c) {
-            <option [selected]="sort() === c">{{ c }}</option>
-          }
-        </select>
-        <button
-          class="icon"
-          [attr.aria-label]="descending() ? 'Sort ascending' : 'Sort descending'"
-          (click)="order(sort())"
-        >
-          {{ descending() ? '↓' : '↑' }}
-        </button>
-      </div>
     </div>
     <details>
       <summary>How points are calculated</summary>
@@ -91,17 +73,7 @@
         <thead>
           <tr>
             @for (c of columns; track c) {
-              <th
-                scope="col"
-                [attr.aria-sort]="sort() === c ? (descending() ? 'descending' : 'ascending') : null"
-              >
-                <button class="link" (click)="order(c)">
-                  {{ c }}
-                  @if (sort() === c) {
-                    <span aria-hidden="true">{{ descending() ? '↓' : '↑' }}</span>
-                  }
-                </button>
-              </th>
+              <th scope="col">{{ c }}</th>
             }
           </tr>
         </thead>

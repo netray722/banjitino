@@ -23,8 +23,6 @@ export class AbilityRatings implements OnInit {
   protected readonly filters = FILTERS;
   protected readonly query = signal('');
   protected readonly filter = signal<string>('All active players');
-  protected readonly sort = signal<(typeof COLUMNS)[number]>('Ability');
-  protected readonly descending = signal(true);
   protected readonly expanded = signal(0);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
@@ -33,8 +31,6 @@ export class AbilityRatings implements OnInit {
     if (!report || !this.p.can('ratings')) return [];
     const checked = new Set(report.checkedIn);
     const query = this.query().trim().toLowerCase();
-    const sort = this.sort();
-    const direction = this.descending() ? -1 : 1;
     return this.p
       .activePlayers()
       .flatMap((player) => {
@@ -49,33 +45,16 @@ export class AbilityRatings implements OnInit {
         if (this.filter() === 'No games played' && rating.gp) return [];
         const form = rating.components[2]?.score ?? null;
         const initial = player.rating ?? 3;
-        const value = {
-          Player: name,
-          Ability: rating.ability,
-          Initial: initial,
-          Form: form,
-          Games: rating.gp,
-        }[sort];
-        return [{ player, rating, name, jersey, form, initial, value, provisional }];
+        return [{ player, rating, name, jersey, form, initial, provisional }];
       })
-      .sort((a, b) => {
-        // Sort within each stage, keeping established players first in both directions.
-        const provisional = Number(a.provisional) - Number(b.provisional);
-        const unplayed = Number(!a.rating.gp) - Number(!b.rating.gp);
-        const missing = Number(a.value == null) - Number(b.value == null);
-        const comparison =
-          typeof a.value === 'string'
-            ? a.name.localeCompare(b.name)
-            : Number(a.value) - Number(b.value);
-        return (
-          provisional ||
-          unplayed ||
-          missing ||
-          direction * comparison ||
+      .sort(
+        (a, b) =>
+          Number(a.provisional) - Number(b.provisional) ||
+          Number(!a.rating.gp) - Number(!b.rating.gp) ||
+          b.rating.ability - a.rating.ability ||
           a.name.localeCompare(b.name) ||
-          a.player.id - b.player.id
-        );
-      });
+          a.player.id - b.player.id,
+      );
   });
 
   ngOnInit() {
@@ -87,11 +66,6 @@ export class AbilityRatings implements OnInit {
     this.loading.set(true);
     this.failed.set(!(await this.p.send({ type: 'viewRatings' })));
     this.loading.set(false);
-  }
-
-  protected order(column: (typeof COLUMNS)[number]) {
-    this.descending.set(this.sort() === column ? !this.descending() : column !== 'Player');
-    this.sort.set(column);
   }
 
   protected toggle(id: number) {

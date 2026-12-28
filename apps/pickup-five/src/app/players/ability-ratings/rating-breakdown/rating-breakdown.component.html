@@ -1,10 +1,13 @@
 @let r = rating();
 <div class="summary">
   <h3>Score breakdown</h3>
-  <span
-    >{{ r.gp }} {{ r.gp === 1 ? 'game' : 'games' }} · {{ r.complete }} complete box
-    {{ r.complete === 1 ? 'score' : 'scores' }}</span
-  >
+  <span>
+    {{ r.gp }} {{ r.gp === 1 ? 'game' : 'games' }} · {{ r.complete }} complete box
+    {{ r.complete === 1 ? 'score' : 'scores' }}
+    @if (!initialPercent()) {
+      <span class="mobile-initial"> · Initial {{ initial() }}/5</span>
+    }
+  </span>
 </div>
 @if (!r.gp) {
   <p>Provisional score. Only the initial rating counts until the first game.</p>
