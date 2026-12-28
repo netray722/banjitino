@@ -142,6 +142,10 @@ describe('Advanced Stats', () => {
       await fixture.whenStable();
       expect(el.textContent).toContain('League · Advanced Stats');
       expect(el.querySelector('.readiness')).toBeTruthy();
+      expect(el.querySelector('button.updated')).toBeNull();
+      expect(el.querySelector('[aria-label="Refresh"]')?.getAttribute('title')).toBe(
+        'Refresh advanced stats',
+      );
       expect(el.textContent).not.toContain('Refresh to load');
       el.querySelector<HTMLButtonElement>('[aria-label="Refresh"]')!.click();
       await fixture.whenStable();
