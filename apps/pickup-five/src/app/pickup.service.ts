@@ -8,7 +8,15 @@ import { Service, computed, signal, inject, DestroyRef } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, fromEvent, of, retry, timer } from 'rxjs';
-import type { Game, League, BoardRow, Command, Snapshot, Score } from '../../domain/pickup.types';
+import type {
+  AbilityReport,
+  Game,
+  League,
+  BoardRow,
+  Command,
+  Snapshot,
+  Score,
+} from '../../domain/pickup.types';
 import type {
   LoginOptions,
   LoginResult,
@@ -79,6 +87,8 @@ export class Pickup {
   readonly preview = signal(false);
   readonly playersView = signal('');
   readonly boardRows = signal<BoardRow[]>([]);
+  readonly abilities = signal<(AbilityReport & { revision: number }) | undefined>(undefined);
+  readonly abilitiesStale = computed(() => this.abilities()?.revision !== this.state().revision);
   readonly advanced = signal<AdvancedReport | undefined>(undefined);
   private readonly advancedSource = signal<
     { night: number; season: number; inputs: string } | undefined
@@ -294,6 +304,7 @@ export class Pickup {
       this.advanced.set(undefined);
     if (!sameAccess(s, this.state())) {
       this.boardRows.set([]);
+      this.abilities.set(undefined);
       this.advanced.set(undefined);
       this.advancedSource.set(undefined);
       this.stack.reset();
@@ -379,7 +390,7 @@ export class Pickup {
       return false;
     if (
       this.preview() &&
-      !['viewBoard', 'viewStats', 'viewGame', 'viewAdvanced'].includes(data.type)
+      !['viewBoard', 'viewStats', 'viewGame', 'viewAdvanced', 'viewRatings'].includes(data.type)
     ) {
       this.error.set('Read-only Player preview. Exit preview to make changes.');
       return false;
@@ -409,6 +420,7 @@ export class Pickup {
             games?: PersonalGame[];
             rows?: BoardRow[];
             advanced?: AdvancedReport;
+            abilities?: AbilityReport;
           }
         >(
           this.api,
@@ -432,6 +444,15 @@ export class Pickup {
         if (data.type !== 'viewStats' && data.type !== 'viewGame') this.editing.set(0);
         await this.refresh(true);
         const current = this.state();
+        if (reply.abilities) {
+          if (
+            !sameAccess(before, current) ||
+            !this.can('ratings') ||
+            current.revision <= before.revision
+          )
+            return false;
+          this.abilities.set({ ...reply.abilities, revision: before.revision + 1 });
+        }
         if (reply.advanced) {
           if (
             !sameAccess(before, current) ||
@@ -454,7 +475,11 @@ export class Pickup {
       return true;
     } catch (e) {
       // A rejected report request is safe to repeat. Never replay a court edit.
-      if (data.type === 'viewAdvanced' && e instanceof HttpErrorResponse && e.status === 409) {
+      if (
+        (data.type === 'viewAdvanced' || data.type === 'viewRatings') &&
+        e instanceof HttpErrorResponse &&
+        e.status === 409
+      ) {
         await this.refresh(true);
         if (!retryReport || !sameAccess(before, this.state())) return false;
         return this.sendCommand(data, msg, onKey, false);

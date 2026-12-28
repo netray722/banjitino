@@ -1,0 +1,195 @@
+:host {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+small,
+.caption {
+  color: var(--soft);
+  font-size: 0.84rem;
+}
+.caption,
+.controls,
+.mobileSort,
+.score {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.caption {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.heading .icon,
+.mobileSort button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.row.heading {
+  flex-wrap: nowrap;
+}
+.controls input {
+  flex: 1;
+}
+.controls select {
+  width: auto;
+}
+.mobileSort,
+.games {
+  display: none;
+}
+table {
+  table-layout: fixed;
+}
+:host table tr > :first-child {
+  position: static;
+  background: none;
+}
+th:first-child {
+  width: 38%;
+}
+th:last-child {
+  width: 20%;
+}
+:host th {
+  padding-block: 3px;
+}
+th button {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  min-height: 44px;
+  justify-content: end;
+  width: 100%;
+}
+th:first-child button {
+  justify-content: start;
+}
+th:last-child button {
+  padding-right: 26px;
+}
+th[aria-sort] {
+  color: var(--accent);
+}
+.entry {
+  position: relative;
+}
+.entry:hover,
+.entry.open {
+  background: var(--tint);
+}
+.entry td {
+  padding-block: 8px;
+}
+.player {
+  text-align: left;
+  min-height: 48px;
+  max-width: 100%;
+  white-space: normal;
+}
+.player::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.player small,
+.player strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.player small {
+  font-weight: 500;
+  margin-top: 2px;
+  font-size: 0.78rem;
+}
+.score {
+  justify-content: end;
+  font-size: 1.1rem;
+  gap: 10px;
+}
+.score strong {
+  color: var(--accent);
+}
+.score pf-icon {
+  width: 16px;
+  color: var(--soft);
+}
+:host .detail,
+:host .empty {
+  white-space: normal;
+  padding: var(--card-padding);
+}
+:host tr:last-child td {
+  border: 0;
+}
+@media (max-width: 720px) {
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+  tr.entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  tr.entry td {
+    border: 0;
+  }
+  tr.entry:last-child {
+    border: 0;
+  }
+  .mobileSort {
+    display: flex;
+    flex: 1;
+  }
+  .mobileSort select {
+    flex: 1;
+  }
+  .games {
+    display: inline;
+  }
+  .controls {
+    flex-wrap: wrap;
+  }
+  .controls input {
+    flex-basis: 100%;
+  }
+  .controls > select {
+    flex: 1 1 158px;
+  }
+  thead,
+  .entry td:nth-child(n + 2):nth-child(-n + 4) {
+    display: none;
+  }
+  .entry td:last-child {
+    width: 106px;
+  }
+  .player {
+    gap: 7px;
+    --face: 32px;
+  }
+  .score {
+    gap: 4px;
+  }
+  :host .detail {
+    padding: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .controls > select {
+    flex-basis: 100%;
+  }
+  .player {
+    --face: 28px;
+  }
+  .player small {
+    font-size: 0.75rem;
+  }
+  .entry td:last-child {
+    width: 94px;
+  }
+}

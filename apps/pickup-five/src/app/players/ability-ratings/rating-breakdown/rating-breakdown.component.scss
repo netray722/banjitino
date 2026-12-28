@@ -1,0 +1,94 @@
+:host {
+  display: block;
+  line-height: 1.5;
+}
+.summary,
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.summary span,
+small,
+p,
+.heading {
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+p {
+  margin-top: 8px;
+}
+p.coverage {
+  color: var(--history-draft);
+}
+.layout {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr);
+  gap: var(--section-gap);
+  align-items: start;
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4rem 4rem;
+  text-align: right;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.line > :first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.heading {
+  font-weight: 700;
+}
+.total strong:last-child {
+  grid-column: 3;
+  color: var(--accent);
+}
+summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding-block: 12px;
+  min-height: 44px;
+}
+details strong {
+  color: var(--fg);
+}
+.initial {
+  background: var(--dim);
+  border-radius: 12px;
+  padding: 14px;
+}
+.initial small {
+  display: block;
+}
+form {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+form label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+form select {
+  width: 76px;
+}
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+@media (max-width: 390px) {
+  .line {
+    grid-template-columns: minmax(0, 1fr) 3.2rem 3.2rem;
+    gap: 4px;
+    font-size: 0.8rem;
+  }
+}

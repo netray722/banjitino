@@ -162,6 +162,21 @@ it('carries the selected Open Night both ways and reloads only for published cha
   );
 });
 
+it('shows Ability Ratings independently of statistics and ranking permissions', async () => {
+  const { pickup } = nightFixture();
+  const enabled = signal(false);
+  vi.spyOn(pickup, 'can').mockImplementation((...keys) => enabled() && keys.includes('ratings'));
+  const fixture = TestBed.createComponent(Players);
+  await fixture.whenStable();
+  const views = () =>
+    (fixture.nativeElement as HTMLElement).querySelector('.views')?.textContent ?? '';
+  expect(views()).not.toContain('Ability Ratings');
+  enabled.set(true);
+  await fixture.whenStable();
+  expect(views()).toContain('Ability Ratings');
+  expect(views()).not.toContain('Leaderboards');
+});
+
 it('lists only Season Nights for authorized nightly leaderboards', () => {
   const { pickup, state, send } = nightFixture();
   vi.spyOn(pickup, 'can').mockReturnValue(true);

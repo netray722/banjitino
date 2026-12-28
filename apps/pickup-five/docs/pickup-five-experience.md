@@ -157,6 +157,20 @@ Offer My Progress, Roster, Statistics, [Advanced Stats](pickup-five-advanced-sta
 
 Remember the last permitted view during the session. An explicit link to a view or game takes priority over the remembered tab. Returning from a profile restores the originating view, period, search, filters, sort and scroll position. If access changes, discard restricted content and choose an available view. Clear remembered state on sign-out.
 
+### Ability Ratings
+
+**Approved direction for the first release.** Add **Players → Ability Ratings** for the owner and members granted the [Ability ratings permission](pickup-five-permissions.md). [One permission covers the score and breakdown](adr/0034-ability-rating-breakdown.md). Calculate ratings on the server using the same league history and formula as team balancing. Filtering the list must leave each score unchanged.
+
+Use a searchable, sortable table on desktop. On phones use compact expandable rows with prominent Ability scores and no horizontal scrolling. Support light and dark themes. Start with all active players and offer **Checked in tonight**, **Fewer than 10 games** and **No games played** filters. Exclude archived players by default.
+
+Use one continuous list. Place players with zero games after everyone who has played for every sort direction. Add an asterisk to their scores and explain that the score is provisional. Default to highest Ability first and allow sorting by name, initial rating, recent form and games played. For example, a player with Ability 45 from 12 games appears above a player with 100* from zero games.
+
+Show **Unplayed** for zero games, **Developing** for 1–9 games and **Established** for 10 or more games. These labels describe how much the initial rating influences Ability. Flag incomplete box score coverage separately whenever a player has fewer complete box scores than appearances.
+
+Expand a player to show the score, point contribution and a short explanation for overall production, adjusted wins, recent form and average plus/minus. Show games played, complete box score count and the remaining influence of the initial rating. Account for missing metrics and the initial rating when explaining the total. Keep Ability read-only. Let the owner edit the initial rating directly here, preview the new Ability before saving and explain when the initial rating has stopped affecting Ability.
+
+Keep the current formula for this release. Evaluate how incomplete records affect ratings separately, after the owner can inspect the current values.
+
 ### Roster and player profiles
 
 Display active players in a searchable grid with position filters. Each roster entry shows the same complete, static [player card](#player-card) as the player profile. Selecting a card opens the profile. Mark the member’s own card with “You”.
