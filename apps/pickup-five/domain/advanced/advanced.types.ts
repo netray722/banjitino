@@ -118,6 +118,8 @@ export interface TeamResult {
 }
 export interface AdvancedReport {
   ranked: boolean;
+  openNight?: number;
+  lineupComparisons: boolean;
   players: PlayerStats[];
   groups: Combination[];
   teams: TeamResult[];

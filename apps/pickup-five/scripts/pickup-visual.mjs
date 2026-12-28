@@ -227,11 +227,13 @@ async function review(browser, theme, role) {
               player: ids[(i % 2) * 5],
             })),
           };
+          const selected = state.league.nights.find((n) => n.id === body.night);
           const advanced = advancedReport(
             state.league,
-            [{ date: '2026-12-20', games }],
+            [{ ...selected, date: '2026-12-20', games }],
             { ...state, can: () => true },
             body.personal,
+            body.night,
           );
           state.revision++;
           return route.fulfill({ json: { role: state.role, advanced } });
@@ -1415,6 +1417,8 @@ async function review(browser, theme, role) {
       await analysis.locator('.readiness').waitFor();
       const impact = analysis.getByLabel('Impact measure');
       await analysis.getByLabel('Advanced period').selectOption('Night');
+      const seasonNight = state.league.nights.find((n) => n.season > 0);
+      await analysis.getByLabel('Advanced night').selectOption(String(seasonNight.id));
       await impact.selectOption('Consistency');
       const refresh = analysis.getByRole('button', { name: 'Refresh' });
       for (const width of [390, 1280]) {
@@ -1631,6 +1635,21 @@ async function review(browser, theme, role) {
       assert.equal(await page.locator('select[aria-label="Period"]').inputValue(), 'Night');
       assert.equal(await page.locator('select[aria-label="Night"]').inputValue(), String(night.id));
       await measure('open-night-statistics', undefined, [1280, 375, 320]);
+      stage = 'Open Night advanced stats';
+      const views = page.getByLabel('Player view', { exact: true });
+      await views.selectOption('Advanced Stats', { force: true });
+      const report = page.locator('app-advanced-stats');
+      await report.locator('.table details').nth(9).waitFor();
+      assert.equal(await report.getByLabel('Advanced night').inputValue(), String(night.id));
+      assert.equal(await report.locator('.rank, .readiness').count(), 0);
+      await report.getByLabel('Sort order').selectOption('asc');
+      await measure('open-night-advanced', undefined, [1280, 375, 320]);
+      await report.getByRole('button', { name: 'Lineups' }).tap();
+      await report.getByLabel('Lineup measure').selectOption('Duos');
+      await report.locator('.table details').first().waitFor();
+      assert.equal(await report.locator('.rank').count(), 0);
+      await views.selectOption('Statistics', { force: true });
+      assert.equal(await page.locator('select[aria-label="Night"]').inputValue(), String(night.id));
       await open('history', page.locator('.scorecard'));
       await page.locator('.scorecard').tap();
       await button('Box Score').tap();

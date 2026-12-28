@@ -1,4 +1,5 @@
 import { HistoryState } from './history/history-state';
+import { openNightResults } from './advanced-stats/open-night-results';
 import { BackStack } from './navigation/back-stack';
 import type { AdvancedReport } from '../../domain/advanced/advanced.types';
 import type { Activity, Permission } from '../../domain/organizer/access.types';
@@ -15,6 +16,13 @@ import type {
 } from '../../domain/membership/membership.types';
 import { EMPTY } from '../../domain/pickup.constants';
 import { board } from '../../domain/leaders/standings';
+
+function sameSharedResults(a: Snapshot, b: Snapshot, id?: number) {
+  if (!id) return true;
+  const results = (s: Snapshot) => openNightResults(s.league.nights.find((n) => n.id === id));
+  const current = results(b);
+  return current !== undefined && current === results(a);
+}
 
 function sameAccess(a: Snapshot, b: Snapshot) {
   return (
@@ -277,7 +285,8 @@ export class Pickup {
       (s.subject !== this.interrupted.subject || !s.access?.permissions.includes('ownProfile'))
     )
       this.interrupted = undefined;
-    // Even an activity log entry advances the revision. Only an access change revokes the report.
+    if (!sameSharedResults(this.state(), s, this.advanced()?.openNight))
+      this.advanced.set(undefined);
     if (!sameAccess(s, this.state())) {
       this.boardRows.set([]);
       this.advanced.set(undefined);
@@ -418,7 +427,12 @@ export class Pickup {
         await this.refresh(true);
         const current = this.state();
         if (reply.advanced) {
-          if (!sameAccess(before, current) || current.revision <= before.revision) return false;
+          if (
+            !sameAccess(before, current) ||
+            current.revision <= before.revision ||
+            !sameSharedResults(before, current, reply.advanced.openNight)
+          )
+            return false;
           this.advancedRevision.set(before.revision + 1);
           this.advanced.set(reply.advanced);
         }

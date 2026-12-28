@@ -3,7 +3,10 @@
     <div class="heading">
       <div>
         <small
-          >{{ (report()?.ranked ?? !personal()) ? 'League' : 'Personal' }} · Advanced Stats</small
+          >{{
+            shared() ? 'Open Night' : (report()?.ranked ?? !personal()) ? 'League' : 'Personal'
+          }}
+          · Advanced Stats</small
         >
         <h2>{{ tab() }}</h2>
       </div>
@@ -23,23 +26,25 @@
         <pf-icon name="refresh" />
       </button>
     </div>
-    <div class="actions">
-      <select
-        aria-label="Advanced period"
-        [disabled]="p.busy()"
-        (change)="period.set($any($event.target).value); load()"
-      >
-        @for (item of ['Season', 'Night', 'Career']; track item) {
-          @if (item === 'Career' || (item === 'Season' ? season() : nights().length)) {
-            <option [selected]="item === period()">{{ item }}</option>
+    <div class="actions" [class.nightly]="period() === 'Night'">
+      @if (!openOnly()) {
+        <select
+          aria-label="Advanced period"
+          [disabled]="p.busy()"
+          (change)="period.set($any($event.target).value)"
+        >
+          @for (item of ['Season', 'Night', 'Career']; track item) {
+            @if (item === 'Career' || (item === 'Season' ? season() : nights().length)) {
+              <option [selected]="item === period()">{{ item }}</option>
+            }
           }
-        }
-      </select>
+        </select>
+      }
       @if (period() === 'Season') {
         <select
           aria-label="Advanced season"
           [disabled]="p.busy()"
-          (change)="season.set(+$any($event.target).value); load()"
+          (change)="season.set(+$any($event.target).value)"
         >
           @for (s of p.league().seasons; track s.id) {
             <option [value]="s.id" [selected]="season() === s.id">{{ s.name }}</option>
@@ -50,11 +55,14 @@
         <select
           aria-label="Advanced night"
           [disabled]="p.busy()"
-          (change)="night.set(+$any($event.target).value); load()"
+          (change)="selectedNight.set(+$any($event.target).value)"
         >
+          @if (!night()) {
+            <option value="0" disabled selected>Choose a night</option>
+          }
           @for (n of nights(); track n.id) {
-            <option [value]="n.id" [selected]="night() === n.id">
-              {{ n.date }} · {{ n.name }}
+            <option [value]="n.id" [selected]="night()?.id === n.id">
+              {{ n.date }} · {{ n.name }} · {{ n.season ? 'Season Night' : 'Open Night' }}
             </option>
           }
         </select>
@@ -62,7 +70,7 @@
     </div>
   </header>
   <div class="modes">
-    @for (mode of modes; track mode) {
+    @for (mode of modes(); track mode) {
       <button
         [attr.aria-pressed]="mode === tab()"
         (click)="tab.set(mode); limit.set(25); query.set('')"
@@ -155,7 +163,7 @@
           }
         </select>
       }
-      @if (tab() === 'Lineups' && r.ranked) {
+      @if (tab() === 'Lineups' && r.lineupComparisons) {
         <select
           aria-label="Lineup measure"
           (change)="group.set($any($event.target).value); limit.set(25); query.set('')"
@@ -165,7 +173,16 @@
           }
         </select>
       }
-      @if (r.ranked && (tab() !== 'Lineups' || group() !== 'Composition')) {
+      @if (r.openNight && (tab() !== 'Lineups' || groupModes.indexOf(group()) < 4)) {
+        <select
+          aria-label="Sort order"
+          (change)="ascending.set($any($event.target).value === 'asc')"
+        >
+          <option value="desc" [selected]="!ascending()">Highest first</option>
+          <option value="asc" [selected]="ascending()">Lowest first</option>
+        </select>
+      }
+      @if ((r.ranked || r.openNight) && (tab() !== 'Lineups' || group() !== 'Composition')) {
         <input
           type="search"
           placeholder="Find a player"
@@ -358,13 +375,19 @@
             }
           </details>
         } @empty {
-          <p>No players match this period and filter.</p>
+          <p>
+            {{
+              r.openNight && !r.players.length
+                ? 'No published games for this Open Night yet.'
+                : 'No players match this period and filter.'
+            }}
+          </p>
         }
       </div>
       @if (rows().length > limit()) {
         <button (click)="limit.update(more)">Show more players</button>
       }
-    } @else if (r.ranked && group() === 'Composition') {
+    } @else if (r.lineupComparisons && group() === 'Composition') {
       <p>
         Win rate for full teams with the same mix of positions or playing styles at game time. A
         multi-position player counts once.
@@ -377,7 +400,7 @@
       } @empty {
         <p>No complete game-time snapshots in this period.</p>
       }
-    } @else if (r.ranked && group() === 'Team runs') {
+    } @else if (r.lineupComparisons && group() === 'Team runs') {
       <p>
         Longest unanswered scoring runs. Comebacks require a win after trailing by five or more.
       </p>
@@ -400,7 +423,7 @@
       @if (runs().length > limit()) {
         <button (click)="limit.update(more)">Show more runs</button>
       }
-    } @else if (r.ranked && group() === 'With or Without You') {
+    } @else if (r.lineupComparisons && group() === 'With or Without You') {
       <p>
         Average EFF with and without each teammate. At least five games in each group. Differences
         alone cannot establish cause.
@@ -425,7 +448,7 @@
     } @else {
       <p>
         {{
-          r.ranked
+          r.lineupComparisons
             ? 'Win rate is the percentage of full games won together. Average margin is the point difference per scored game. Plus/minus adds up the score changes while everyone was on court, including partial games. Synergy shows how far the group beat or fell short of its predicted margin.'
             : 'Your qualifying combinations with a winning record.'
         }}

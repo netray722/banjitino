@@ -81,6 +81,21 @@ describe('Pickup', () => {
     },
   );
 
+  it('drops cached and in-flight shared results when a night is reassigned', async () => {
+    const league = (season: number) => ({ ...EMPTY, nights: [{ id: 7, season, games: [] }] });
+    const setup = service.refresh();
+    snapshot(2, { league: league(0) });
+    await setup;
+    const shared = { ...report, openNight: 7, ranked: false };
+    service.advanced.set(shared);
+    const pending = service.send({ type: 'viewAdvanced', night: 7 });
+    http.expectOne('/api/pickup').flush({ role: 'admin', advanced: shared });
+    await Promise.resolve();
+    snapshot(4, { league: league(1) });
+    expect(await pending).toBe(false);
+    expect(service.advanced()).toBeUndefined();
+  });
+
   it('never retries a conflicting edit', async () => {
     const pending = service.send({ type: 'advancedMinimums', limits: report.limits });
     http.expectOne('/api/pickup').flush({ error: 'Another device made a change.' }, conflict);

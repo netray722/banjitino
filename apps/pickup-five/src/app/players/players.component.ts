@@ -52,7 +52,7 @@ export class Players implements OnInit {
     if (this.openOnly()) return 'Night';
     return this.season() || this.seasonOnly()
       ? 'Season'
-      : this.tab() === 'Statistics'
+      : this.tab() === 'Statistics' || this.tab() === 'Advanced Stats'
         ? 'Career'
         : 'Night';
   }
@@ -69,17 +69,17 @@ export class Players implements OnInit {
     ),
   );
   private readonly ownStats = computed(() => !!this.p.subject() && this.p.can('ownStats'));
+  private readonly hasOpenNight = computed(() =>
+    this.p.league().nights.some((n) => n.season === 0),
+  );
   private readonly hasStatistics = computed(
-    () =>
-      this.ownStats() ||
-      this.p.can('allStats') ||
-      this.p.league().nights.some((n) => n.season === 0),
+    () => this.ownStats() || this.p.can('allStats') || this.hasOpenNight(),
   );
   protected readonly tabs = computed(() => [
     ...(this.ownStats() ? ['My Progress'] : []),
     'Roster',
     ...(this.hasStatistics() ? ['Statistics'] : []),
-    ...(this.p.rankings() || this.ownStats() ? ['Advanced Stats'] : []),
+    ...(this.p.rankings() || this.ownStats() || this.hasOpenNight() ? ['Advanced Stats'] : []),
     ...(this.p.rankings() ? ['Leaderboards', 'MVP Race', 'Awards'] : []),
   ]);
   protected readonly tab = computed(() => {
@@ -115,7 +115,11 @@ export class Players implements OnInit {
   );
   protected readonly season = computed(() => this.selectedSeason() || this.p.season()?.id || 0);
   protected readonly openOnly = computed(
-    () => this.tab() === 'Statistics' && !this.p.can('allStats') && !this.ownStats(),
+    () =>
+      !this.ownStats() &&
+      (this.tab() === 'Advanced Stats'
+        ? !this.p.rankings()
+        : this.tab() === 'Statistics' && !this.p.can('allStats')),
   );
   protected readonly nights = computed(() =>
     this.p
@@ -197,10 +201,17 @@ export class Players implements OnInit {
     if (this.p.focusPlayer()) this.p.leavePlayer(false);
     this.endManagement?.();
     this.endManagement = undefined;
+    const carryNight =
+      this.period() === 'Night' &&
+      this.currentNight()?.season === 0 &&
+      (this.tab() === 'Statistics' || this.tab() === 'Advanced Stats') &&
+      (tab === 'Statistics' || tab === 'Advanced Stats')
+        ? this.night()
+        : 0;
     this.p.playersView.set(tab);
     this.managing.set(false);
-    this.period.set(this.defaultPeriod());
-    this.selectedNight.set(0);
+    this.period.set(carryNight ? 'Night' : this.defaultPeriod());
+    this.selectedNight.set(carryNight);
     this.query.set('');
     this.reload();
   }

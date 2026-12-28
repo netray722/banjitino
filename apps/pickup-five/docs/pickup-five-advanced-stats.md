@@ -6,7 +6,7 @@ The [four-phase roadmap](pickup-five-advanced-stats-roadmap.md) describes delive
 
 ## Views and privacy
 
-Open **Players → Advanced Stats** on the current season. Offer Night, Season (including past seasons) and Career. Follow [season credit by night](adr/0020-season-credit.md). Open Nights contribute to Night and Career only. [Shared Open Night statistics](adr/0030-open-night-statistics.md) give members access to the Advanced table within Statistics. Access to this separate report stays unchanged. Leaderboards exclude Open Nights.
+Open **Players → Advanced Stats** on the current season when permitted. Offer Night, Season (including past seasons) and Career according to access. Members with only Open Night access can select individual Open Nights. Follow [season credit by night](adr/0020-season-credit.md). Open Nights contribute to Night and Career only.
 
 | Tab | Contents |
 | --- | --- |
@@ -16,7 +16,17 @@ Open **Players → Advanced Stats** on the current season. Offer Night, Season (
 
 In the personal **Advanced Stats** view, show personal metrics, trends and a limited selection of qualifying positive combinations involving the signed-in player. Keep these summaries private to that player. Respect historical lineup access before naming teammates. Do not include other players’ impact scores or league ranks in personal responses. Keep performance off the [player card](adr/0027-simple-player-card.md).
 
-Apply the [Players access checks](pickup-five-permissions.md#players-access-checks) on the server to all views, game logs and exports. League comparisons, named leaders and With or Without You require ranking access. An authorized league viewer can inspect a group’s record without opening another member’s private summary. Only the owner can see the data readiness report or experimental estimates. This restriction also applies when an estimate describes the signed-in player.
+Apply the [Players access checks](pickup-five-permissions.md#players-access-checks) on the server to all views, game logs and exports. Outside a single Open Night, league comparisons, named leaders and With or Without You require ranking access. An authorized league viewer can inspect a group’s record without opening another member’s private summary. Only the owner can see the data readiness report or experimental estimates. This restriction also applies when an estimate describes the signed-in player.
+
+### Open Night reports
+
+For [one Open Night](adr/0033-open-night-advanced-stats.md), every signed-in member can review every player’s published results in Player Impact, Clutch and Lineups, including on nights they missed. Allow sorting. Omit official ranks, podiums and named leaders for every role. Show sample sizes and reliability labels.
+
+Include each game when its box score is published, even during a live night. Apply this filter before calculating appearances, lineup records, comparisons or any other shared measure. A confirmed win with a draft box score contributes nothing to this report. Withdraw the game if it returns to draft. Recheck access immediately if the night becomes a Season Night.
+
+Use only that night’s eligible games. Show contribution shares and consistency when supported. Keep [model validation](#model-validation) in force. Do not borrow games from other nights to produce an impact estimate or fill a comparison.
+
+Share lineup records, win rates, plus/minus and eligible With or Without You comparisons. Require five eligible games on each side of that comparison. Detailed Clutch logs require History. If either History or Lineups access is missing, omit named combinations and teammate comparisons entirely. Keep Player Impact and Clutch summaries visible. Keep private personal highlights separate.
 
 ## Data readiness report
 
@@ -89,7 +99,7 @@ Sum the [clutch weights](#box-impact) for qualifying plays only. Divide the tota
 
 Evaluate every group of two through five teammates independently. Identify a group by its players regardless of order, jersey changes or team color. Count a game once for a group’s win rate if all members played together for the entire game and the outcome is known. Substituting a player outside the group leaves the group eligible.
 
-Rank qualifying groups of the same size by wins divided by games with a known result. Show games, wins, losses and win rate together. Average final margin uses the same full-game rule and also requires a known final score. Show its coverage separately. For example, a group that won 17–12 and lost a game with no recorded score is 1–1 (50%) with an average margin of +5 from one scored game.
+Where rankings are permitted, rank qualifying groups of the same size by wins divided by games with a known result. Show games, wins, losses and win rate together. Average final margin uses the same full-game rule and also requires a known final score. Show its coverage separately. For example, a group that won 17–12 and lost a game with no recorded score is 1–1 (50%) with an average margin of +5 from one scored game.
 
 For lineup plus/minus, add the changes in team margin across the intervals when the group shared the court. Use reliable scores at the start and end of each interval. A player leaving and returning can produce several qualifying intervals in one game.
 

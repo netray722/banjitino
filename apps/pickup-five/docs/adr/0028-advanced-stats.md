@@ -2,6 +2,8 @@
 
 The [shared matchup decision](0029-shared-matchups.md) supersedes the self-only rule for Chemistry and Rivals below.
 
+The [Open Night decision](0033-open-night-advanced-stats.md) allows unranked comparisons for one Open Night, including With or Without You. The access rules below apply to other periods.
+
 Approved design scope. Pickup Five teams change between games, and the league plays to 17 with different basket values. Calibrate box impact and adjusted impact for this league. Applying NBA Box Plus/Minus or Estimated Plus-Minus directly would carry assumptions about scoring and playing time that the league cannot support.
 
 Keep both estimates independent of internal ability ratings and team selection while the league validates them. Otherwise, an early estimate could influence which teammates a player gets and thereby affect the results used to evaluate that estimate. Leave the MVP Race and existing Statistics tables unchanged.

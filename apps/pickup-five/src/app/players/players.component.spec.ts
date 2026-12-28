@@ -2,9 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Pickup } from '../pickup.service';
 import { PlayerListState } from './player-list-state';
 import { Players } from './players.component';
-import { EMPTY } from '../../../domain/pickup.constants';
+import { BLANK, EMPTY } from '../../../domain/pickup.constants';
 import { apply } from '../../../domain/league';
 import { statisticsRows } from '../../../domain/leaders/standings';
+import { advancedReport } from '../../../domain/advanced/report';
 import { signal } from '@angular/core';
 
 function nightFixture() {
@@ -97,6 +98,68 @@ it('opens the linked Open Night only and removes its rows after a type correctio
   fixture.detectChanges();
   expect(root.querySelector('app-statistics')).toBeNull();
   expect(send).not.toHaveBeenCalled();
+});
+
+it('carries the selected Open Night both ways and reloads only for published changes', async () => {
+  const { pickup, state, send } = nightFixture();
+  const [first, , latest] = state().nights;
+  pickup.route.set('statistics/' + first.id);
+  send.mockImplementation(async (command) => {
+    const n = state().nights.find((n) => n.id === command['night'])!;
+    pickup.advanced.set(
+      advancedReport(
+        state(),
+        [n],
+        {
+          role: 'player',
+          owner: false,
+          subject: 99,
+          can: () => false,
+        },
+        false,
+        n.id,
+      ),
+    );
+    return true;
+  });
+  const fixture = TestBed.createComponent(Players);
+  const root: HTMLElement = fixture.nativeElement;
+  await fixture.whenStable();
+  const view = async (label: string) => {
+    const field = root.querySelector<HTMLSelectElement>('select[aria-label="Player view"]')!;
+    field.value = label;
+    field.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+  await view('Advanced Stats');
+  await vi.waitFor(() =>
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'viewAdvanced', night: first.id, season: 0 }),
+    ),
+  );
+  const night = root.querySelector<HTMLSelectElement>('select[aria-label="Advanced night"]')!;
+  expect(night.options).toHaveLength(2);
+  expect(night.value).toBe(String(first.id));
+  expect(root.querySelector('[aria-label="Advanced period"]')).toBeNull();
+  expect(root.textContent).toContain('No published games');
+  expect(root.querySelector('app-advanced-stats .modes')?.textContent).not.toContain('Lineups');
+  const update = structuredClone(state());
+  update.nights[0].games[0].published = { ...BLANK, complete: true };
+  state.set(update);
+  await fixture.whenStable();
+  expect(root.querySelectorAll('app-advanced-stats .table details')).toHaveLength(2);
+  expect(root.querySelector('app-advanced-stats .rank')).toBeNull();
+  state.set(structuredClone(update));
+  await fixture.whenStable();
+  expect(send).toHaveBeenCalledTimes(2);
+  night.value = String(latest.id);
+  night.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ night: latest.id }));
+  await view('Statistics');
+  expect(root.querySelector<HTMLSelectElement>('select[aria-label="Night"]')!.value).toBe(
+    String(latest.id),
+  );
 });
 
 it('lists only Season Nights for authorized nightly leaderboards', () => {

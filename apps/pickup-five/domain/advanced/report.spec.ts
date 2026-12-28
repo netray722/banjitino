@@ -37,6 +37,63 @@ function finish() {
   events.push({ kind: 'steal', player: 2, other: 7 }, { ...score(1), other: 2 });
   return game({ score: [18, 16], published: { ...BLANK, events, fullLog: true, complete: true } });
 }
+it('shares one explicitly selected Open Night and excludes every unpublished input', () => {
+  const games = [finish(), game({ id: 2, draft: finish().published }), game({ id: 3 })];
+  const nights = [{ id: 7, season: 0, games, free: true, date: '2026-01-01' } as Night];
+  const visitor = { ...person, subject: 99, can: () => false };
+  const shared = (viewer: LeagueViewer) => advancedReport(EMPTY, nights, viewer, false, 7);
+  const all = shared(owner);
+  expect(all).toMatchObject({ ranked: false, openNight: 7, games: 1 });
+  expect(all.groups.length).toBeGreaterThan(3);
+  expect(all.groups.every((g) => g.games === 1)).toBe(true);
+  expect(shared(visitor).players).toHaveLength(10);
+  expect(shared(visitor).players[0]).toMatchObject({ games: 1, clutch: 4, logs: [] });
+  expect(shared(visitor).validation).toBeUndefined();
+  expect(shared(person).groups).toEqual(all.groups);
+  for (const grant of ['history', 'lineups']) {
+    const partial = shared({ ...visitor, can: (key) => key === grant });
+    expect(partial).toMatchObject({
+      lineupComparisons: false,
+      groups: [],
+      teams: [],
+      mixes: [],
+      comparisons: [],
+    });
+    expect(partial.players[0].logs).toHaveLength(grant === 'history' ? 1 : 0);
+  }
+  expect(() => shared({ ...visitor, role: 'public' })).toThrow('not permitted');
+  expect(() => advancedReport(EMPTY, nights, visitor)).toThrow('not permitted');
+  expect(advancedReport(EMPTY, nights, person).players).toHaveLength(1);
+  delete games[0].published;
+  expect(shared(person).players).toEqual([]);
+});
+
+it('checks both detail grants before sharing qualifying teammate comparisons', () => {
+  const games = Array.from({ length: 10 }, (_, id) =>
+    game({
+      id,
+      teams:
+        id < 5
+          ? teams
+          : [
+              [1, 6, 3, 4, 5],
+              [2, 7, 8, 9, 10],
+            ],
+      published: { ...BLANK, complete: true, totals: { 1: { pts: 2, fgm: 1, fga: 1 } } },
+    }),
+  );
+  const nights = [{ id: 7, season: 0, games, free: true, date: '2026-01-01' } as Night];
+  const pairs = (viewer: LeagueViewer) =>
+    advancedReport(EMPTY, nights, viewer, false, 7).comparisons;
+  expect(pairs(person)).toContainEqual(
+    expect.objectContaining({ id: 1, other: 2, withGames: 5, withoutGames: 5 }),
+  );
+  expect(pairs({ ...person, can: (key) => key !== 'history' })).toEqual([]);
+  expect(pairs({ ...person, can: (key) => key !== 'lineups' })).toEqual([]);
+  delete games[9].published;
+  expect(pairs(person)).toEqual([]);
+});
+
 it('uses the pre-play score, credits the helper and keeps zero appearances', () => {
   const r = report([finish()]);
   const scorer = r.players.find((p) => p.id === 1)!;

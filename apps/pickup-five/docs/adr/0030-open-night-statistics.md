@@ -8,6 +8,6 @@ Players may play very different numbers of games in one evening. A sortable tabl
 
 This narrows the privacy rules in [0013](0013-shared-participation.md) and [0015](0015-players-and-rankings.md). Members can compare individual performances that were previously private. Sharing covers one Open Night at a time and gives no additional access to Season Nights, Career summaries, internal ability ratings, drafts or editing tools. Visitors still need to sign in as members.
 
-Open Nights are independent gatherings. Do not combine them into a statistics table or leaderboard. Existing Career calculations still include those games. The nightly Advanced table is shared, while access to the separate [Advanced Stats report](0028-advanced-stats.md) stays unchanged.
+Open Nights are independent gatherings. Do not combine them into a statistics table or leaderboard. Existing Career calculations still include those games. [Decision 0033](0033-open-night-advanced-stats.md) extends sharing from the nightly Advanced table to the separate Advanced Stats report.
 
 Visibility follows the current night type. Reclassifying an Open Night as a Season Night restores the usual restrictions. Reversing that change shares its published results again.
