@@ -20,7 +20,7 @@ export interface MemberSummary {
   reclaim?: boolean;
 }
 export type ChangeDetails =
-  | { kind: 'profile'; name: string; jersey: number }
+  | { kind: 'profile'; name: string; jersey?: number }
   | {
       kind: 'stat';
       game: number;

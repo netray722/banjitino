@@ -6,12 +6,14 @@ import { guarded } from './member-store';
 import type { Transaction, MemberRow, ReviewRow } from './member.types';
 import { box, requireRule } from '../domain/scorebook/box-score';
 import { apply } from '../domain/league';
+import { jerseyNumber } from '../domain/jersey-numbers';
 import { KEYS, POSITIONS } from '../domain/pickup.constants';
 import type { ChangeDetails } from '../domain/membership/membership.types';
 import { personalGames } from './member-privacy';
 import { isAssignableRole } from '../domain/organizer/authorize';
 
 const id = z.int().positive();
+const jersey = z.int().min(0).max(999);
 const reason = z.string().trim().min(1).max(400);
 const operations = z.discriminatedUnion('type', [
   z.object({
@@ -36,10 +38,11 @@ const operations = z.discriminatedUnion('type', [
     avatar: z.never().optional(),
     appearance: appearanceSchema,
   }),
+  z.object({ type: z.literal('setOwnJersey'), jersey }),
   z.object({
     type: z.literal('requestProfile'),
     name: z.string().trim().min(1).max(60),
-    jersey: z.int().min(0).max(999),
+    jersey: jersey.optional(),
   }),
   z.object({
     type: z.literal('requestStat'),
@@ -77,7 +80,11 @@ export async function memberAction(t: Transaction, raw: unknown) {
         requireRule(p, 'Unknown player.');
         apply(
           league,
-          { type: 'profile', id: p.id, player: { ...p, name: d.name, jersey: d.jersey } },
+          {
+            type: 'profile',
+            id: p.id,
+            player: { ...p, name: d.name, jersey: d.jersey ?? p.jersey },
+          },
           'admin',
           ['profile'],
         );
@@ -236,6 +243,13 @@ export async function memberAction(t: Transaction, raw: unknown) {
       delete self.nickname;
       delete self.photo;
       t.saveLeague = true;
+    } else if (a.type === 'setOwnJersey') {
+      permit(owner);
+      requireRule(!self.archived, 'Restore this player first.');
+      const previous = self.jersey;
+      self.jersey = jerseyNumber(league.players, a.jersey, subject);
+      t.saveLeague = true;
+      return `Changed jersey for player ${subject} · #${previous} → #${self.jersey}`;
     } else if (a.type === 'selfCheckIn') {
       permit(can('ownCheckIn'));
       apply(league, { type: 'checkIn', id: subject }, 'admin', ['checkIn']);

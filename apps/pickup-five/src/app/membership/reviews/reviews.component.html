@@ -8,7 +8,11 @@
       <article class="stack">
         <strong>{{ p.label(item.player) }} · {{ item.decision ?? 'Pending' }}</strong>
         @if (d.kind === 'profile') {
-          <p>Change registered name and jersey to {{ d.name }} #{{ d.jersey }}</p>
+          @if (d.jersey === undefined) {
+            <p>Change registered name to {{ d.name }}</p>
+          } @else {
+            <p>Change registered name and jersey to {{ d.name }} #{{ d.jersey }}</p>
+          }
         } @else {
           <p>Game {{ d.game }} · {{ labels[d.stat] }} {{ d.original ?? '—' }} → {{ d.value }}</p>
           <p>{{ d.explanation }}</p>

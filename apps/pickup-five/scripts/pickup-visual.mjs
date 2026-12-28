@@ -759,6 +759,8 @@ async function review(browser, theme, role) {
       await openAccount();
       await button('My Account').tap();
       await page.getByRole('heading', { name: 'My Account' }).waitFor();
+      await page.getByText('League information', { exact: true }).tap();
+      await button('Save jersey number').waitFor();
       await measure('my-account', undefined, [1280, 375, 320]);
       await open('players', page.locator('app-statistics'));
       assert.equal(await button('Manage roster').count(), 0);
@@ -774,6 +776,9 @@ async function review(browser, theme, role) {
       await button('Manage roster').waitFor();
       await button('Manage roster').tap();
       await page.getByText('＋ Add player', { exact: true }).waitFor();
+      await button('Edit jersey').tap();
+      await button('Save jersey number').waitFor();
+      await measure('owner-jersey', undefined, [1280, 375, 320]);
       await open('check-in/register', page.locator('.number-choice button'));
       await measure('registration', async () => {
         const submit = await button('Register & check in').boundingBox();
