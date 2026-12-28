@@ -40,26 +40,10 @@ export class MemberProfile implements OnInit {
   protected readonly chosen = signal<string[]>([]);
   protected readonly avatar = signal(startingAvatar(0));
   protected readonly playstyle = signal<Appearance['playstyle']>('All-around');
-  protected readonly showComparison = signal(true);
-  protected readonly comparisonPending = computed(() => {
-    const player = this.player();
-    if (!player || !this.allowed() || !this.showComparison()) return false;
-    return (
-      player.shadesOf === null ||
-      (!!player.shadesOf &&
-        (this.chosen().length !== player.positions.length ||
-          this.chosen().some((position) => !player.positions.includes(position))))
-    );
-  });
   protected readonly card = computed(() => {
     const player = this.player();
     return player && this.allowed()
-      ? {
-          ...player,
-          ...this.payload().appearance,
-          positions: this.chosen(),
-          shadesOf: this.showComparison() ? (player.shadesOf ?? undefined) : null,
-        }
+      ? { ...player, ...this.payload().appearance, positions: this.chosen() }
       : player;
   });
 
@@ -92,17 +76,12 @@ export class MemberProfile implements OnInit {
     this.chosen.set(draft.positions);
     this.avatar.set(draft.appearance.avatar);
     this.playstyle.set(draft.appearance.playstyle);
-    this.showComparison.set(draft.appearance.showComparison !== false);
     this.p.error.set('Connection restored. Review your unsaved profile and try again.');
   }
   private payload() {
     return {
       positions: this.chosen(),
-      appearance: {
-        avatar: this.avatar(),
-        playstyle: this.playstyle(),
-        ...(this.showComparison() ? {} : { showComparison: false }),
-      },
+      appearance: { avatar: this.avatar(), playstyle: this.playstyle() },
     };
   }
 
@@ -113,7 +92,6 @@ export class MemberProfile implements OnInit {
     this.chosen.set([...v.positions]);
     this.avatar.set(v.avatar ?? startingAvatar(v.id));
     this.playstyle.set(v.playstyle ?? 'All-around');
-    this.showComparison.set(v.shadesOf !== null);
     this.baseline.set(JSON.stringify(this.payload()));
   }
   protected changePosition(position: string) {

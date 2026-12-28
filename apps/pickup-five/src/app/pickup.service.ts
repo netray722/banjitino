@@ -50,8 +50,6 @@ export class Pickup {
   readonly online = signal(false);
   readonly busy = signal(false);
   readonly message = signal('');
-  readonly comparisonNotice = signal('');
-  private claimingNotice = false;
   readonly error = signal('');
   readonly route = signal(location.hash.slice(1) || 'court');
   readonly page = computed(() =>
@@ -295,7 +293,6 @@ export class Pickup {
     if (!sameSharedResults(this.state(), s, this.advanced()?.openNight))
       this.advanced.set(undefined);
     if (!sameAccess(s, this.state())) {
-      this.comparisonNotice.set('');
       this.boardRows.set([]);
       this.advanced.set(undefined);
       this.advancedSource.set(undefined);
@@ -313,47 +310,8 @@ export class Pickup {
       this.reviewedGames.set([]);
       this.screen.set(false);
     }
-    if (s.membership?.comparison?.primary !== this.member()?.comparison?.primary)
-      this.comparisonNotice.set('');
     this.state.set(s);
     if (s.role !== 'admin') this.editing.set(0);
-  }
-  private async claimNotice() {
-    const { membership, revision, subject } = this.state();
-    const match = membership?.comparison;
-    if (!match?.notice || this.claimingNotice || this.preview() || this.screen() || document.hidden)
-      return;
-    this.claimingNotice = true;
-    try {
-      const { claimed } = await firstValueFrom(
-        this.http.post<{ claimed: boolean }>(
-          this.api,
-          { type: 'claimComparisonNotice', subject, revision, name: match.primary },
-          { timeout: 9000 },
-        ),
-      );
-      if (
-        subject !== this.subject() ||
-        this.member()?.comparison?.primary !== match.primary ||
-        this.preview()
-      )
-        return;
-      if (claimed) {
-        this.comparisonNotice.set(match.notice);
-        setTimeout(() => {
-          if (this.comparisonNotice() === match.notice) this.comparisonNotice.set('');
-        }, 8000);
-      }
-      const current = this.member();
-      if (current?.comparison) {
-        const comparison = { ...current.comparison, notice: undefined };
-        this.state.update((s) => ({ ...s, membership: { ...current, comparison } }));
-      }
-    } catch {
-      // A later foreground refresh retries pending notices without blocking play.
-    } finally {
-      this.claimingNotice = false;
-    }
   }
   async refresh(force = false) {
     if (!force && (this.busy() || this.refreshing)) return;
@@ -386,7 +344,6 @@ export class Pickup {
       if (seq !== this.request) return;
       if (reply) this.accept(reply);
       this.online.set(true);
-      void this.claimNotice();
     } catch (e) {
       if (seq !== this.request) return;
       // A locked API is reachable. Keep login enabled without retaining the previous league.

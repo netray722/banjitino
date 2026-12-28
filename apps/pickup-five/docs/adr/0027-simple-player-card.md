@@ -1,7 +1,5 @@
 # Use one avatar and show participation directly on the player card
 
-[Decision 0034](0034-shades-of.md) makes one exception to the privacy rule below for the NBA name shown under “Shades of”.
-
 Approved design, 23 December 2026. Choosing among saved looks, collectible rewards and separate styling controls made it harder to create a recognizable player card. Give everyone the same design within a season and all character choices from the start. Show participation through the season border and career level alone.
 
 ## What members can change

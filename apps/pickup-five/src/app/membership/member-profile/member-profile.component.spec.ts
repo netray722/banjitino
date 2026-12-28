@@ -23,10 +23,9 @@ it('keeps the emergency session separate from a personal account', async () => {
   expect(fixture.nativeElement.textContent).not.toContain('Delete account');
 });
 
-async function profile(preview = false, ownProfile = true, shadesOf?: string) {
+async function profile(preview = false, ownProfile = true) {
   const saveProfile = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
   const player = {
-    shadesOf,
     id: 3,
     jersey: 12,
     name: 'Test Player',
@@ -93,35 +92,6 @@ it('opens directly in editing mode, keeps a failed draft and retries without edi
   expect(saveProfile).toHaveBeenCalledTimes(2);
   expect(root.querySelector('pf-avatar-editor')).not.toBeNull();
   expect(root.textContent).not.toContain('Save');
-});
-
-it('leaves a previous match out of the draft until new positions are saved', async () => {
-  const { root, click } = await profile(false, true, 'Scottie Pippen');
-  expect(root.querySelector('.shades b')?.textContent).toBe('Scottie Pippen');
-  await click('Wing');
-  await click('Guard');
-  expect(root.querySelector('.shades b')?.textContent).toBe('Updates on save');
-  await click('Guard');
-  await click('Wing');
-  expect(root.querySelector('.shades b')?.textContent).toBe('Scottie Pippen');
-});
-
-it('defaults to showing the comparison and previews, cancels and saves an opt-out', async () => {
-  const { root, fixture, click, saveProfile } = await profile();
-  const toggle = root.querySelector<HTMLInputElement>('[name=showComparison]')!;
-  expect(toggle.checked).toBe(true);
-  expect(root.querySelector('.mystery')).not.toBeNull();
-  toggle.click();
-  await fixture.whenStable();
-  expect(root.querySelector('.shades')?.getAttribute('aria-hidden')).toBe('true');
-  expect(root.querySelector('.mystery')).toBeNull();
-  vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
-  await click('Cancel');
-  expect(toggle.checked).toBe(true);
-  toggle.click();
-  await fixture.whenStable();
-  await click('Save');
-  expect(saveProfile.mock.calls[0][0].appearance.showComparison).toBe(false);
 });
 
 it('lets the owner try and discard profile changes in preview without saving', async () => {

@@ -1,5 +1,4 @@
 import type { Appearance } from '../player-face/appearance.types';
-import type { Comparison } from '../shades-of/shades-of.types';
 import type { Permission } from '../organizer/access.types';
 import type { Key, Line, Score, Role } from '../pickup.types';
 
@@ -67,7 +66,6 @@ export interface ProfileDraft {
 }
 
 export interface Membership {
-  comparison?: Comparison & { notice?: string };
   playerRoleName?: string;
   appearance?: Appearance;
   email?: string;
