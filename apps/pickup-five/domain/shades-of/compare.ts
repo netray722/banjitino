@@ -1,83 +1,139 @@
 import type { League } from '../pickup.types';
 import { box } from '../scorebook/box-score';
-import { PROFILES, WEIGHTS } from './profiles.constants';
-import type { Comparison, Contributions } from './shades-of.types';
+import { PROFILES, WEIGHTS, STYLE_SCALES } from './profiles.constants';
+import type { Comparison, Contributions, Tendency } from './shades-of.types';
 
 const profiles = Object.entries(PROFILES);
 const keys = ['tpa', 'ast', 'fga', 'reb', 'stl', 'blk'] as const;
-const traits = [
-  'shooting from beyond the arc',
-  'setting up teammates',
-  'taking a large share of your team’s shots',
-  'collecting rebounds',
-  'coming up with steals',
-  'blocking shots',
-];
 
-function tendencies(games: Contributions[]) {
-  return keys.map((_, i) => {
+function tendencies(games: Contributions[]): Tendency[] {
+  return keys.map((key, i) => {
     let count = 0,
       total = 0;
     for (const game of games) {
       count += game.player[i];
-      total += i === 0 ? game.player[2] : game.team[i];
+      total += key === 'tpa' ? game.player[2] : game.team[i];
     }
-    // A team with no blocks gives no evidence about who protects the rim.
-    if (!total) return undefined;
-    // Soften rare events so that one steal or block cannot define a player.
-    const prior = i >= 4 ? 5 : 0;
-    return (100 * (count + prior / 5)) / (total + prior);
+    // Ten opportunities carry half weight. Zero opportunities add no distance.
+    const confidence = total ** 2 / (total ** 2 + 10 ** 2);
+    return {
+      count,
+      total,
+      share: total ? (100 * count) / total : 0,
+      weight: WEIGHTS[i] * confidence,
+    };
   });
+}
+
+// Compare the balance of contributions separately from overall involvement.
+// Shot mix is already personal, so only the five team shares are rescaled.
+// Limit the multiplier to 2x to avoid turning very small totals into big roles.
+function roleScale(shares: readonly number[], style: Tendency[]) {
+  let sum = 0,
+    weights = 0;
+  for (let i = 1; i < style.length; i++) {
+    sum += style[i].weight * shares[i];
+    weights += style[i].weight;
+  }
+  return sum ? Math.min(2, (20 * weights) / sum) : 1;
+}
+
+function rank(style: Tendency[], positions: string[]) {
+  const observed = style.map((t) => t.share);
+  const scale = roleScale(observed, style);
+  const candidates = positions.length
+    ? profiles.filter(([, profile]) =>
+        profile.positions.some((position) => positions.includes(position)),
+      )
+    : profiles;
+  return candidates
+    .map(([name, { target }]) => {
+      const targetScale = roleScale(target, style);
+      let sum = 0;
+      for (let i = 0; i < style.length; i++) {
+        const gap = observed[i] - target[i];
+        const roleGap = i === 0 ? gap : observed[i] * scale - target[i] * targetScale;
+        sum += (style[i].weight * (0.65 * roleGap ** 2 + 0.35 * gap ** 2)) / STYLE_SCALES[i] ** 2;
+      }
+      return { name, distance: Math.sqrt(sum) };
+    })
+    .sort((a, b) => a.distance - b.distance);
+}
+
+function explain(style: Tendency[], name: string, games: number) {
+  const { target } = PROFILES[name];
+  const [arc, assists, shots, boards, steals, blocks] = style;
+  const fact = (t: Tendency, label: string) =>
+    t.total === 1
+      ? 'your team’s only ' + label
+      : t.count + ' of your team’s ' + t.total + ' ' + label + 's';
+  const facts = [
+    arc.share >= 33
+      ? 'took ' + arc.count + ' of your ' + arc.total + ' shots from beyond the arc'
+      : 'took ' + (arc.total - arc.count) + ' of your ' + arc.total + ' shots inside the arc',
+    'recorded ' + fact(assists, 'assist'),
+    'took ' + fact(shots, 'shot'),
+    'grabbed ' + fact(boards, 'rebound'),
+    'had ' + fact(steals, 'steal'),
+    'had ' + fact(blocks, 'block'),
+  ];
+  // Prefer distinctive traits both profiles share, backed by enough observations.
+  const evidence = style
+    .map(({ share, weight, total, count }, i) => {
+      const base = i === 0 ? 33 : 20;
+      const direction = i === 0 && share < base ? -1 : 1;
+      const shared = Math.min(direction * (share - base), direction * (target[i] - base));
+      return {
+        text: facts[i],
+        shooting: i === 0 || i === 2,
+        count,
+        total,
+        score: weight * (Math.max(0, shared) / STYLE_SCALES[i]) ** 2,
+        gap: Math.abs(share - target[i]) / STYLE_SCALES[i],
+      };
+    })
+    .filter((t, i) => t.total > 0 && (i === 0 ? t.total >= 5 : t.count > 0));
+  evidence.sort((a, b) => b.score - a.score || a.gap - b.gap);
+  const [first, ...others] = evidence;
+  if (!first) return 'There are too few recorded plays to explain this match.';
+  // Prefer two different parts of the player’s game over two shot counts.
+  const second = others.find((t) => t.score > 0 && !(first.shooting && t.shooting));
+  return (
+    'Across ' + games + ' games, you ' + first.text + (second ? ' and ' + second.text : '') + '.'
+  );
 }
 
 export function shouldSwitch(current: number, challenger: number) {
   return challenger < current && challenger <= current * 0.9;
 }
 
-function compare(games: Contributions[], current?: string): Comparison {
+function compare(
+  games: Contributions[],
+  positions: string[],
+  current?: string,
+): Comparison | undefined {
   const style = tendencies(games);
-  const distances = profiles
-    .map(([name, target]) => {
-      let sum = 0;
-      for (let i = 0; i < style.length; i++) {
-        const value = style[i];
-        if (value !== undefined) sum += WEIGHTS[i] * (value - target[i]) ** 2;
-      }
-      return { name, distance: Math.sqrt(sum) };
-    })
-    .sort((a, b) => a.distance - b.distance);
+  if (!style.some((t) => t.count > 0)) return undefined;
+  const distances = rank(style, positions);
+  if (!distances.length) return undefined;
   const previous = distances.find((p) => p.name === current);
   const best = distances[0];
   const primary =
     previous && !shouldSwitch(previous.distance, best.distance) ? previous.name : best.name;
-  const target = PROFILES[primary];
-  const shared = style
-    .map((value, i) => ({
-      label: traits[i],
-      strength: value === undefined ? 0 : Math.min(value, target[i]) - (i === 0 ? 30 : 20),
-    }))
-    .filter((t) => t.strength > 0)
-    .sort((a, b) => b.strength - a.strength)
-    .slice(0, 2);
   return {
     primary,
     alternatives: distances
       .filter((p) => p.name !== primary)
       .slice(0, 2)
       .map((p) => p.name),
-    explanation: shared.length
-      ? 'Your game resembles ' +
-        primary +
-        '’s when it comes to ' +
-        shared.map((t) => t.label).join(' and ') +
-        '.'
-      : 'Your recent games show a similar mix of shooting, playmaking and defense, with no single standout tendency.',
+    explanation: explain(style, primary, games.length),
   };
 }
 
 // Replay closed nights in order. Backdated corrections, withdrawals and restores
 // then follow the same switch rule as the original results, without stored rankings.
 export function comparisons(league: League) {
+  const positions = new Map(league.players.map((p) => [p.id, p.positions]));
   const windows = new Map<number, Contributions[]>();
   const results = new Map<number, Comparison>();
   const nights = league.nights
@@ -101,7 +157,9 @@ export function comparisons(league: League) {
     }
     for (const id of changed) {
       const games = windows.get(id)!;
-      results.set(id, compare(games, results.get(id)?.primary));
+      const match = compare(games, positions.get(id) ?? [], results.get(id)?.primary);
+      if (match) results.set(id, match);
+      else results.delete(id);
     }
   }
   return results;

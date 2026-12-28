@@ -914,6 +914,22 @@ test('Shades of shares one name, keeps details private and claims a notice once 
   const locked = await player.get();
   assert.equal(locked.membership.comparison, undefined);
   assert.equal(locked.league.players[0].shadesOf, undefined);
+
+  // Same completed games, different saved positions. The shared card and
+  // private matches must reflect the new filter without another night.
+  game.teams[0] = [3, 5];
+  game.published.totals[3] = { fga: 6, tpa: 0, ast: 1, reb: 7, stl: 1, blk: 2 };
+  game.published.totals[5] = { fga: 14, ast: 6, reb: 13, stl: 10, blk: 3 };
+  night.games = Array.from({ length: 5 }, (_, i) => ({ ...game, id: 10 + i }));
+  await save();
+  await player.post('editSelf', { appearance: newAppearance, positions: ['Big'] });
+  assert.equal((await player.get()).membership.comparison.primary, 'Shaquille O’Neal');
+  await player.post('editSelf', { appearance: newAppearance, positions: ['Wing', 'Guard'] });
+  const perimeter = (await phone.get()).membership.comparison;
+  assert.ok(![perimeter.primary, ...perimeter.alternatives].includes('Shaquille O’Neal'));
+  const teammateView = await teammate.get();
+  assert.equal(teammateView.league.players[0].shadesOf, perimeter.primary);
+  assert.ok(!JSON.stringify(teammateView).includes(perimeter.explanation));
 });
 
 test('personal statistics distinguish a missed night from an unrecorded appearance', async (t) => {

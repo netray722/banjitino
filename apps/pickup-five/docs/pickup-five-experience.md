@@ -361,11 +361,13 @@ Use [the current season’s card design](adr/0027-simple-player-card.md#seasonal
 
 **Card footer.** Keep the player’s chosen Playstyle in place. Give the [NBA comparison](adr/0034-shades-of.md) a full-width strip inside the bottom border. Pair a small gold star with a subtle uppercase “SHADES OF” label and the primary NBA name in bold italic type. Adapt the strip’s colors to Arena, Admission Ticket and Blacktop. Allow long names to wrap without obscuring the avatar, jersey or border. Include the comparison in the card’s accessible name.
 
-**First match.** Until the player has five games with complete published box scores, show a small mystery silhouette and “Shades of ???” in the footer. Apply the same rules to guests and members.
+**First match.** Until the player has five games with complete published box scores, show a small mystery silhouette and “Shades of ???” in the footer. Keep the silhouette if the entire window has no shot attempts, assists, rebounds, steals or blocks for the player. Apply the same rules to guests and members.
 
 At the end of each night, use the player’s most recent 20 eligible games or all eligible games if they have fewer than 20. Include Season Nights and Open Nights across seasons. Skip drafts, partial box scores and games with only a final score.
 
-Compare relative contributions and shot selection with 60 curated NBA profiles. Include players who combine several styles. Use attempts from beyond the arc for three-point tendency whether the game awards two or three points for that shot. Exclude the player’s preferred positions, chosen Playstyle and internal ability rating.
+**Positions.** First filter all 60 profiles by the player’s current saved preferred positions. Each primary or alternate match must share at least one selected position. Guard and Wing together exclude a Big-only player such as Shaquille O’Neal. No selections or all three selections allow everyone. When positions change, show “Updates on save” in place of a stale comparison in the editor. Recalculate on save without waiting for another game. The chosen Playstyle and internal ability rating have no effect.
+
+**Playing tendencies.** Use the player’s own attempts from beyond the arc, whether the game awards two or three points for that shot. Use shares of the player’s team totals for the other five measures. Count shot attempts for scoring involvement so that making more of the same attempts does not change the comparison.
 
 | Playing tendency | Weight |
 | --- | ---: |
@@ -376,22 +378,26 @@ Compare relative contributions and shot selection with 60 curated NBA profiles. 
 | Steals | 10% |
 | Shot blocking | 15% |
 
-<details>
-<summary>Launch pool of 60 NBA players</summary>
+**How close is a match?** Give well-recorded tendencies more influence. For a share based on n opportunities, multiply the weight by n² / (n² + 100). Ten opportunities give half weight. A single shot or block gives less than 1% of that measure’s usual weight. A missing opportunity total gives zero weight.
 
-The groups help check the range of styles. Every profile uses all six tendencies, and every player can match anyone in the pool.
+For the five team shares, 65% of the squared difference comes from the balance between contributions and 35% from the actual team shares. For balance, rescale the player and each candidate separately toward a weighted mean of 20% across the five team shares. Cap the multiplier at two. Keep personal shot selection on its original scale. Divide each gap by the [corresponding scale in percentage points](../domain/shades-of/profiles.constants.ts), then take the square root of the weighted sum of squared gaps. These are design choices for pickup games.
+
+<details>
+<summary>Comparison pool of 60 NBA players</summary>
+
+The pool focuses on the 2000s onward and includes familiar 1990s stars. The groups illustrate styles. Only the [position tags](../domain/shades-of/profiles.constants.ts) determine eligibility.
 
 | Style | NBA players |
 | --- | --- |
-| Perimeter shooters | Stephen Curry, Ray Allen, Reggie Miller, Klay Thompson, Damian Lillard, Peja Stojaković, Kyle Korver |
-| Playmakers | Magic Johnson, Steve Nash, Chris Paul, John Stockton, Jason Kidd, Rajon Rondo, Tyrese Haliburton |
-| Scorers | Michael Jordan, Kobe Bryant, Kevin Durant, James Harden, Carmelo Anthony, Devin Booker, Tracy McGrady |
-| All-around creators | LeBron James, Luka Dončić, Nikola Jokić, Larry Bird, Oscar Robertson, Grant Hill, Penny Hardaway |
+| Perimeter shooters | Stephen Curry, Ray Allen, Reggie Miller, Klay Thompson, Damian Lillard, Kyle Korver |
+| Playmakers | Trae Young, Steve Nash, Chris Paul, John Stockton, Jason Kidd, Rajon Rondo, Tyrese Haliburton |
+| Scorers | Anthony Edwards, Michael Jordan, Kobe Bryant, Kevin Durant, James Harden, Carmelo Anthony, Devin Booker, Tracy McGrady, Shai Gilgeous-Alexander, Kyrie Irving |
+| All-around creators | LeBron James, Luka Dončić, Nikola Jokić, Jayson Tatum, Jimmy Butler, Draymond Green |
 | Slashers | Dwyane Wade, Derrick Rose, Allen Iverson, Russell Westbrook, Ja Morant, Giannis Antetokounmpo |
-| Perimeter defenders | Gary Payton, Kawhi Leonard, Scottie Pippen, Jrue Holiday, Michael Cooper, Sidney Moncrief |
-| Rebounders | Dennis Rodman, Charles Barkley, Kevin Love, Moses Malone, Ben Wallace, Wes Unseld |
-| Rim protectors | Hakeem Olajuwon, Dikembe Mutombo, Rudy Gobert, Dwight Howard, David Robinson, Victor Wembanyama, Alonzo Mourning |
-| Versatile bigs and post scorers | Shaquille O’Neal, Joel Embiid, Tim Duncan, Kevin Garnett, Dirk Nowitzki, Kareem Abdul-Jabbar, Anthony Davis |
+| Perimeter defenders | Gary Payton, Kawhi Leonard, Scottie Pippen, Jrue Holiday, Paul George |
+| Rebounders | Dennis Rodman, Charles Barkley, Kevin Love, Karl-Anthony Towns, Ben Wallace, Domantas Sabonis |
+| Rim protectors | Hakeem Olajuwon, Dikembe Mutombo, Rudy Gobert, Dwight Howard, David Robinson, Victor Wembanyama, Bam Adebayo |
+| Versatile bigs and post scorers | Shaquille O’Neal, Joel Embiid, Tim Duncan, Kevin Garnett, Dirk Nowitzki, Pau Gasol, Anthony Davis |
 
 </details>
 
@@ -399,7 +405,7 @@ The groups help check the range of styles. Every profile uses all six tendencies
 
 **Changes to past games.** Recalculate automatically when a closed night’s published statistics change, including a late publication, correction or return to draft. Use game order when selecting the most recent 20 appearances. If fewer than five eligible games remain, restore “Shades of ???” and remove the private comparisons.
 
-**Private comparisons.** In [My Progress → Overview](#overview-layout), show the primary name followed by two other close matches. Explain the strongest shared tendencies in a short sentence, such as “You take most of your shots from beyond the arc and set up teammates for baskets.” Only the player with personal statistics access can see this section. Omit similarity percentages everywhere.
+**Private comparisons.** In [My Progress → Overview](#overview-layout), show the primary name followed by two other eligible matches. Explain shared tendencies with recorded counts, such as “Across 5 games, you took 20 of your 30 shots from beyond the arc and recorded 10 of your team’s 30 assists.” Only the player with personal statistics access can see this section. Omit similarity percentages everywhere.
 
 **Private notices.** Show a one-time in-app notice when the player first unlocks a comparison or their primary name changes. For example, “Your NBA comparison changed from Stephen Curry to Damian Lillard.” Changes to the other two names alone do not trigger a notice. Show only the latest unseen change per account. Once the member sees it on one device, omit it on their other devices. Clear any obsolete notice if the comparison becomes unavailable.
 
