@@ -45,11 +45,7 @@
 
   @if (!managing() && profile(); as v) {
     @if (personal() || p.can('allStats')) {
-      @defer (on immediate) {
-        <app-my-progress [other]="!personal()" [overviewPlayer]="v" [logPeriod]="logPeriod()" />
-      } @placeholder {
-        <div class="pf-skeleton" role="status" aria-label="Loading player progress"></div>
-      }
+      <app-my-progress [other]="!personal()" [overviewPlayer]="v" [logPeriod]="logPeriod()" />
     } @else if (p.focusPlayer()) {
       @defer (on immediate) {
         <pf-player-card [edition]="p.season()?.cardEdition" [player]="v" />
