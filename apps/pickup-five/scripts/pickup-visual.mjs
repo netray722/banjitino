@@ -1435,6 +1435,9 @@ async function review(browser, theme, role) {
         await row.scrollIntoViewIfNeeded();
         const top = await page.evaluate(() => window.scrollY);
         assert.ok(top > 0);
+        // A logged view alone no longer signals a stale report.
+        state.league.advancedMinimums =
+          width === 390 ? { box: 11, adjusted: 20, clutch: 5, small: 5, large: 3 } : undefined;
         state.revision++;
         await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
         await analysis.locator('button.updated').waitFor();
