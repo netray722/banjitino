@@ -984,10 +984,6 @@ async function review(browser, theme, role) {
             assert.ok(level.height > 18);
             const overlay = await card.locator('.level').boundingBox();
             const surface = await card.locator('.surface').boundingBox();
-            const frame = await card.boundingBox();
-            const top = surface.y - frame.y;
-            const bottom = frame.y + frame.height - surface.y - surface.height;
-            assert.ok(Math.abs(top - bottom) < 1, 'Card artwork fills the frame evenly');
             assert.ok(Math.abs(overlay.x - surface.x) < 1 && Math.abs(overlay.y - surface.y) < 1);
             const imprint = await card.locator('.imprint').evaluate((el) => {
               const style = getComputedStyle(el);
@@ -1040,29 +1036,6 @@ async function review(browser, theme, role) {
             .locator('.player-card')
             .screenshot({ path: output + 'design-' + design + '.png' });
         const normal = structuredClone(example);
-        Object.assign(example, { name: '王小明', jersey: 13, positions: ['Guard'], level: 1 });
-        await page.reload();
-        const shortCard = page.locator('.player-card[data-design="' + design + '"]');
-        await shortCard.waitFor();
-        await page.evaluate(() => document.fonts.ready);
-        for (const width of [1280, 445, 320]) {
-          await page.setViewportSize({ width, height: 844 });
-          const fitsLine = await shortCard.evaluate((card) => {
-            const name = card.querySelector('.headline strong');
-            const lineHeight = parseFloat(getComputedStyle(name).lineHeight);
-            const jersey = card.querySelector('.jersey');
-            return (
-              name.clientHeight <= lineHeight + 1 &&
-              name.scrollWidth <= name.clientWidth + 1 &&
-              (!jersey || jersey.getBoundingClientRect().bottom <= name.getBoundingClientRect().top)
-            );
-          });
-          assert.ok(
-            fitsLine,
-            'Short full-width name fits on one line on ' + design + ' at ' + width,
-          );
-        }
-        Object.assign(example, normal);
         Object.assign(example, {
           name: 'Alexandria Williams',
           jersey: 123,

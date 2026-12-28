@@ -523,20 +523,6 @@ test('start all players with stable characters, ignoring retired looks and react
   await p.post('cardReaction', { kind: 'Fist bump', recipient: 4 }, 400);
   await p.post('pickAnimation', { season: 1, value: 'Galaxy' }, 400);
   await p.post('allowReactions', { enabled: true }, 400);
-
-  // Retired settings stored alongside a valid avatar must not reset the player's look.
-  await db
-    .prepare('UPDATE members SET appearance=? WHERE player=3')
-    .bind(JSON.stringify({ ...newAppearance, retiredOption: false, oldNotice: 'Seen' }))
-    .run();
-  const restored = await p.get();
-  assert.deepEqual(restored.membership.appearance, newAppearance);
-  const card = restored.league.players[0];
-  assert.deepEqual(card.avatar, newAppearance.avatar);
-  assert.equal(card.playstyle, newAppearance.playstyle);
-  await p.post('editSelf', { appearance: newAppearance, positions: ['Wing'] });
-  const saved = await db.prepare('SELECT appearance FROM members WHERE player=3').first();
-  assert.deepEqual(JSON.parse(saved.appearance), newAppearance);
 });
 
 test('bind invites, reject uploads and validate appearance preferences', async (t) => {

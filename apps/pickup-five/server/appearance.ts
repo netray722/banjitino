@@ -19,14 +19,11 @@ export const appearanceSchema = z.strictObject({
   playstyle: z.enum(PLAYSTYLES),
 });
 
-// Ignore retired top-level settings in storage. New submissions still use the strict schema.
-const storedAppearance = z.object(appearanceSchema.shape);
-
 export function readAppearance(id: number, value?: string | null): Appearance {
   // Old presets and saved looks have a different shape. Leave legacy storage
   // alone until the member publishes a new appearance.
   if (value) {
-    const saved = storedAppearance.safeParse(JSON.parse(value));
+    const saved = appearanceSchema.safeParse(JSON.parse(value));
     if (saved.success) return saved.data;
   }
   return { avatar: startingAvatar(id), playstyle: 'All-around' };

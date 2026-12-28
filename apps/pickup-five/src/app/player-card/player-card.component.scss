@@ -49,7 +49,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  grid-template-columns: 46% minmax(0, 1fr);
+  grid-template-columns: 49% minmax(0, 1fr);
   min-height: 46cqw;
   border-radius: 3cqw;
   background: #070f21 url('./arena.svg') center / 100% 100%;
@@ -59,7 +59,7 @@
   font:
     400 4cqw/1 Anton,
     sans-serif;
-  --highlight: #ff964e;
+  --highlight: #6ef5ff;
 }
 .art {
   position: relative;
@@ -91,7 +91,8 @@ pf-card-figure {
 .imprint span,
 strong,
 .style span,
-.number span {
+.number span,
+.jersey {
   display: block;
   transform: skew(-12deg);
 }
@@ -108,6 +109,9 @@ small {
   padding: 0.45cqw 0.9cqw;
 }
 .headline {
+  display: flex;
+  align-items: baseline;
+  gap: 1.8cqw;
   margin: 2.2cqw 0;
 }
 strong {
@@ -117,6 +121,12 @@ strong {
   text-wrap: balance;
   letter-spacing: 0.035em;
   -webkit-text-stroke: 0.15cqw;
+}
+.jersey {
+  flex: none;
+  color: var(--highlight);
+  font-size: 6.5cqw;
+  -webkit-text-stroke: 0.14cqw;
 }
 .positions,
 .style {
@@ -132,6 +142,22 @@ strong {
 .style {
   color: #c2cee4;
   letter-spacing: 0.12em;
+}
+[data-design='arena'] .identity::after {
+  content: '';
+  display: block;
+  margin-top: 2.7cqw;
+  height: 0.65cqw;
+  transform: skew(-22deg);
+  background: linear-gradient(
+    90deg,
+    var(--highlight) 0 11%,
+    transparent 11% 13%,
+    var(--highlight) 13% 18%,
+    transparent 18% 20%,
+    #8598b388 20%,
+    transparent
+  );
 }
 .level {
   position: absolute;

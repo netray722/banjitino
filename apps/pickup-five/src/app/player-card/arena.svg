@@ -1,50 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" preserveAspectRatio="none">
   <defs>
-    <radialGradient id="sky" cx=".22" cy=".49" r=".53">
-      <stop stop-color="#ceefff"/><stop offset=".21" stop-color="#518ef4"/>
-      <stop offset=".5" stop-color="#183e99"/><stop offset=".9" stop-color="#081531"/>
+    <radialGradient id="ceiling" cx="26%" cy="31%" r="68%">
+      <stop stop-color="#456591"/><stop offset=".42" stop-color="#10233f"/>
+      <stop offset=".77" stop-color="#081328"/><stop offset="1" stop-color="#050c1d"/>
     </radialGradient>
-    <linearGradient id="panel" x1="0" y1="0" x2="1" y2=".75">
-      <stop stop-color="#1d3765"/><stop offset=".55" stop-color="#101e3b"/><stop offset="1" stop-color="#0a132b"/>
+    <radialGradient id="floor" cx=".27" cy=".68" r=".48">
+      <stop stop-color="#6284b3"/><stop offset=".46" stop-color="#223858"/>
+      <stop offset="1" stop-color="#040e21" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fff"/><stop offset=".2" stop-color="#d9eeff" stop-opacity=".85"/>
+      <stop offset=".5" stop-color="#8dc6ff" stop-opacity=".34"/><stop offset="1" stop-color="#7297fe" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x2="0" y2="1">
+      <stop stop-color="#cdeaff" stop-opacity=".43"/><stop offset="1" stop-color="#8ac4ff" stop-opacity="0"/>
     </linearGradient>
-    <radialGradient id="lamp">
-      <stop stop-color="#fff"/><stop offset=".18" stop-color="#ceecff"/>
-      <stop offset=".5" stop-color="#80baff" stop-opacity=".52"/><stop offset="1" stop-color="#81bcff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="light" x2="0" y2="1">
-      <stop stop-color="#ceecff" stop-opacity=".52"/><stop offset="1" stop-color="#a0d2ff" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="floor" cx=".48" cy=".1" r=".72">
-      <stop stop-color="#659bfa"/><stop offset=".56" stop-color="#204897"/><stop offset="1" stop-color="#0c204a"/>
-    </radialGradient>
-    <pattern id="stands" width="32" height="20" patternUnits="userSpaceOnUse">
-      <circle cx="4" cy="4" r="2.5" fill="#a2d9ff"/><circle cx="20" cy="14" r="2" fill="#d6e5ff"/>
-    </pattern>
+    <linearGradient id="fade"><stop offset=".31" stop-color="#050c1d" stop-opacity="0"/><stop offset=".64" stop-color="#050c1d"/></linearGradient>
     <g id="bulb">
-      <circle r="33" fill="url(#lamp)"/><circle r="6" fill="#fff"/>
+      <circle r="33" fill="url(#glow)"/><circle r="5.3" fill="#fff"/>
     </g>
-    <g id="lights">
-      <path d="M-20 17Q91 96 235 96M-20 33Q91 112 235 112M-20 85Q91 159 235 159" fill="none" stroke="#88bbff" stroke-width="2" opacity=".45"/>
-      <path d="M14 69L-40 358H212L81 102ZM107 111L57 360H220L156 120Z" fill="url(#light)"/>
-      <use href="#bulb" x="14" y="69"/><use href="#bulb" x="36" y="81"/><use href="#bulb" x="58" y="92"/>
-      <use href="#bulb" x="81" y="102"/><use href="#bulb" x="107" y="111"/><use href="#bulb" x="132" y="117"/>
+    <g id="bank">
+      <path d="M33 14L5 314L216 343Z M63 33L72 250L177 279Z M95 45L98 194L179 235Z" fill="url(#beam)" opacity=".52"/>
+      <path d="M10 0Q76 63 220 71M53 0Q119 52 238 55M95 0Q142 34 224 37" fill="none" stroke="#82a6d3" opacity=".24"/>
+      <use href="#bulb" x="33" y="16"/>
+      <use href="#bulb" transform="translate(57 31) scale(.82)"/>
+      <use href="#bulb" transform="translate(78 41) scale(.68)"/>
+      <use href="#bulb" transform="translate(97 48) scale(.56)"/>
+      <use href="#bulb" transform="translate(114 53) scale(.48)"/>
+      <use href="#bulb" transform="translate(128 57) scale(.36)"/>
     </g>
   </defs>
-  <path fill="url(#sky)" d="M0 0H510V480H0Z"/>
-  <path d="M0 183Q227 285 475 183V356H0Z" fill="#081e54" opacity=".52"/>
-  <path d="M0 193Q227 295 475 193V356H0Z" fill="url(#stands)" opacity=".58"/>
-  <path d="M0 240Q227 322 475 240M0 253Q227 335 475 253" fill="none" stroke="#94e4ff" stroke-width="3" opacity=".63"/>
-  <use href="#lights"/><use href="#lights" transform="translate(470) scale(-1 1)"/>
-  <path fill="url(#floor)" d="M0 354H480V480H0Z"/>
-  <g fill="none" stroke="#c3e4ff" opacity=".56">
-    <path d="M0 354H480M0 360H480M0 407H480M14 480L162 355M442 480L303 355" stroke-width="3"/>
-    <ellipse cx="232" cy="405" rx="205" ry="48" stroke-width="4"/>
+  <path fill="url(#ceiling)" d="M0 0H1000V480H0Z"/>
+  <g fill="none" stroke="#85b9ef">
+    <circle cx="254" cy="231" r="181" opacity=".25"/>
+    <circle cx="254" cy="231" r="173" stroke-width="7" stroke-dasharray="1.3 8" opacity=".51"/>
+    <circle cx="254" cy="231" r="185" stroke-width="2" stroke-dasharray="32 250" opacity=".36"/>
   </g>
-  <path d="M486 0H1000V480H367Z" fill="url(#panel)"/>
-  <path d="M470 0H486L367 480H351Z" fill="#ff883e"/>
-  <path d="M457 0H461L342 480H338Z" fill="#d3eaff"/>
-  <g stroke="#93baff" opacity=".1" fill="none" stroke-width="3" transform="rotate(-19 1000 440)">
-    <circle cx="1060" cy="455" r="245"/>
-    <path d="M815 455H1305M1060 210V700M891 274Q1060 457 891 635M1229 274Q1060 457 1229 635"/>
+  <use href="#bank"/><use href="#bank" transform="translate(510 0) scale(-1 1)"/>
+  <path fill="url(#floor)" d="M0 298H1000V480H0Z"/>
+  <g stroke="#9ccaff" fill="none" stroke-width="1.5" opacity=".24">
+    <path d="M0 305H690M0 314H690M0 327H690M0 347H690M0 374H690M0 412H690M0 466H690"/>
+    <path d="M-400 480L98 305M-300 480L122 305M-200 480L146 305M-100 480L170 305M0 480L194 305M100 480L218 305M200 480L242 305M300 480L266 305M400 480L290 305M500 480L314 305M600 480L338 305M700 480L362 305M800 480L386 305M900 480L410 305"/>
   </g>
+  <ellipse cx="254" cy="431" rx="209" ry="39" stroke="#c6e2ff" stroke-width="4" fill="#061029" opacity=".58"/>
+  <path fill="url(#fade)" d="M0 292H1000V480H0Z"/>
 </svg>
