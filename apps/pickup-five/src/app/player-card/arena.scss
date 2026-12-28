@@ -1,0 +1,74 @@
+[data-design='arena'] {
+  pf-card-figure {
+    left: 48%;
+  }
+  .identity {
+    padding: 3.2cqw 4cqw 3.8cqw 2.6cqw;
+  }
+  .imprint {
+    font-size: max(11px, 3.95cqw);
+  }
+  .imprint i,
+  .positions {
+    color: var(--highlight);
+  }
+  .jersey {
+    margin-left: auto;
+    font-size: 6.8cqw;
+    letter-spacing: 0.02em;
+    color: #aec9ef;
+  }
+  strong {
+    transform: skew(-7deg);
+    color: #fff;
+    text-shadow: 0 0.5cqw 0 #091229;
+    letter-spacing: 0.018em;
+  }
+  .headline {
+    margin: 2.6cqw 0 3.2cqw;
+  }
+  .positions {
+    display: flex;
+    align-items: center;
+    gap: 2.3cqw;
+  }
+  .positions::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, #97b8ec70, transparent);
+  }
+  .style {
+    color: #ebf2ff;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: max(13px, 4.2cqw);
+    font-weight: 650;
+  }
+  .style span {
+    transform: none;
+  }
+  .shades {
+    --foil: #ffad67;
+    --ink: #080f20;
+    padding: 0 3.2cqw 0 0;
+    gap: 2.3cqw;
+    overflow: hidden;
+    background: linear-gradient(105deg, #172947, var(--ink));
+    border-top-color: #83a4cd59;
+  }
+  .shades-label {
+    // Continue the angle of the court stripe into the comparison strip.
+    flex-basis: 36cqw;
+    justify-content: center;
+    align-self: stretch;
+    background: linear-gradient(115deg, #ffb473, #ff853d);
+    color: #161424;
+    padding: 0 3.2cqw 0 0;
+    letter-spacing: 0.065em;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 3cqw) 100%, 0 100%);
+  }
+  .shades[aria-hidden='true']::after {
+    margin-left: 4cqw;
+  }
+}
