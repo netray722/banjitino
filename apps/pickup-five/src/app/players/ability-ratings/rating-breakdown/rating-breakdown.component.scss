@@ -70,6 +70,15 @@ form label {
 form select {
   width: 76px;
 }
+.mobile-initial {
+  display: none;
+}
+@media (max-width: 720px) {
+  .mobile-initial {
+    display: inline;
+    white-space: nowrap;
+  }
+}
 @media (max-width: 480px) {
   .initial small {
     display: block;

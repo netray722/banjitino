@@ -85,19 +85,18 @@ async function setup(owner = true, includeNineGames = false) {
   return { fixture, root, pickup, rows, select, http, snapshot, league, reply, edit };
 }
 
-it('sorts within stages and marks scores through game nine in either direction', async () => {
-  const { fixture, root, rows } = await setup(true, true);
-  const names = () => rows().map((button) => button.querySelector('strong')!.textContent);
-  const stars = () =>
-    Array.from(root.querySelectorAll('.score'), (el) => !!el.querySelector('sup'));
-  const descending = names();
-  expect(descending[0]).toBe('Bo');
-  expect(descending.at(-1)).toBe('Ali');
-  expect(stars()).toEqual([false, true, true, true]);
-  root.querySelector<HTMLButtonElement>('th:last-child button')!.click();
-  await fixture.whenStable();
-  expect(names()).toEqual(['Bo', descending[2], descending[1], 'Ali']);
-  expect(stars()).toEqual([false, true, true, true]);
+it('fixes Ability order within stages and marks scores through game nine', async () => {
+  const { root, rows } = await setup(true, true);
+  expect(root.querySelectorAll('th button, .controls button')).toHaveLength(0);
+  expect(root.querySelectorAll('.controls select')).toHaveLength(1);
+  expect(root.querySelector('.controls select')?.getAttribute('aria-label')).toBe('Filter players');
+  expect(rows()[0].textContent).toContain('Established');
+  expect(rows()[1].textContent).toContain('Developing');
+  expect(rows()[2].textContent).toContain('Developing');
+  expect(rows()[3].textContent).toContain('Unplayed');
+  const scores = Array.from(root.querySelectorAll('.score strong'));
+  expect(scores.map((el) => !!el.querySelector('sup'))).toEqual([false, true, true, true]);
+  expect(parseFloat(scores[1].textContent!)).toBeGreaterThan(parseFloat(scores[2].textContent!));
 });
 
 it('opens and closes from any cell and keeps one explanation outside the table', async () => {
@@ -126,18 +125,6 @@ it('keeps a provisional 100 last in the same list and explains incomplete record
   expect(rows().at(-1)?.textContent).toContain('Ali');
   expect(root.querySelector('.entry:last-child .score')?.textContent).toContain('100*');
   expect(root.querySelectorAll('tbody')).toHaveLength(1);
-  for (const label of ['Ability', 'Games', 'Player', 'Initial', 'Form']) {
-    const button = Array.from(root.querySelectorAll('th button')).find((b) =>
-      b.textContent?.includes(label),
-    ) as HTMLButtonElement;
-    for (let i = 0; i < 2; i++) {
-      button.click();
-      await fixture.whenStable();
-      expect(rows()[0].textContent).toContain('Established');
-      expect(rows()[1].textContent).toContain('Developing');
-      expect(rows().at(-1)?.textContent).toContain('Ali');
-    }
-  }
   await select('Filter players', 'Fewer than 10 games');
   expect(rows()).toHaveLength(2);
   expect(rows()[0].textContent).toContain('Developing');
@@ -147,6 +134,7 @@ it('keeps a provisional 100 last in the same list and explains incomplete record
   rows()[0].click();
   await fixture.whenStable();
   expect(root.textContent).toContain('Limited coverage');
+  expect(root.querySelector('.mobile-initial')?.textContent).toContain('Initial 1/5');
   expect(root.querySelector('.initial')).toBeNull();
   expect(root.querySelector('.total')?.textContent).not.toContain('*');
   await select('Filter players', 'No games played');

@@ -11,7 +11,6 @@ small,
 }
 .caption,
 .controls,
-.mobileSort,
 .score {
   display: flex;
   gap: 8px;
@@ -21,8 +20,7 @@ small,
   flex-wrap: wrap;
   justify-content: space-between;
 }
-.heading .icon,
-.mobileSort button {
+.heading .icon {
   min-width: 44px;
   min-height: 44px;
 }
@@ -35,7 +33,6 @@ small,
 .controls select {
   width: auto;
 }
-.mobileSort,
 .games {
   display: none;
 }
@@ -51,25 +48,7 @@ th:first-child {
 }
 th:last-child {
   width: 20%;
-}
-:host th {
-  padding-block: 3px;
-}
-th button {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  min-height: 44px;
-  justify-content: end;
-  width: 100%;
-}
-th:first-child button {
-  justify-content: start;
-}
-th:last-child button {
-  padding-right: 26px;
-}
-th[aria-sort] {
-  color: var(--accent);
+  padding-right: 36px;
 }
 details p {
   font-size: 0.9rem;
@@ -91,7 +70,8 @@ details strong {
 .entry td {
   padding-block: 8px;
 }
-.player {
+.entry .player {
+  background: transparent;
   text-align: left;
   min-height: 48px;
   max-width: 100%;
@@ -151,24 +131,12 @@ details strong {
   tr.entry:last-child {
     border: 0;
   }
-  .mobileSort {
-    display: flex;
-    flex: 1;
-  }
-  .mobileSort select {
-    flex: 1;
-  }
   .games {
     display: inline;
   }
   .controls {
-    flex-wrap: wrap;
-  }
-  .controls input {
-    flex-basis: 100%;
-  }
-  .controls > select {
-    flex: 1 1 158px;
+    flex-direction: column;
+    align-items: stretch;
   }
   thead,
   .entry td:nth-child(n + 2):nth-child(-n + 4) {
@@ -189,9 +157,6 @@ details strong {
   }
 }
 @media (max-width: 355px) {
-  .controls > select {
-    flex-basis: 100%;
-  }
   .player {
     --face: 28px;
   }
