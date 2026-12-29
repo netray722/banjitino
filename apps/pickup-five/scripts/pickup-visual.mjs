@@ -494,14 +494,15 @@ async function review(browser, theme, role) {
     assert.match(await summary.locator('..').innerText(), impact);
     const restore = page.getByRole('dialog', { name: 'Restore basketball records?' });
     for (const dismiss of ['Cancel', 'Escape']) {
+      const name = dismiss === 'Cancel' ? 'test-backup.json' : 'second-backup.json';
       await picker.setInputFiles({
-        name: 'test-backup.json',
+        name,
         mimeType: 'application/json',
         buffer: Buffer.from('{}'),
       });
       await restore.waitFor();
       assert.match(await restore.innerText(), impact);
-      assert.match(await restore.innerText(), /test-backup\.json/);
+      assert.equal(await restore.locator('#restore-impact strong').innerText(), name);
       assert.ok(await button('Cancel').evaluate((el) => el === document.activeElement));
       if (dismiss === 'Cancel') await capture('restore-confirmation-375');
       if (dismiss === 'Cancel') await button('Cancel').tap();
@@ -551,8 +552,8 @@ async function review(browser, theme, role) {
     const sheet = page.getByRole('dialog', { name: 'Score game' });
     const white = sheet.locator('.lineup button').first();
     await white.tap();
-    assert.equal(await white.getAttribute('aria-pressed'), 'true');
     await sheet.locator('.entry [role=status]').filter({ hasText: /White.*Casey/ }).waitFor();
+    assert.equal(await white.getAttribute('aria-pressed'), 'true');
     for (const [width, height] of [
       [320, 568],
       [844, 390],

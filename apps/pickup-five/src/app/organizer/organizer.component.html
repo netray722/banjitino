@@ -318,7 +318,7 @@
                     pfBack
                     aria-labelledby="restore-title"
                     aria-describedby="restore-impact"
-                    (close)="restoreFile.set(null)"
+                    (close)="!confirmRestore.open && restoreFile.set(null)"
                   >
                     <div class="stack pad">
                       <h2 id="restore-title">Restore basketball records?</h2>
