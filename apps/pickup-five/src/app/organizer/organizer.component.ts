@@ -6,7 +6,7 @@ import { ChoiceSegments } from '../navigation/choice-segments.component';
 import { SportIcon } from '../sport-icon/sport-icon.component';
 import { RoleSettings } from './role-settings/role-settings.component';
 import { ActivityLog } from './activity-log/activity-log.component';
-import { Component, inject, computed } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { Pickup, download } from '../pickup.service';
 import { MemberManagement } from '../membership/member-management/member-management.component';
 import { MVP_MINIMUMS, KEYS, LABELS, SIDES } from '../../../domain/pickup.constants';
@@ -30,6 +30,9 @@ import { board } from '../../../domain/leaders/standings';
 })
 export class Organizer {
   protected readonly p = inject(Pickup);
+  protected readonly restoreFile = signal<File | null>(null);
+  protected readonly restoreImpact =
+    'Restoring replaces all basketball records and clears outstanding invitations, pending claims and unresolved requests.';
 
   protected readonly groups = computed(() =>
     [
@@ -40,7 +43,7 @@ export class Organizer {
             key: 'games',
             icon: 'calendar',
             title: 'Seasons',
-            show: this.p.can('seasons', 'openNight', 'closeNight', 'manageHistory'),
+            show: this.p.seasonsAvailable(),
           },
           {
             key: 'awards',
@@ -130,12 +133,17 @@ export class Organizer {
       this.p.error.set('Could not export backup. Refresh and retry.');
     }
   }
-  protected async restore(file?: File) {
-    if (
-      !file ||
-      !confirm('Replace all basketball records with this backup? Download a current backup first.')
-    )
-      return;
+  protected chooseBackup(input: HTMLInputElement, dialog: HTMLDialogElement) {
+    const file = input.files?.[0];
+    if (!file || !this.p.owner() || this.p.busy()) return;
+    this.restoreFile.set(file);
+    input.value = '';
+    dialog.showModal();
+  }
+  protected async restore(dialog: HTMLDialogElement) {
+    const file = this.restoreFile();
+    if (!file || !this.p.owner() || this.p.busy()) return;
+    dialog.close();
     try {
       await this.p.send({ type: 'restore', data: JSON.parse(await file.text()) }, 'Restored');
     } catch {

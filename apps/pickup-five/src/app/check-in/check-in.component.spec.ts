@@ -147,7 +147,9 @@ describe('Check-in', () => {
   });
   it('submits jersey zero and attendance together as a check-in helper', async () => {
     const { el, button, http, league } = await render(false, true, 'organizer');
-    const picker = el.querySelector<HTMLDialogElement>('dialog[aria-label="Preferred number"]')!;
+    const picker = el.querySelector<HTMLDialogElement>(
+      'dialog[aria-label="Preferred jersey number"]',
+    )!;
     picker.close = vi.fn();
     expect(button('42')!.disabled).toBe(true);
     button('0')!.click();

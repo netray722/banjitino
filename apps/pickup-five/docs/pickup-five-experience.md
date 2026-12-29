@@ -60,18 +60,20 @@ Use one switch for two spacing levels across Pickup Five. Reduce card padding, g
 
 ### Court before and during play
 
-Match the main action and information to the current stage. Show actions only to members who can use them. Keep the courtside display read-only.
+Match the main action and information to the current stage. Show actions only to members who can use them. Keep the courtside display read-only. Explain that exiting the display restores the signed-in controls.
 
 | Stage | What to show |
 | --- | --- |
 | No active night | A compact jersey illustration, **Start a night** and **Register** where permitted, then recent results with one History link. Hide the empty lineup, scoreboard and queue. |
-| Check-in | Show arrivals once, with the number still needed for ten. Offer **Check me in** to eligible members, then show their checked-in status. Distinguish organizer check-in from self check-in. |
+| Check-in | Show arrivals once, with the number still needed for ten. Offer **Check me in** only to eligible members linked to an active player. Show **Checked in** after arrival, including for playing organizers. Distinguish organizer check-in from self check-in. |
 | Teams ready | Label the two proposed lineups **Proposed teams**. Show who is waiting and let authorized organizers review the teams and start the game. |
 | Live game | Give the scoreboard, **On court** lineups and **Up next** queue priority. Keep the current scoring mode, pause state and permitted scoring or finishing actions visible. |
 
 **Start a night** opens a dialog on Court for organizers with permission. Ask for the night name, date, night type and free-throw setting. Default to today, use the [night type rules](#season-nights-and-open-nights) and leave free throws off initially. On success, close the dialog and show check-in immediately on Court. Cancel returns to idle Court. Keep entered values on failure.
 
 **Acceptance check.** With no active night, a player can reach recent results without scrolling past ten empty spots. With nine checked in, show nine players once and “1 more to play”. With eleven and a proposal, show ten assigned and one waiting. Only use “On court” once the game starts. Finishing a game returns to the stage that matches the next lineup.
+
+Show **In play** or **Paused** alongside the game number and scoring mode. In Live scoring, name the team in each free throw button’s accessible label. In Advanced scoring, keep both lineups, point buttons and **Undo** together. Mark the selected player and announce their team and name. **More plays** replaces the lineups with other events. **Players** brings the lineups back without clearing the selection.
 
 #### Review lineups
 
@@ -133,13 +135,13 @@ Preserve each existing night’s season, attendance, games and statistics. Exist
 
 ### Registration and scoring
 
-Start registration with **Auto-assign**. Open one **Preferred number** picker on demand. Mark taken numbers as unavailable, preserve the selection on dismissal and keep optional positions grouped below their label. Offer **Register only** and **Register & check in** separately when both are permitted.
+Use **Registered name**, **Nickname (optional)** and **Jersey number** across player forms. Start registration with **Auto-assign**. Open one **Preferred jersey number** picker on demand. Mark taken numbers as unavailable, preserve the selection on dismissal and keep optional positions grouped below their label. Offer **Register only** and **Register & check in** separately when both are permitted.
 
 In Quick scoring, show manual winner selection when both final scores are blank. With two distinct, nonnegative whole scores, identify the winning team and offer one **Confirm result** action. Show guidance for a missing, invalid or tied score. Preserve entered scores for correction and keep the server’s winner checks. Live and Advanced retain their play-by-play controls.
 
 ## Preview as Player
 
-A signed-in owner with a linked player chooses **Avatar → Preview as Player**. Show the owner's own games, progress and matchups under the league's configured Player role. Keep the banner **Preview as Player · Changes won’t be saved** and **Exit preview** in view, even during lockdown. Let the owner browse, change filters and inspect charts. Disable actions that save changes. Exit or reload restores the regular session. The emergency recovery session has no linked player.
+A signed-in owner with a linked player chooses **Avatar → Preview as Player**. Show the owner's own games, progress and matchups under the league's configured Player role. Keep the banner **Player preview · League changes are disabled.** and **Exit preview** in view, even during lockdown. Let the owner browse, change filters and inspect charts. Disable actions that change league data. Device preferences still save in this browser. Exit or reload restores the regular session. The emergency recovery session has no linked player.
 
 When the Player role has **Edit own profile**, show the same My Profile editor in preview. Let the owner try avatar, playstyle and position changes locally and inspect the updated card. Keep Save disabled. Cancel restores the saved appearance. Leaving My Profile or exiting preview discards the preview draft.
 
@@ -201,7 +203,7 @@ For every past and future [Open Night](adr/0030-open-night-statistics.md), let a
 
 During an Open Night, offer **Tonight's stats** on Court. In History, show the nightly summary and each game's published box score. Both entry points open **Players → Statistics** with that night selected.
 
-Show one Open Night at a time. The Open Nights filter in History finds individual nights without combining their statistics. Share both the Advanced table within Statistics and the separate [Advanced Stats report](pickup-five-advanced-stats.md#open-night-reports) for that night. In both views, members with only Open Night access can select individual Open Nights. Keep existing permissions for player profiles.
+Show one Open Night at a time. The Open Nights filter in History finds individual nights without combining their statistics. Share both the **Advanced metrics** table within Statistics and the separate [Advanced Stats report](pickup-five-advanced-stats.md#open-night-reports) for that night. In both views, members with only Open Night access can select individual Open Nights. Keep existing permissions for player profiles.
 
 When switching between Statistics and Advanced Stats in either direction, keep Night selected and carry over the selected Open Night while it remains accessible. This also applies when the member arrived through Court or History. If they choose a different Open Night in either view, use that selection when they switch back.
 
@@ -209,9 +211,9 @@ Keep Awards private to the owner and members with both league statistics and ran
 
 For personal and league-wide access, open Statistics on the current season's **Per Game** table, falling back to Career when there is no season. Offer Night, Season including past seasons, and Career. List every visible night, including nights the member missed. For members with only Open Night access, limit the selector to individual Open Nights.
 
-Switch among Per Game, Totals, Advanced and Coverage. Show games played, wins, losses and win percentage. Keep the player column and headers visible while scrolling. Open the selected profile without losing table position. In a personal table, hide player search, sorting controls and league summary counts. Keep Advanced column explanations accessible. In the full table, support player search and keyboard sorting and show the active sort direction.
+Switch among Per game, Totals, Advanced metrics and Coverage. In scoring tables, place points immediately after games played. When a table overflows, offer previous and next column controls in Statistics and History. Keep focused headings clear of pinned names. Show games played, wins, losses and win percentage. Keep the player column and headers visible while scrolling. Open the selected profile without losing table position. In a personal table, hide player search, sorting controls and league summary counts. Keep explanations for Advanced metrics accessible. In the full table, support player search and keyboard sorting and show the active sort direction.
 
-Keep shooting makes, attempts and percentage together in Per Game, Totals and Coverage. In Advanced, explain the selected column above the table. Show the full table's period summary in a compact footer below the table. Separate each count from its label and let the groups wrap on phones. For example, “18 players · Most games played 7 · 105 complete player lines”. Keep these totals scoped to the selected period even when search filters the rows.
+Keep shooting makes, attempts and percentage together in Per Game, Totals and Coverage. In Advanced metrics, explain the selected column above the table. Show the full table's period summary in a compact footer below the table. Separate each count from its label and let the groups wrap on phones. For example, “18 players · Most games played 7 · 105 complete player lines”. Keep these totals scoped to the selected period even when search filters the rows.
 
 **Acceptance check.** Select a Season Night the member missed and show “You didn't play this night” in the personal table. For a game they played without a published box score, show participation and known results with missing figures marked as unavailable. Keep recorded zeros visible. Compare all four modes with the same row under full access, then switch to an Open Night the member missed and verify the shared table appears.
 

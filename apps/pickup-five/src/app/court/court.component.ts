@@ -1,3 +1,4 @@
+import { AdvancedScoring } from './advanced-scoring/advanced-scoring.component';
 import { StartNight } from './start-night/start-night.component';
 import { SectionMemory } from '../navigation/section-memory.directive';
 import { DevicePreferences } from '../device-preferences';
@@ -25,7 +26,7 @@ import { waiting, select } from '../../../domain/court/rotation';
 import { lineup } from '../../../domain/scorebook/box-score';
 @Component({
   selector: 'app-court',
-  imports: [StartNight, SectionMemory, SportIcon, PlayerFace, TeamJersey],
+  imports: [AdvancedScoring, StartNight, SectionMemory, SportIcon, PlayerFace, TeamJersey],
   templateUrl: './court.component.html',
   styleUrl: './court.component.scss',
 })
@@ -55,6 +56,7 @@ export class Court {
   protected readonly action = signal(0);
   protected readonly visible = signal(false);
   protected readonly sheet = signal<CourtSheet>('Game actions');
+  protected readonly savingPlay = signal('');
   protected readonly quickScore = signal<Score | undefined>(undefined);
   protected readonly quickWinner = computed(() => {
     const score = this.quickScore();
@@ -81,11 +83,14 @@ export class Court {
       .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
       .at(-1),
   );
-  protected readonly controls = computed(
-    () =>
-      this.p.can('teams', 'result', 'closeNight', 'openNight') ||
-      (!!this.n()?.active && (this.canScore() || this.p.can('finish'))),
-  );
+  protected readonly controls = computed(() => {
+    const night = this.n();
+    if (!night) return false;
+    if (this.p.seasonsAvailable()) return true;
+    return night.active
+      ? this.canScore() || this.p.can('finish', 'teams')
+      : !!this.review() || (!!night.undo && this.p.can('result'));
+  });
   protected readonly canScore = computed(
     () =>
       this.tracked() &&
@@ -141,14 +146,25 @@ export class Court {
     this.review()?.flat().includes(this.action()) ? this.action() : 0,
   );
   protected readonly modes: ScoreMode[] = ['Quick', 'Live', 'Advanced'];
-  protected readonly statActions = [
-    ['rebound', 'Rebound'],
-    ['assist', 'Assist'],
-    ['steal', 'Steal'],
-    ['block', 'Block'],
-    ['turnover', 'Turnover'],
-    ['foul', 'Foul'],
-  ] as const;
+  protected readonly advancedEntry = computed(
+    () =>
+      this.sheet() === 'Score game' &&
+      this.mode() === 'Advanced' &&
+      !this.paused() &&
+      !this.reached() &&
+      this.canScore(),
+  );
+  protected readonly selfCheckIn = computed(() => {
+    const id = this.p.subject();
+    return (
+      !!this.n() &&
+      !!id &&
+      id > 0 &&
+      this.p.activePlayers().some((v) => v.id === id) &&
+      this.p.can('ownCheckIn') &&
+      !this.checkedIn()
+    );
+  });
   protected readonly points = points;
   private readonly modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
 
@@ -211,23 +227,32 @@ export class Court {
     }
   }
   protected async record(kind: CourtEvent['kind'], team?: number) {
+    const live = this.n()?.active;
+    if (!live || this.p.busy() || (team !== undefined && team !== 0 && team !== 1)) return;
     const id = this.action();
     const side = team ?? (this.teams()[0].includes(id) ? 0 : 1);
-    const event = {
+    const event: CourtEvent = {
       kind,
       side,
-      substitutions: this.n()?.active?.changes.length,
+      substitutions: live.changes.length,
       player: this.mode() === 'Advanced' ? id : undefined,
     };
-    if (await this.p.send({ type: 'score', event })) {
-      this.device.feedback();
-      if (this.reached() && this.p.can('finish')) this.open('End game');
+    const value = points(event, this.basket());
+    const play = value ? '+' + value : kind.startsWith('miss') ? 'miss' : kind;
+    this.savingPlay.set((event.player ? this.p.name(id) : this.sides[side]) + ' · ' + play);
+    try {
+      if (await this.p.send({ type: 'score', event })) {
+        this.device.feedback();
+        if (this.reached() && this.p.can('finish')) this.open('End game');
+      }
+    } finally {
+      this.savingPlay.set('');
     }
   }
   protected async correct(direction: 'undo' | 'redo') {
     if (await this.p.send({ type: 'correctPlay', direction })) {
       if (this.reached() && this.p.can('finish')) this.open('End game');
-      else this.open('Score game');
+      else if (this.sheet() !== 'Score game') this.open('Score game');
     }
   }
 

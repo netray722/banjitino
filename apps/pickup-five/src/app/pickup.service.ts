@@ -80,6 +80,9 @@ export class Pickup {
   readonly settings = computed(() => this.state().settings);
   readonly activePlayers = computed(() => this.league().players.filter((p) => !p.archived));
   readonly attendance = computed(() => this.can('checkIn', 'checkout', 'register'));
+  readonly seasonsAvailable = computed(
+    () => this.admin() && this.can('seasons', 'openNight', 'closeNight', 'manageHistory'),
+  );
   readonly season = computed(() => this.league().seasons.at(-1));
   readonly night = computed(() => this.league().nights.find((n) => !n.closed));
   readonly directory = computed(() => new Map(this.league().players.map((p) => [p.id, p])));

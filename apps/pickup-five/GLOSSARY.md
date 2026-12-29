@@ -194,7 +194,7 @@ The percentage of completed games a **player** won among those they played with 
 A personal box score measure of contributions less missed shots and turnovers. See the [formula](docs/pickup-five-experience.md#my-progress).
 
 **Advanced Stats**\
-The [Players view](docs/pickup-five-advanced-stats.md) for Player Impact, Clutch and Lineups. The Advanced table in **Statistics** remains a separate view.
+The [Players view](docs/pickup-five-advanced-stats.md) for Player Impact, Clutch and Lineups. The **Advanced metrics** table in **Statistics** shows individual measures such as shooting efficiency.
 
 **Data readiness report**\
 The **owner’s** summary of which games support each measure in **Advanced Stats** and why other games were excluded.

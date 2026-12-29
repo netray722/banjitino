@@ -203,9 +203,11 @@ export class AdvancedStats {
     }
   }
   protected matches(ids: number[]) {
+    const query = this.query().trim().toLowerCase();
     return (
-      !this.query().trim() ||
-      this.names(ids).toLowerCase().includes(this.query().trim().toLowerCase())
+      !query ||
+      this.names(ids).toLowerCase().includes(query) ||
+      ids.some((id) => this.p.label(id).toLowerCase().includes(query))
     );
   }
   protected names(ids: number[]) {

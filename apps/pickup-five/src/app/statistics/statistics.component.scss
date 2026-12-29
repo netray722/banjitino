@@ -67,11 +67,11 @@ th[aria-sort] .sort {
 th[aria-sort] span {
   opacity: 1;
 }
-.scroll {
-  max-height: 65vh;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+app-stat-scroll {
+  --table-height: 65vh;
+}
+.view-options button {
+  padding-inline: 6px;
 }
 .ranked.unranked {
   --rank-width: 0px;

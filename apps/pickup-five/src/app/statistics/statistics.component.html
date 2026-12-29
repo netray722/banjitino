@@ -10,28 +10,24 @@
       }
     </select>
     @for (m of modes; track m) {
-      <button
-        [class.selected]="mode() === m"
-        [attr.aria-pressed]="mode() === m"
-        (click)="changeMode(m)"
-      >
+      <button [attr.aria-pressed]="mode() === m" (click)="changeMode(m)">
         {{ m }}
       </button>
     }
   </div>
-  @if (mode() === 'Advanced' && !summary()) {
+  @if (mode() === 'Advanced metrics' && !summary()) {
     @let key = sortable() ? sort()?.label : explained();
     <small aria-live="polite">
       @if (key && help[key]) {
         <b>{{ key }}</b> · {{ help[key] }}
       } @else if (sortable()) {
-        Select a stat heading to sort and see what it means.
+        Efficiency and shooting measures. Select a heading to sort and learn more.
       } @else {
-        Select a stat heading to see what it means.
+        Efficiency and shooting measures. Select a heading to learn more.
       }
     </small>
   }
-  <div class="scroll">
+  <app-stat-scroll label="Statistics">
     <table [class.ranked]="!summary()" [class.unranked]="!showRank()">
       <thead>
         <tr>
@@ -45,7 +41,7 @@
               @if (summary()) {
                 {{ column.label }}
               } @else if (!sortable()) {
-                @if (mode() === 'Advanced' && help[column.label]) {
+                @if (mode() === 'Advanced metrics' && help[column.label]) {
                   <button class="link explain" type="button" (click)="explained.set(column.label)">
                     {{ column.label }}
                   </button>
@@ -97,5 +93,5 @@
         }
       </tbody>
     </table>
-  </div>
+  </app-stat-scroll>
 </div>

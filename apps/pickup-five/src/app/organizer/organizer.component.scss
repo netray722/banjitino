@@ -87,10 +87,11 @@ nav .chevron,
 .lockdown > button {
   justify-self: start;
 }
-.lockdown .actions {
+dialog .actions {
   justify-content: end;
 }
-.lockdown button.danger {
+.lockdown button.danger,
+dialog button.danger {
   border-color: currentColor;
   color: var(--danger, #ffab95);
 }

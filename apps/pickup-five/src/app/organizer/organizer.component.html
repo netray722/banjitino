@@ -304,18 +304,40 @@
               @if (p.owner()) {
                 <details>
                   <summary><pf-icon name="undo" />Restore basketball records</summary>
-                  <p>
-                    Restoring a backup replaces all basketball records. Download a current backup
-                    first.
-                  </p>
+                  <p>{{ restoreImpact }} Download a current backup first.</p>
                   <label
                     >Choose a JSON backup<input
+                      #backupInput
                       type="file"
                       accept=".json"
-                      (change)="
-                        restore($any($event.target).files[0]); $any($event.target).value = ''
-                      "
+                      [disabled]="p.busy()"
+                      (change)="chooseBackup(backupInput, confirmRestore)"
                   /></label>
+                  <dialog
+                    #confirmRestore
+                    pfBack
+                    aria-labelledby="restore-title"
+                    aria-describedby="restore-impact"
+                    (close)="restoreFile.set(null)"
+                  >
+                    <div class="stack pad">
+                      <h2 id="restore-title">Restore basketball records?</h2>
+                      <p id="restore-impact">
+                        You selected <strong>{{ restoreFile()?.name }}</strong>.
+                        {{ restoreImpact }} Download a current backup first.
+                      </p>
+                      <div class="actions">
+                        <button autofocus (click)="confirmRestore.close()">Cancel</button>
+                        <button
+                          class="danger"
+                          [disabled]="p.busy()"
+                          (click)="restore(confirmRestore)"
+                        >
+                          Restore records
+                        </button>
+                      </div>
+                    </div>
+                  </dialog>
                 </details>
               }
             }

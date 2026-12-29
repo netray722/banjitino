@@ -87,3 +87,26 @@ fieldset {
     bottom: calc(150px + env(safe-area-inset-bottom));
   }
 }
+
+.display-exit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  button {
+    flex: none;
+  }
+  small {
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 650px) {
+  .tv .mast .wrap {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+  }
+  .display-exit {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

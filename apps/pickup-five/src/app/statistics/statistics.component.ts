@@ -1,3 +1,4 @@
+import { StatScroll } from './stat-scroll/stat-scroll.component';
 import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { Pickup, display } from '../pickup.service';
 import type { BoardRow } from '../../../domain/pickup.types';
@@ -6,6 +7,7 @@ import { nextSort, sortStatistics, statColumns } from './statistics-sort';
 import type { StatColumn, StatisticsMode, StatSort } from './statistics.types';
 
 @Component({
+  imports: [StatScroll],
   selector: 'app-statistics',
   templateUrl: './statistics.component.html',
   styleUrl: './statistics.component.scss',

@@ -4,7 +4,12 @@
 <div class="row top">
   <div class="title" [class.night-title]="night">
     @if (night) {
-      <div class="eyebrow">{{ night.season ? 'Season Night' : 'Open Night' }}</div>
+      <div class="eyebrow">
+        {{ night.season ? 'Season Night' : 'Open Night' }}
+        @if (!p.screen() && checkedIn()) {
+          <span class="arrival-status">Checked in</span>
+        }
+      </div>
     }
     <h1>{{ night?.name || 'Court' }}</h1>
     <div class="meta">
@@ -19,14 +24,10 @@
     </div>
   </div>
   @if (
-    !p.screen() &&
-    (p.attendance() || (night ? controls() || p.can('ownCheckIn') : p.can('openNight')))
+    !p.screen() && (p.attendance() || (night ? controls() || selfCheckIn() : p.can('openNight')))
   ) {
-    <div
-      class="tools dock"
-      [class.triple]="night && p.can('ownCheckIn') && !checkedIn() && p.attendance() && controls()"
-    >
-      @if (night && p.can('ownCheckIn') && !checkedIn()) {
+    <div class="tools dock" [class.triple]="selfCheckIn() && p.attendance() && controls()">
+      @if (selfCheckIn()) {
         <button
           class="btn primary"
           [disabled]="p.preview()"
@@ -52,8 +53,6 @@
         <button class="btn primary" (click)="open('Game actions')">
           Game actions <pf-icon name="down" />
         </button>
-      } @else if (!p.admin() && checkedIn()) {
-        <span class="tag">Checked in</span>
       }
     </div>
   }
@@ -141,9 +140,12 @@
     } @else {
       <div class="game-id">
         <span [class.live]="!!live && !paused()"
-          ><i></i>{{ paused() ? 'Paused' : live ? 'Live' : 'Up next' }}</span
+          ><i></i>{{ paused() ? 'Paused' : live ? 'In play' : 'Up next' }}</span
         >
         Game {{ gameNumber() }}
+        @if (live) {
+          <strong>{{ mode() === 'Live' ? 'Live scoring' : mode() }}</strong>
+        }
       </div>
       <div class="match">
         <div class="team white"><pf-jersey /><strong>White</strong></div>
@@ -176,7 +178,7 @@
             <pf-icon name="Players" />Review lineups <pf-icon name="right" />
           </button>
         } @else {
-          <span class="game-caption">{{ live ? mode() + ' · Unofficial' : 'Lineups ready' }}</span>
+          <span class="game-caption">{{ live ? 'Unofficial' : 'Lineups ready' }}</span>
         }
       }
     }
@@ -244,16 +246,12 @@
             night.spots.length < 10 ? 10 - night.spots.length + ' more to play' : 'Ready for teams'
           }}
         </h3>
-        @if (!p.screen()) {
-          <p>
-            {{
-              checkedIn()
-                ? 'You’re checked in.'
-                : p.can('ownCheckIn')
-                  ? 'Choose Check me in to join the game.'
-                  : 'Check in with the organizer.'
-            }}
-          </p>
+        @if (!p.screen() && !checkedIn()) {
+          @if (selfCheckIn()) {
+            <p>Choose Check me in to join the game.</p>
+          } @else if (p.subject()) {
+            <p>Check in with the organizer.</p>
+          }
         }
         <div class="slots">
           @for (slot of slots; track slot) {
@@ -350,17 +348,33 @@
   pfBack
   #modal
   (close)="visible.set(false)"
-  (click)="$event.target === modal && close()"
+  (click)="$event.target === modal ? close() : null"
+  [class.scoring-sheet]="advancedEntry()"
   aria-labelledby="sheet-title"
 >
   @if (visible()) {
     <div class="pad stack sheet">
       <div class="row">
         <h2 id="sheet-title">{{ sheet() }}</h2>
+        @if (advancedEntry()) {
+          <small>Unofficial</small>
+        }
         <button class="icon" aria-label="Close" (click)="close()"><pf-icon name="close" /></button>
       </div>
       @if (p.error()) {
-        <button class="notice" role="alert" (click)="p.error.set('')">{{ p.error() }} ×</button>
+        <div class="feedback card row">
+          <p class="danger" role="alert">
+            {{ p.error() }}
+            @if (sheet() === 'Score game') {
+              Check event history before retrying.
+            }
+          </p>
+          <button class="icon" aria-label="Dismiss error" (click)="p.error.set('')">
+            <pf-icon name="close" />
+          </button>
+        </div>
+      } @else if (savingPlay() && sheet() === 'Score game') {
+        <p class="feedback card" role="status">Saving {{ savingPlay() }}…</p>
       }
       @if (!night) {
         <p>This night has closed.</p>
@@ -395,8 +409,8 @@
                   <p>Check in {{ 10 - night.spots.length }} more to start a game.</p>
                 }
               }
-              @if (p.can('openNight', 'closeNight', 'result')) {
-                <a class="btn" href="#settings/games" (click)="close()">Seasons</a>
+              @if (p.seasonsAvailable()) {
+                <a class="btn" href="#settings/games">Seasons</a>
               }
               @if (night.games.length) {
                 <button class="btn" (click)="close(); p.showNight(night.id)">View history</button>
@@ -563,102 +577,94 @@
             }
             @case ('Score game') {
               @if (live && canScore() && tracker(); as track) {
-                <div class="score-row">
-                  @for (team of sides; track team; let i = $index) {
-                    <div>
-                      <small>{{ team }}</small>
-                      <div class="display" aria-live="polite">{{ score()[i] }}</div>
-                      @if (mode() === 'Live') {
-                        <div class="points-controls">
-                          <button
-                            class="btn primary"
-                            [disabled]="reached() || paused()"
-                            (click)="record('two', i)"
-                            [attr.aria-label]="team + ' plus ' + basket()"
-                          >
-                            +{{ basket() }}
-                          </button>
-                          <button
-                            class="btn primary"
-                            [disabled]="reached() || paused()"
-                            (click)="record('three', i)"
-                            [attr.aria-label]="team + ' plus ' + (basket() + 1)"
-                          >
-                            +{{ basket() + 1 }}
-                          </button>
+                @if (advancedEntry()) {
+                  <app-advanced-scoring
+                    [teams]="teams()"
+                    [score]="score()"
+                    [basket]="basket()"
+                    [free]="!!night.free"
+                    [(player)]="action"
+                    [canUndo]="track.events.at(-1)?.substitutions === live.changes.length"
+                    [canRedo]="!!track.undone.length"
+                    (play)="record($event)"
+                    (correction)="correct($event)"
+                  />
+                } @else {
+                  <div class="score-row">
+                    @for (team of sides; track team; let i = $index) {
+                      <div>
+                        <div aria-live="polite" aria-atomic="true">
+                          <small>{{ team }}</small>
+                          <div class="display">{{ score()[i] }}</div>
                         </div>
-                        @if (night.free) {
-                          <button
-                            class="link"
-                            [disabled]="reached() || paused()"
-                            (click)="record('free', i)"
-                          >
-                            +1 FT
-                          </button>
-                        }
-                      }
-                    </div>
-                  }
-                </div>
-                @if (paused()) {
-                  <p>Refill the open spot to resume scoring.</p>
-                }
-                @if (mode() === 'Advanced' && !paused() && !reached()) {
-                  <div class="sides">
-                    @for (team of teams(); track $index) {
-                      <div class="lineup">
-                        @for (id of team; track id) {
-                          <button [class.active]="action() === id" (click)="action.set(id)">
-                            #{{ p.player(id)?.jersey ?? id }} {{ short(id) }}
-                          </button>
+                        @if (mode() === 'Live') {
+                          <div class="points-controls">
+                            <button
+                              class="btn primary"
+                              [disabled]="reached() || paused()"
+                              (click)="record('two', i)"
+                              [attr.aria-label]="team + ' plus ' + basket()"
+                            >
+                              +{{ basket() }}
+                            </button>
+                            <button
+                              class="btn primary"
+                              [disabled]="reached() || paused()"
+                              (click)="record('three', i)"
+                              [attr.aria-label]="team + ' plus ' + (basket() + 1)"
+                            >
+                              +{{ basket() + 1 }}
+                            </button>
+                          </div>
+                          @if (night.free) {
+                            <button
+                              class="link"
+                              [disabled]="reached() || paused()"
+                              [attr.aria-label]="team + ' plus 1 free throw'"
+                              (click)="record('free', i)"
+                            >
+                              +1 FT
+                            </button>
+                          }
                         }
                       </div>
                     }
                   </div>
-                  @let chosen = action() && teams().flat().includes(action());
-                  <small
-                    >{{ chosen ? p.name(action()) : 'Select a player to record a play' }} ·
-                    Unofficial</small
-                  >
-                  <fieldset class="events" [disabled]="!chosen">
-                    <button class="btn primary" (click)="record('two')">+{{ basket() }} PTS</button>
-                    <button class="btn primary" (click)="record('three')">
-                      +{{ basket() + 1 }} PTS
-                    </button>
-                    @if (night.free) {
-                      <button class="btn" (click)="record('free')">+1 FT</button>
-                    }
-                    <button class="btn" (click)="record('miss2')">Miss {{ basket() }}</button>
-                    <button class="btn" (click)="record('miss3')">Miss {{ basket() + 1 }}</button>
-                    @for (a of statActions; track a[0]) {
-                      <button class="btn" (click)="record(a[0])">{{ a[1] }}</button>
-                    }
-                  </fieldset>
-                }
-                @if (reached()) {
-                  <p>
-                    Target reached.
-                    {{
-                      p.can('finish')
-                        ? 'Confirm the result to rotate.'
-                        : 'Ask the organizer to confirm the result.'
-                    }}
-                  </p>
-                }
-                <div class="row">
-                  <button
-                    class="link"
-                    [disabled]="track.events.at(-1)?.substitutions !== live.changes.length"
-                    (click)="correct('undo')"
-                  >
-                    Undo</button
-                  ><button class="link" [disabled]="!track.undone.length" (click)="correct('redo')">
-                    Redo
-                  </button>
-                  @if (p.can('finish')) {
-                    <button class="btn" (click)="open('End game')">End game</button>
+                  @if (paused()) {
+                    <p>Refill the open spot to resume scoring.</p>
                   }
-                </div>
+                  @if (reached()) {
+                    <p>
+                      Target reached.
+                      {{
+                        p.can('finish')
+                          ? 'Confirm the result to rotate.'
+                          : 'Ask the organizer to confirm the result.'
+                      }}
+                    </p>
+                  }
+                  <div class="row">
+                    <button
+                      class="link"
+                      [disabled]="track.events.at(-1)?.substitutions !== live.changes.length"
+                      (click)="correct('undo')"
+                    >
+                      Undo</button
+                    ><button
+                      class="link"
+                      [disabled]="!track.undone.length"
+                      (click)="correct('redo')"
+                    >
+                      Redo
+                    </button>
+                    @if (p.can('finish')) {
+                      <button class="btn" (click)="open('End game')">End game</button>
+                    }
+                  </div>
+                }
+                @if (advancedEntry() && p.can('finish')) {
+                  <button class="btn" (click)="open('End game')">End game</button>
+                }
                 <details pfRemember="court-2">
                   <summary>Event history · {{ track.events.length }}</summary>
                   @for (e of track.events.slice().reverse(); track $index) {

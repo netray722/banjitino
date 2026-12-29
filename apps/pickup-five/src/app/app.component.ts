@@ -43,17 +43,8 @@ export class App {
     () =>
       this.p.admin() &&
       (this.p.owner() ||
-        this.p.can(
-          'seasons',
-          'openNight',
-          'closeNight',
-          'manageHistory',
-          'invite',
-          'profile',
-          'review',
-          'minimums',
-          'export',
-        )),
+        this.p.seasonsAvailable() ||
+        this.p.can('invite', 'profile', 'review', 'minimums', 'export')),
   );
   private readonly historyAvailable = computed(
     () =>

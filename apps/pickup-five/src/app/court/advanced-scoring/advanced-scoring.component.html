@@ -1,0 +1,60 @@
+<div class="teams">
+  <div class="scores" aria-live="polite" aria-atomic="true">
+    @for (side of sides; track side; let i = $index) {
+      <div>
+        {{ side }} <strong>{{ score()[i] }}</strong>
+      </div>
+    }
+  </div>
+  @if (extra() && side() >= 0) {
+    <div class="secondary" role="group" aria-label="More plays">
+      <button class="btn" (click)="play.emit('miss2')">Miss {{ basket() }}</button>
+      <button class="btn" (click)="play.emit('miss3')">Miss {{ basket() + 1 }}</button>
+      @for (item of actions; track item[0]) {
+        <button class="btn" (click)="play.emit(item[0])">{{ item[1] }}</button>
+      }
+    </div>
+  } @else {
+    <div class="starters">
+      @for (team of teams(); track $index; let i = $index) {
+        <div class="lineup" role="group" [attr.aria-label]="sides[i]">
+          @for (id of team; track id) {
+            <button
+              [attr.aria-pressed]="player() === id"
+              [attr.aria-label]="sides[i] + ' ' + p.label(id)"
+              (click)="player.set(id); extra.set(false)"
+            >
+              <span>{{ p.label(id) }}</span>
+              @if (player() === id) {
+                <pf-icon name="check" />
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+<div class="entry">
+  <strong role="status" aria-atomic="true">
+    @if (side() >= 0) {
+      {{ sides[side()] }} · {{ p.label(player()) }}
+    } @else {
+      Select a player
+    }
+  </strong>
+  <fieldset [disabled]="side() < 0" aria-label="Points">
+    <button class="btn primary" (click)="play.emit('two')">+{{ basket() }} PTS</button>
+    <button class="btn primary" (click)="play.emit('three')">+{{ basket() + 1 }} PTS</button>
+    @if (free()) {
+      <button class="btn" (click)="play.emit('free')">+1 FT</button>
+    }
+  </fieldset>
+  <div class="tools-row">
+    <button class="btn" [disabled]="!canUndo()" (click)="correction.emit('undo')">Undo</button>
+    <button class="btn" [disabled]="side() < 0" (click)="togglePlays($event)">
+      {{ extra() && side() >= 0 ? 'Players' : 'More plays' }}
+    </button>
+    <button class="btn" [disabled]="!canRedo()" (click)="correction.emit('redo')">Redo</button>
+  </div>
+</div>
