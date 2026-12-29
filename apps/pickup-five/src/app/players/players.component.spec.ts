@@ -61,7 +61,7 @@ it('uses the same table for personal periods and shared Open Nights', async () =
   expect(
     root.querySelector('app-statistics .sort, .period-summary, [aria-label="Search statistics"]'),
   ).toBeNull();
-  await select('Statistics mode', 'Advanced');
+  await select('Statistics mode', 'Advanced metrics');
   const explain = Array.from(root.querySelectorAll<HTMLButtonElement>('.explain')).find(
     (b) => b.textContent.trim() === 'EFF',
   )!;

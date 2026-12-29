@@ -1,0 +1,34 @@
+@if (before() || after()) {
+  <div class="columns">
+    <small>Scroll columns</small>
+    <button
+      class="icon"
+      [attr.aria-label]="label() + ' previous columns'"
+      [disabled]="!before()"
+      (click)="move(-1)"
+    >
+      <pf-icon name="left" />
+    </button>
+    <button
+      class="icon"
+      [attr.aria-label]="label() + ' next columns'"
+      [disabled]="!after()"
+      (click)="move(1)"
+    >
+      <pf-icon name="right" />
+    </button>
+  </div>
+}
+<div class="edges" [class.more]="after()">
+  <div
+    class="scroll"
+    role="region"
+    #viewport
+    [attr.aria-label]="label()"
+    [attr.tabindex]="before() || after() ? 0 : null"
+    (scroll)="measure()"
+    (focusin)="reveal($event)"
+  >
+    <ng-content />
+  </div>
+</div>

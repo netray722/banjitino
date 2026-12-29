@@ -454,6 +454,15 @@ main > footer {
   }
 }
 @media (max-width: 850px) {
+  html:has(.mast nav) {
+    scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  html:has(main .dock) {
+    scroll-padding-bottom: calc(138px + env(safe-area-inset-bottom));
+  }
+  main :is(input, select, summary, a, textarea) {
+    scroll-margin-block: 20px;
+  }
   .mast .wrap {
     height: 62px;
   }
@@ -803,4 +812,60 @@ main > footer {
 .roster .player:disabled,
 .upnext .player:disabled {
   opacity: 1;
+}
+
+.arrival-status {
+  margin-left: 8px;
+  color: var(--green);
+  white-space: nowrap;
+  letter-spacing: normal;
+}
+.game-id strong {
+  font-size: 0.94em;
+  color: #fff;
+  letter-spacing: 0.04em;
+  border-left: 1px solid #ffffff55;
+  padding-left: 10px;
+}
+@media (max-width: 480px) {
+  .game-id {
+    gap: 6px;
+    letter-spacing: 0.04em;
+    padding-inline: 38px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .game-id span:after {
+    margin: 0;
+  }
+  .game-id strong {
+    padding-left: 6px;
+  }
+}
+@media (max-width: 350px) {
+  .game-id strong {
+    flex-basis: 100%;
+    text-align: center;
+    padding: 0;
+    border: 0;
+  }
+}
+.scoring-sheet {
+  max-height: 98dvh;
+  .sheet {
+    padding-block: 6px 12px;
+    gap: 8px;
+  }
+  .sheet > fieldset {
+    gap: 10px;
+  }
+  .sheet > .row:first-child {
+    padding-bottom: 0;
+  }
+}
+@media (min-width: 650px) and (max-height: 500px) {
+  .scoring-sheet {
+    width: min(96vw, 840px);
+    margin: auto;
+  }
 }

@@ -1,3 +1,4 @@
+import { StatScroll } from '../../statistics/stat-scroll/stat-scroll.component';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { KEYS, LABELS, SIDES } from '../../../../domain/pickup.constants';
 import type { Game, Night } from '../../../../domain/pickup.types';
@@ -11,7 +12,7 @@ import { HistoryControls } from '../history-controls/history-controls.component'
 
 @Component({
   selector: 'app-history-game',
-  imports: [PlayerFace, SportIcon, TeamTotal, HistoryControls],
+  imports: [StatScroll, PlayerFace, SportIcon, TeamTotal, HistoryControls],
   templateUrl: './history-game.component.html',
   styleUrl: './history-game.component.scss',
 })

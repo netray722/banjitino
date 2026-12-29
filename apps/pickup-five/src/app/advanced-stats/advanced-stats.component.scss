@@ -86,7 +86,7 @@ header,
 .actions select,
 .filters input,
 .filters select {
-  flex: 1 1 9rem;
+  flex: 1 1 17rem;
   max-width: 100%;
   min-width: 0;
 }
@@ -106,14 +106,11 @@ header,
   padding: 8px 4px;
   min-height: 44px;
   border: none;
-  background: none;
-  color: var(--soft);
   border-radius: 10px;
 }
-.modes button[aria-pressed='true'] {
-  background: var(--tint);
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+.modes button[aria-pressed='false'] {
+  background: none;
+  color: var(--soft);
 }
 small,
 p {

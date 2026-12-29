@@ -50,14 +50,6 @@
   box-shadow: inset 0 0 0 1px var(--accent);
   background: var(--tint);
 }
-.events {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-}
-.events .btn {
-  padding-inline: 5px;
-}
 .controls {
   margin-top: 18px;
 }
@@ -125,8 +117,12 @@ fieldset {
   min-width: 0;
   border: 0;
 }
-fieldset:disabled {
-  opacity: 0.6;
+.feedback {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 12px;
+  color: var(--history-draft);
 }
 summary {
   cursor: pointer;

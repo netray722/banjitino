@@ -13,7 +13,7 @@
   }
   @if (p.preview()) {
     <div class="preview" role="status">
-      <span>Preview as Player · Changes won’t be saved</span>
+      <span>Player preview · League changes are disabled.</span>
       <button class="btn" [disabled]="p.busy()" (click)="p.togglePreview()">Exit preview</button>
     </div>
   }
@@ -37,7 +37,10 @@
         </button>
 
         @if (p.screen()) {
-          <button class="btn" (click)="p.screen.set(false); exitDisplay()">Exit display</button>
+          <div class="display-exit">
+            <small>Stay with this device. Exiting restores your signed-in controls.</small>
+            <button class="btn" (click)="p.screen.set(false); exitDisplay()">Exit display</button>
+          </div>
         } @else {
           <nav aria-label="Primary">
             @for (t of nav(); track t) {
@@ -145,7 +148,13 @@
               </div>
             }
             @case ('settings') {
-              <app-organizer />
+              @defer (on immediate) {
+                <app-organizer />
+              } @placeholder {
+                <div class="pf-skeleton" role="status" aria-label="Loading settings"></div>
+              } @error {
+                <p role="alert">Could not load settings. Reload to retry.</p>
+              }
             }
             @default {
               @if (p.can('court') || p.admin()) {

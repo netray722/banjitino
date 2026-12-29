@@ -69,6 +69,13 @@ describe('Statistics', () => {
     fixture.detectChanges();
   });
 
+  it('puts points next to games played in each scoring table', () => {
+    for (const tab of ['Per game', 'Totals', 'Coverage']) {
+      mode(tab);
+      expect(header('GP').nextElementSibling).toBe(header('PTS'));
+    }
+  });
+
   it('places each shooting percentage immediately after its attempts', () => {
     for (const tab of ['Per game', 'Totals', 'Coverage']) {
       mode(tab);
@@ -119,7 +126,7 @@ describe('Statistics', () => {
     sort('FG%');
     expect(order()).toEqual(['Ben', 'Ana', 'Zoe', 'Cam']);
     expect(el.querySelectorAll('[aria-sort]')).toHaveLength(1);
-    mode('Advanced');
+    mode('Advanced metrics');
     expect(header('FG%').getAttribute('aria-sort')).toBe('ascending');
     expect(el.textContent).toContain('field goal attempts made');
     expect(order()).toEqual(['Ben', 'Ana', 'Zoe', 'Cam']);
@@ -134,7 +141,7 @@ describe('Statistics', () => {
     expect(order()).toEqual(['Zoe', 'Ana', 'Cam']);
     mode('Per game');
     expect(order()).toEqual(['Ana', 'Zoe', 'Cam']);
-    mode('Advanced');
+    mode('Advanced metrics');
     expect(order()).toEqual(['Ana', 'Cam', 'Zoe']);
     expect(el.querySelector('[aria-sort]')).toBeNull();
     sort('PRA');
@@ -150,7 +157,7 @@ describe('Statistics', () => {
   });
 
   it('provides a sort control for every data column and leaves profile summaries unranked', () => {
-    for (const label of ['Per game', 'Totals', 'Coverage', 'Advanced']) {
+    for (const label of ['Per game', 'Totals', 'Coverage', 'Advanced metrics']) {
       mode(label);
       const buttons = Array.from(el.querySelectorAll('th button'));
       expect(buttons.length).toBe(el.querySelectorAll('tbody tr:first-child td').length - 1);

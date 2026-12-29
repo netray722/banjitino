@@ -176,7 +176,7 @@
       @if ((r.ranked || r.openNight) && (tab() !== 'Lineups' || group() !== 'Composition')) {
         <input
           type="search"
-          placeholder="Find a player"
+          placeholder="Search by name or jersey"
           aria-label="Filter advanced stats"
           [value]="query()"
           (input)="query.set($any($event.target).value); limit.set(25)"

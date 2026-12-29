@@ -11,7 +11,7 @@ export function statColumns(mode: StatisticsMode, advanced: string[]): StatColum
     { label: 'Win%', value: (r) => (r.gp ? r.wins / r.gp : undefined) },
     { label: 'Loss%', value: (r) => (r.gp ? (r.gp - r.wins) / r.gp : undefined) },
   ];
-  if (mode === 'Advanced') {
+  if (mode === 'Advanced metrics') {
     for (const label of advanced) columns.push({ label, value: (r) => r.advanced[label] });
   } else {
     for (const stat of KEYS) {
@@ -29,6 +29,9 @@ export function statColumns(mode: StatisticsMode, advanced: string[]): StatColum
       if (rate) columns.push({ label: rate, value: (r) => r.advanced[rate] });
     }
   }
+  // Keep the primary scoring figure beside GP on narrow screens.
+  const points = columns.findIndex((column) => column.stat === 'pts');
+  if (points > 2) columns.splice(2, 0, ...columns.splice(points, 1));
   return columns;
 }
 

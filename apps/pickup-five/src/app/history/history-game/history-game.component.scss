@@ -186,3 +186,11 @@ dd {
     gap: 5px;
   }
 }
+
+app-stat-scroll th:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: clamp(80px, 25vw, 150px);
+  min-width: clamp(80px, 25vw, 150px);
+  max-width: clamp(80px, 25vw, 150px);
+}

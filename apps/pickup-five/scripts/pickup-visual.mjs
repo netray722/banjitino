@@ -32,7 +32,7 @@ const { apply, abilityReport, advancedReport, startingAvatar, seasonBorder, EMPT
     'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
   );
 
-function fixture(role) {
+function fixture(role, mode = 'Quick') {
   const league = structuredClone(EMPTY);
   const owner = role === 'owner';
   const admin = owner || role === 'admin';
@@ -70,7 +70,7 @@ function fixture(role) {
   ]) {
     run({ type: 'register', player: { name, positions: ['Wing'] }, checkIn: true });
   }
-  run({ type: 'start', mode: 'Quick', basket: 2 });
+  run({ type: 'start', mode, basket: 2 });
   state.subject = league.players[0].id;
   if (owner)
     state.settings = {
@@ -145,6 +145,8 @@ async function review(browser, theme, role) {
   const failures = [];
   let invitations = 0;
   let retriedProfile = false;
+  let scoreAttempts = 0;
+  const rejectPlay = Promise.withResolvers();
   let stage = 'initial';
   const access = role === 'public' ? Promise.withResolvers() : undefined;
   const button = (name) => page.getByRole('button', { name, exact: true });
@@ -325,12 +327,21 @@ async function review(browser, theme, role) {
             },
           });
         }
+        case 'score':
+          if (++scoreAttempts === 1) {
+            await rejectPlay.promise;
+            return route.fulfill({ status: 500, json: { error: 'Could not save the play.' } });
+          }
+          apply(state.league, body, 'admin');
+          state.revision++;
+          return route.fulfill({ json: state });
         case 'night':
         case 'closeSeason':
         case 'closeNight':
         case 'swap':
         case 'rebalance':
         case 'undoSwap':
+        case 'correctPlay':
         case 'start':
         case 'finish':
           apply(state.league, body, 'admin');
@@ -455,6 +466,153 @@ async function review(browser, theme, role) {
     await dialog.dismiss();
     await pending;
     assert.match(dialog.message(), pattern);
+  }
+  async function checkMobileFocus(hash, target) {
+    await open(hash, target);
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      if (await target.evaluate((el) => el === document.activeElement)) {
+        const box = await target.boundingBox();
+        const nav = await page.locator('.mast nav').boundingBox();
+        assert.ok(box.y >= 0 && box.y + box.height <= nav.y, hash + ' focused field obscured');
+        await capture(hash.replace('/', '-') + '-focus-375');
+        return;
+      }
+    }
+    assert.fail(hash + ' field unreachable by keyboard');
+  }
+  async function checkCourtAndSettings() {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await checkMobileFocus('settings/roles', page.locator('input[value="ownCheckIn"]'));
+    await checkMobileFocus('check-in/register', page.getByLabel('Find a player'));
+
+    const summary = page.getByText('Restore basketball records', { exact: true });
+    await open('settings/backup', summary);
+    await summary.click();
+    const picker = page.locator('input[type=file]');
+    const impact = /outstanding invitations, pending claims and unresolved requests/;
+    assert.match(await summary.locator('..').innerText(), impact);
+    const restore = page.getByRole('dialog', { name: 'Restore basketball records?' });
+    for (const dismiss of ['Cancel', 'Escape']) {
+      const name = dismiss === 'Cancel' ? 'test-backup.json' : 'second-backup.json';
+      await picker.setInputFiles({
+        name,
+        mimeType: 'application/json',
+        buffer: Buffer.from('{}'),
+      });
+      await restore.waitFor();
+      assert.match(await restore.innerText(), impact);
+      assert.equal(await restore.locator('#restore-impact strong').innerText(), name);
+      assert.ok(await button('Cancel').evaluate((el) => el === document.activeElement));
+      if (dismiss === 'Cancel') await capture('restore-confirmation-375');
+      if (dismiss === 'Cancel') await button('Cancel').tap();
+      else await page.keyboard.press('Escape');
+      await restore.waitFor({ state: 'hidden' });
+    }
+    await open('court', button('Game actions'));
+    for (const method of ['tap', 'Enter', 'click']) {
+      if (method === 'click') await page.setViewportSize({ width: 1280, height: 844 });
+      await button('Game actions').click();
+      const link = page.getByRole('link', { name: 'Seasons' });
+      if (method === 'Enter') await link.press('Enter');
+      else await link[method]();
+      await button('End night').waitFor();
+      assert.ok(page.url().endsWith('#settings/games'));
+      if (method === 'tap') await capture('court-seasons-375');
+      await page.goBack();
+      await button('Game actions').waitFor();
+      assert.equal(await page.locator('dialog[open]').count(), 0);
+    }
+
+    state = fixture('admin');
+    state.access = { id: 'helper', name: 'Helper', permissions: ['court', 'result'] };
+    await page.reload();
+    await page.locator('.roster .player').first().waitFor();
+    assert.equal(await button('Game actions').count(), 0);
+    state = fixture(role);
+    state.subject = 0;
+    state.membership.recovery = true;
+    await page.reload();
+    await button('Game actions').waitFor();
+    assert.equal(await button('Check me in').count(), 0);
+    assert.equal(await page.locator('.arrival-status').count(), 0);
+    await page.setViewportSize({ width: 375, height: 667 });
+    await capture('recovery-375');
+    state = fixture(role, 'Live');
+    await page.reload();
+    await page.locator('.arrival-status').waitFor();
+    assert.match(await page.locator('.game-id').innerText(), /in play.*live scoring/is);
+    await button('Score game').tap();
+    for (const side of ['White', 'Black']) await button(side + ' plus 1 free throw').waitFor();
+    await capture('free-throws-375');
+    await button('Close').click();
+    state = fixture(role, 'Advanced');
+    await page.reload();
+    await button('Score game').tap();
+    const sheet = page.getByRole('dialog', { name: 'Score game' });
+    const white = sheet.locator('.lineup button').first();
+    await white.tap();
+    await sheet.locator('.entry [role=status]').filter({ hasText: /White.*Casey/ }).waitFor();
+    assert.equal(await white.getAttribute('aria-pressed'), 'true');
+    for (const [width, height] of [
+      [320, 568],
+      [844, 390],
+      [375, 667],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const controls = sheet.locator('app-advanced-scoring button');
+      const targets = await controls.evaluateAll((els) =>
+        els.map((el) => ({
+          ...el.getBoundingClientRect().toJSON(),
+          // Measure layout independently of the tap animation.
+          width: el.offsetWidth,
+          height: el.offsetHeight,
+        })),
+      );
+      assert.equal(targets.length, 16);
+      for (const rect of targets) {
+        assert.ok(rect.width >= 44 && rect.height >= 44, JSON.stringify(rect));
+        assert.ok(
+          rect.top >= 0 && rect.bottom <= height && rect.left >= 0 && rect.right <= width,
+          JSON.stringify(rect),
+        );
+      }
+    }
+    await button('More plays').tap();
+    await button('Foul').tap();
+    const pending = sheet.locator('.feedback[role=status]');
+    await pending.waitFor();
+    assert.match(await pending.innerText(), /Saving Casey.*foul/);
+    assert.ok(await button('Foul').isDisabled());
+    await capture('score-pending-375');
+    rejectPlay.resolve();
+    const alert = sheet.getByRole('alert');
+    await alert.waitFor();
+    assert.match(await alert.innerText(), /Could not save the play.*Check event history/s);
+    const message = await alert.boundingBox();
+    assert.ok(message.y >= (await sheet.boundingBox()).y && message.y + message.height <= 667);
+    assert.equal(scoreAttempts, 1);
+    assert.equal(state.league.nights[0].active.tracker.events.length, 0);
+    await capture('score-failure-375');
+    await button('Foul').tap();
+    await sheet.getByText('Event history · 1').waitFor();
+    assert.equal(scoreAttempts, 2);
+    assert.equal(state.league.nights[0].active.tracker.events.length, 1);
+    await button('Undo').tap();
+    await sheet.getByText('Event history · 0').waitFor();
+    await button('Redo').tap();
+    await sheet.getByText('Event history · 1').waitFor();
+    const players = sheet.getByRole('button', { name: 'Players', exact: true });
+    await players.press('Enter');
+    await sheet.locator('.lineup [aria-pressed=true]:focus').waitFor();
+    await sheet.locator('.lineup').last().locator('button').first().tap();
+    await sheet.locator('.entry [role=status]').filter({ hasText: /Black.*Chris/ }).waitFor();
+    assert.equal(await white.getAttribute('aria-pressed'), 'false');
+    await button('+2 PTS').tap();
+    await sheet.getByText('Event history · 2').waitFor();
+    assert.deepEqual(await sheet.locator('.scores strong').allTextContents(), ['0', '2']);
+    await button('Close').click();
+    await page.setViewportSize({ width: 1280, height: 844 });
   }
   try {
     if (role === 'public') {
@@ -781,6 +939,26 @@ async function review(browser, theme, role) {
       assert.equal(await page.getByText('No games yet').count(), 0);
       await findPlayer.fill('');
       await measure('statistics', checkInlineRefresh, [1280, 375, 320]);
+      await page.setViewportSize({ width: 375, height: 667 });
+      const table = page.locator('app-statistics .scroll');
+      await button('Statistics next columns').tap();
+      assert.ok(await table.evaluate((el) => el.scrollLeft > 0));
+      await button('Statistics previous columns').tap();
+      assert.equal(await table.evaluate((el) => el.scrollLeft), 0);
+      const headers = table.locator('thead button');
+      await headers.first().focus();
+      const count = await headers.count();
+      for (let i = 1; i < count * 2 - 2; i++) {
+        await page.keyboard.press(i < count ? 'Tab' : 'Shift+Tab');
+        const visible = await table.evaluate((el) => {
+          const active = document.activeElement;
+          const rect = active.getBoundingClientRect();
+          const pinned = el.querySelector('thead .player-name').getBoundingClientRect();
+          const right = el.getBoundingClientRect().left + el.clientLeft + el.clientWidth;
+          return el.contains(active) && rect.left >= pinned.right - 1 && rect.right <= right + 1;
+        });
+        assert.ok(visible, 'Focused statistics heading obscured at step ' + i);
+      }
       await page.getByLabel('Player view', { exact: true }).selectOption('Ability Ratings');
       const ratings = page.locator('app-ability-ratings');
       await ratings.locator('tr.entry').first().waitFor();
@@ -825,7 +1003,7 @@ async function review(browser, theme, role) {
       const ownRow = page.locator('app-check-in .item').filter({ hasText: 'Casey' });
       await ownRow.getByRole('button', { name: 'Edit', exact: true }).tap();
       await ownRow.getByRole('button', { name: 'Save profile' }).waitFor();
-      assert.equal(await ownRow.getByLabel('Display name').inputValue(), 'Casey');
+      assert.equal(await ownRow.getByLabel('Registered name').inputValue(), 'Casey');
       await measure('owner-roster-edit', undefined, [1280, 375, 320]);
       await open('check-in/register', page.locator('.number-choice button'));
       await measure('registration', async () => {
@@ -833,7 +1011,7 @@ async function review(browser, theme, role) {
         assert.ok(submit.y + submit.height <= 779);
       });
       await page.locator('.number-choice button').tap();
-      const picker = page.getByRole('dialog', { name: 'Preferred number' });
+      const picker = page.getByRole('dialog', { name: 'Preferred jersey number' });
       await picker.getByRole('button', { name: '23', exact: true }).tap();
       await page.locator('.number-choice button').tap();
       await page.keyboard.press('Escape');
@@ -1837,6 +2015,7 @@ async function review(browser, theme, role) {
       assert.equal(await button('Save').count(), 0);
       assert.equal(await button('Defender').getAttribute('aria-pressed'), 'false');
     }
+    if (role === 'owner') await checkCourtAndSettings();
     if (role !== 'public') {
       stage = 'sign-out';
       await page.setViewportSize({ width: 1280, height: 844 });

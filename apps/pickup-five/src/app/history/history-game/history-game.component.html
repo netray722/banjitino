@@ -84,12 +84,7 @@
         @for (team of item.all; track $index; let i = $index) {
           <section>
             <h3>{{ sides[i] }}</h3>
-            <div
-              class="scroll"
-              tabindex="0"
-              role="region"
-              [attr.aria-label]="sides[i] + ' box score'"
-            >
+            <app-stat-scroll [label]="sides[i] + ' box score'">
               <table>
                 <thead>
                   <tr>
@@ -125,7 +120,7 @@
                   [score]="g.score"
                 ></tfoot>
               </table>
-            </div>
+            </app-stat-scroll>
           </section>
         }
       } @else if (lineups()) {

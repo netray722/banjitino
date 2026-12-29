@@ -1,4 +1,4 @@
-export const STATISTICS_MODES = ['Per game', 'Totals', 'Advanced', 'Coverage'] as const;
+export const STATISTICS_MODES = ['Per game', 'Totals', 'Advanced metrics', 'Coverage'] as const;
 const ADVANCED_HELP = {
   'FG%': 'Percentage of field goal attempts made, including three-pointers.',
   '3P%': 'Percentage of three-point attempts made.',

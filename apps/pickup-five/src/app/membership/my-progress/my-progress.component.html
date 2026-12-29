@@ -7,11 +7,7 @@
       }
     </select>
     @for (item of views; track item) {
-      <button
-        [class.selected]="section() === item"
-        [attr.aria-pressed]="section() === item"
-        (click)="section.set(item)"
-      >
+      <button [attr.aria-pressed]="section() === item" (click)="section.set(item)">
         {{ item }}
       </button>
     }
