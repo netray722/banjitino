@@ -1,0 +1,229 @@
+<div class="commands">
+  @if (game().published || game().draft) {
+    <button (click)="read()" [disabled]="p.busy()">Game report</button>
+  }
+  @if (p.canRecord(game())) {
+    <input
+      type="file"
+      hidden
+      #picker
+      accept=".json"
+      (change)="preview(picker.files?.[0]); picker.value = ''"
+    />
+    <button (click)="picker.click()" [disabled]="p.busy()">Import Studio JSON</button>
+    @if (p.can('editStats') && p.can('allStats')) {
+      <button (click)="versions()" [disabled]="p.busy()">Report history</button>
+    }
+  }
+</div>
+@if (issue()) {
+  <p role="alert">{{ issue() }}</p>
+}
+@if (result(); as r) {
+  @if (r.versions; as versions) {
+    <section>
+      <h4>Recent Studio versions</h4>
+      <p>
+        Preview a previous version before saving it as a draft. Published results stay in place.
+      </p>
+      @for (v of versions; track v.revision) {
+        <div class="line">
+          <span>{{ savedAt(v.created) }} · {{ v.published ? 'Published' : 'Draft' }}</span>
+          <button (click)="restorePreview(v.revision)" [disabled]="p.busy()">
+            Preview v{{ v.revision }}
+          </button>
+        </div>
+      } @empty {
+        <p>No saved Studio versions for this game.</p>
+      }
+    </section>
+  }
+  @if (r.lines && upload(); as incoming) {
+    <section>
+      <h4>Game {{ incoming.number }} · {{ incoming.date }} · {{ incoming.score.join('–') }}</h4>
+      <p>{{ r.previousPlays }} existing plays · {{ r.plays }} incoming plays</p>
+      @for (id of ids(); track id) {
+        <div class="line">
+          <span>{{ p.name(id) }}</span><span
+            >{{ r.previousLines?.[id]?.pts ?? '—' }} → {{ r.lines[id].pts ?? 0 }} pts ·
+            {{ r.lines[id].reb ?? 0 }} reb · {{ r.lines[id].ast ?? 0 }} ast</span
+          >
+        </div>
+      }
+      @if (r.identical) {
+        <p>Already up to date</p>
+      } @else {
+        @if (r.hasPublished) {
+          <p>The published scorebook stays in place until a correction is approved.</p>
+        }
+        @if (r.hasDraft) {
+          <p>This replaces the existing draft and its manual edits.</p>
+        }
+        <button class="primary" (click)="save()" [disabled]="p.busy()">
+          {{ r.hasDraft ? 'Replace draft' : 'Save draft' }}
+        </button>
+      }
+    </section>
+  } @else if (r.report === null) {
+    <p>No matching Studio report is available for this scorebook.</p>
+  }
+  @if (analysis(); as a) {
+    <section>
+      <h4>
+        {{ r.published ? 'Published' : 'Draft' }} · {{ clock(report()!.end - report()!.start) }} on
+        film · Revision {{ r.receipt }}
+      </h4>
+      <div class="commands">
+        <label
+          >Player<select #who (change)="player.set(+who.value)">
+            <option value="0">All players</option>
+            @for (t of a.players; track t.id) {
+              <option [value]="t.id">{{ p.name(t.id) }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Team<select #side (change)="team.set(side.value)">
+            <option value="">Both</option>
+            <option value="white">White</option>
+            <option value="black">Black</option>
+          </select></label
+        >
+        <label
+          >Play<select #call (change)="kind.set(call.value)">
+            <option value="">All plays</option>
+            @for (k of types(); track k) {
+              <option>{{ k }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Estimated possession<select #pos (change)="sequence.set(+pos.value)">
+            <option value="0">All</option>
+            @for (n of a.sequences; track n) {
+              <option>{{ n }}</option>
+            }
+          </select></label
+        >
+      </div>
+      <details>
+        <summary>Team comparison · full game</summary>
+        @for (t of a.teams; track t.team) {
+          <div class="line">
+            <b>{{ t.team }}</b><span
+              >{{ t.points }} pts · {{ t.attempts }} attempts · {{ t.assists }} assists</span
+            ><span>{{ t.possessions }} estimated possessions · {{ t.ppp }} pts per possession</span>
+          </div>
+        }
+      </details>
+      <details open>
+        <summary>Minutes and shooting · full game</summary>
+        @for (t of a.players; track t.id) {
+          @if (!player() || player() === t.id) {
+            <div class="line">
+              <span>{{ p.name(t.id) }} · {{ clock(t.seconds) }}</span
+              ><span
+                >{{ t.made }}/{{ t.attempts }} FG · {{ t.points }} pts · {{ t.perTen }} per 10
+                min</span
+              >
+              <span
+                >{{ t.perTenPossessions }} pts per 10 estimated possessions ({{
+                  t.possessions
+                }})</span
+              >
+            </div>
+          }
+        }
+      </details>
+      <details open>
+        <summary>Shot breakdown</summary>
+        <label
+          >Group shots by<select
+            #by
+            (change)="dimension.set(dimensions[by.selectedIndex]); zone.set('')"
+          >
+            @for (key of dimensions; track key) {
+              <option [selected]="key === dimension()">{{ key }}</option>
+            }
+          </select></label
+        >
+        <p>{{ a.shots - a.missing }} of {{ a.shots }} classified · {{ a.missing }} unknown</p>
+        @if (dimension() === 'zone' && a.shots) {
+          <div class="zone-chart">
+            <svg
+              viewBox="0 0 300 190"
+              role="img"
+              aria-label="Half court shot zones from the rim to the three-point line"
+            >
+              <rect x="2" y="2" width="296" height="186" [class.highlight]="zone() === 'three'" />
+              <path
+                d="M18 2V52A136 136 0 0 0 282 52V2Z"
+                [class.highlight]="zone() === 'long two'"
+              />
+              <path
+                d="M55 2V30A95 95 0 0 0 245 30V2Z"
+                [class.highlight]="zone() === 'short midrange'"
+              />
+              <rect x="102" y="2" width="96" height="110" [class.highlight]="zone() === 'paint'" />
+              <circle cx="150" cy="31" r="26" [class.highlight]="zone() === 'at rim'" />
+              <path d="M131 17H169M150 17V23" />
+              <circle cx="150" cy="30" r="7" />
+            </svg>
+            <div class="zones">
+              @for (row of a.groups; track row.label) {
+                <button
+                  [attr.aria-pressed]="zone() === row.label"
+                  (click)="zone.set(zone() === row.label ? '' : row.label)"
+                >
+                  {{ row.label }} · {{ row.made }}/{{ row.attempts }}
+                </button>
+              }
+              @if (a.missing) {
+                <button
+                  [attr.aria-pressed]="zone() === 'unknown'"
+                  (click)="zone.set(zone() === 'unknown' ? '' : 'unknown')"
+                >
+                  Unlocated · {{ a.missing }}
+                </button>
+              }
+            </div>
+          </div>
+          <small
+            >Choose a zone to filter the timeline. Shading shows the selected region. Exact shot
+            locations are unavailable.</small
+          >
+        }
+        @for (row of a.groups; track row.label) {
+          <div class="line">
+            <span>{{ dimension() === 'defender' ? p.name(+row.label) : row.label }}</span><span
+              >{{ row.made }}/{{ row.attempts }} · {{ row.points }} pts</span
+            >
+          </div>
+          <progress
+            [attr.aria-label]="row.label"
+            [value]="row.made"
+            [max]="row.attempts"
+          ></progress>
+        }
+      </details>
+      <p>
+        Possessions are estimated from scoring, turnovers and changes of control. Pressure and
+        defensive assignments are experimental.
+      </p>
+      <details open>
+        <summary>Timeline · {{ visiblePlays().length }} plays {{ zone() }}</summary>
+        <div class="timeline">
+          @for (play of visiblePlays(); track $index) {
+            <div class="line">
+              <span
+                >{{ clock(play.elapsed) }} · {{ play.team }} ·
+                {{ play.player ? p.name(play.player) : 'Team' }} · {{ play.kind }}
+                {{ play.points || '' }} {{ play.outcome === 'other' ? '' : play.outcome }}</span
+              ><b>{{ play.score }}</b>
+            </div>
+          }
+        </div>
+      </details>
+    </section>
+  }
+}

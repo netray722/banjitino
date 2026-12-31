@@ -1,4 +1,5 @@
 import { HistoryState } from './history/history-state';
+import type { StudioResponse } from '../../domain/scorebook/studio-response.types';
 import { openNightResults } from './advanced-stats/open-night-results';
 import { reportInputs } from './advanced-stats/report-inputs';
 import { BackStack } from './navigation/back-stack';
@@ -67,6 +68,13 @@ export class Pickup {
   lastSettingsSection?: string;
   readonly screen = signal(false);
   readonly league = computed(() => this.state().league);
+  private readonly studioReply = signal<StudioResponse | undefined>(undefined);
+  readonly studioResult = computed(() => {
+    const value = this.studioReply();
+    return value && this.online() && !this.preview() && value.revision === this.state().revision
+      ? value
+      : undefined;
+  });
   readonly role = computed(() => this.state().role);
   readonly admin = computed(() => this.role() === 'admin' && this.online());
   readonly owner = computed(() => this.admin() && !!this.state().owner);
@@ -306,6 +314,7 @@ export class Pickup {
     if (!sameSharedResults(this.state(), s, this.advanced()?.openNight))
       this.advanced.set(undefined);
     if (!sameAccess(s, this.state())) {
+      this.studioReply.set(undefined);
       this.boardRows.set([]);
       this.abilities.set(undefined);
       this.advanced.set(undefined);
@@ -415,16 +424,18 @@ export class Pickup {
     retryReport = true,
   ): Promise<boolean> {
     const before = this.state();
+    if (data.type.startsWith('studio')) this.studioReply.set(undefined);
     try {
       const reply = await firstValueFrom(
         this.http.post<
-          Snapshot & {
-            key?: string;
-            games?: PersonalGame[];
-            rows?: BoardRow[];
-            advanced?: AdvancedReport;
-            abilities?: AbilityReport;
-          }
+          Snapshot &
+            Partial<StudioResponse> & {
+              key?: string;
+              games?: PersonalGame[];
+              rows?: BoardRow[];
+              advanced?: AdvancedReport;
+              abilities?: AbilityReport;
+            }
         >(
           this.api,
           { ...data, revision: before.revision },
@@ -447,6 +458,19 @@ export class Pickup {
         if (data.type !== 'viewStats' && data.type !== 'viewGame') this.editing.set(0);
         await this.refresh(true);
         const current = this.state();
+        if (data.type.startsWith('studio')) {
+          if (
+            !sameAccess(before, current) ||
+            current.revision !== before.revision + 1 ||
+            this.preview()
+          )
+            return false;
+          this.studioReply.set({
+            ...reply,
+            id: Number(data['id'] ?? 0),
+            revision: current.revision,
+          });
+        }
         if (reply.abilities) {
           if (
             !sameAccess(before, current) ||

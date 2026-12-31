@@ -9,10 +9,11 @@ import { PlayerFace } from '../../player-face/player-face.component';
 import { SportIcon } from '../../sport-icon/sport-icon.component';
 import { TeamTotal } from '../../scorebook/team-total/team-total.component';
 import { HistoryControls } from '../history-controls/history-controls.component';
+import { StudioGame } from '../studio-game/studio-game.component';
 
 @Component({
   selector: 'app-history-game',
-  imports: [StatScroll, PlayerFace, SportIcon, TeamTotal, HistoryControls],
+  imports: [StatScroll, PlayerFace, SportIcon, TeamTotal, HistoryControls, StudioGame],
   templateUrl: './history-game.component.html',
   styleUrl: './history-game.component.scss',
 })

@@ -47,6 +47,14 @@
   </button>
   @if (open()) {
     <div class="stack body">
+      @if (
+        !p.preview() &&
+        lineups() &&
+        p.can('history') &&
+        (p.can('recordStats', 'editStats', 'publishStats') || (g.published && p.can('allStats')))
+      ) {
+        <app-studio-game [game]="g" />
+      }
       @if (staff() || manage()) {
         <div class="actions">
           @if (lineups() && p.canRecord(g)) {
