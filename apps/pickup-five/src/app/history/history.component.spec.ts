@@ -129,6 +129,23 @@ describe('History', () => {
     await fixture.whenStable();
   });
 
+  it('offers Studio import only to scorers and reads the chosen game', async () => {
+    const { click, http, press, button } = await renderRole('owner', true);
+    press('.scorecard');
+    expect(button('Import Studio JSON')).toBeDefined();
+    click('Game report');
+    expect(http.expectOne((r) => r.method === 'POST').request.body).toMatchObject({
+      id: 6,
+      type: 'studioRead',
+      revision: 1,
+    });
+  });
+  it('hides Studio drafts and imports for personal history', async () => {
+    const { press, button } = await renderRole('player', true);
+    press('.scorecard');
+    expect(button('Import Studio JSON')).toBeUndefined();
+    expect(button('Game report')).toBeUndefined();
+  });
   it('shows managers title and game order controls', async () => {
     const { el, click, http, press } = await renderRole('owner');
     press('.scorecard');

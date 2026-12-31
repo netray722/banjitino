@@ -35,6 +35,48 @@
         }
       </div>
     </div>
+    @if (!other() && p.can('ownStats') && p.subject() && !p.preview()) {
+      <section class="panel stack">
+        <h2>My Game</h2>
+        <div class="actions">
+          @for (count of [5, 10]; track count) {
+            <button [disabled]="p.busy()" (click)="p.send({ type: 'studioTrends', count })">
+              Last {{ count }} published games
+            </button>
+          }
+        </div>
+        @if (p.studioResult()?.trends; as row) {
+          <p>{{ row.games }} of {{ row.eligible }} games with verified Studio reports</p>
+          @if (row.games) {
+            <p>
+              {{ row.points }} points · {{ row.assists }} assists · {{ row.turnovers }} turnovers ·
+              {{ (row.seconds / 60).toFixed(1) }} minutes
+            </p>
+            <p>
+              {{ (row.points / row.games).toFixed(1) }} points per game ·
+              {{ ((600 * row.points) / row.seconds).toFixed(1) }} per 10 minutes
+            </p>
+            @if (row.shots < 20) {
+              <small
+                >Small sample · {{ row.shots }} attempts. These patterns can change with more
+                games.</small
+              >
+            }
+            @for (d of row.dimensions; track d.field) {
+              <details>
+                <summary>
+                  {{ d.field }} · {{ row.shots - d.unknown }} of {{ row.shots }} classified
+                </summary>
+                @for (b of d.buckets; track b.label) {
+                  <p>{{ b.label }} · {{ b.made }}/{{ b.attempts }} · {{ b.points }} points</p>
+                }
+                <small>{{ d.unknown }} unclassified attempts</small>
+              </details>
+            }
+          }
+        }
+      </section>
+    }
     @if (!other() && insights().length) {
       <section class="panel stack">
         <h2>Personal notes</h2>
