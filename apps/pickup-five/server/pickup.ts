@@ -1,5 +1,4 @@
 import { playerStatistics } from './player-statistics';
-import { studioAction, markStudioPublished } from './studio-reports';
 import { abilityReport } from '../domain/leaders/standings';
 import { advancedReport } from '../domain/advanced/report';
 import type { Env } from './pickup-env.types';
@@ -71,35 +70,6 @@ async function get(c: Context, url: URL) {
     return response(null);
   const s = await load(db);
   if (s.revision !== revision) return stale();
-  if (params.has('studioRoster')) {
-    if (!can('recordStats', 'editStats', 'publishStats') || !can('lineups') || !can('history'))
-      return blocked(c);
-    const date = params.get('studioRoster');
-    return response({
-      studio: 1,
-      revision,
-      owner,
-      access: { permissions: c.access.permissions },
-      league: {
-        players: s.league.players
-          .filter((p) => !p.archived)
-          .map(({ id, name, jersey }) => ({ id, name, jersey })),
-        nights: s.league.nights
-          .filter((n) => n.date === date)
-          .map(({ id, date, attendance, games }) => ({
-            id,
-            date,
-            attendance: can('attendance') ? attendance : [],
-            games: games.map(({ id, teams, score, winner, roster }) => ({
-              id,
-              teams: roster?.starters ?? teams,
-              score,
-              winner,
-            })),
-          })),
-      },
-    });
-  }
   if (photo) return response({}, 404);
   if (backup) {
     if (!can('export')) return blocked(c);
@@ -193,14 +163,6 @@ async function handle(request: Request, env: Env) {
     if (result instanceof Response) return result;
     summary = result.summary;
     reply = result.reply;
-  } else if (
-    ['studioPreview', 'studioSave', 'studioRead', 'studioTrends', 'studioVersions'].includes(action)
-  ) {
-    reply = await studioAction(t, data);
-    summary =
-      action === 'studioTrends'
-        ? 'Viewed own Studio trends'
-        : action + ' · game ' + Number(data['id']);
   } else if (action === 'previewPlayer') {
     if (!owner || subject <= 0) return blocked(c);
     summary = 'Opened read-only Player preview';
@@ -270,7 +232,6 @@ async function handle(request: Request, env: Env) {
     summary = (await memberAction(t, data)) ?? (await leagueAction(t, data));
   }
   if (t.saveLeague) {
-    markStudioPublished(t, data);
     await protectPhotos(t, prior);
     expireGrants(t);
   }
