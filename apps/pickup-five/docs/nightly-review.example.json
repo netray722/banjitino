@@ -1,0 +1,66 @@
+{
+  "format": "pickup-five-review-v1",
+  "date": "2027-01-02",
+  "games": [
+    {
+      "number": 1,
+      "durationMs": 95000,
+      "starters": [
+        ["Alex", "Bo", "Cam", "Dee", "安"],
+        ["Faye", "Gus", "Han", "Ivo", "Jo"]
+      ],
+      "subs": [[], []],
+      "reviewedScore": [2, 0],
+      "events": [
+        {
+          "atMs": 9200,
+          "kind": "miss3",
+          "player": "Han",
+          "rebound": "安"
+        },
+        {
+          "atMs": 17500,
+          "kind": "two",
+          "player": "Cam",
+          "other": "安"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "durationMs": 120000,
+      "starters": [
+        ["Cam", "Gus", "Alex", "Dee", "Bo"],
+        ["Han", "安", "Faye", "Jo", "Ivo"]
+      ],
+      "subs": [["Kai"], []],
+      "reviewedScore": [2, 3],
+      "events": [
+        {
+          "atMs": 8500,
+          "kind": "two",
+          "player": "Bo"
+        },
+        {
+          "atMs": 12600,
+          "kind": "sub",
+          "player": "Alex",
+          "other": "Kai"
+        },
+        {
+          "atMs": 22400,
+          "kind": "turnover",
+          "player": "Kai",
+          "other": "Faye",
+          "note": "Bad pass"
+        },
+        {
+          "atMs": 25000,
+          "kind": "three",
+          "player": "安",
+          "other": "Faye"
+        }
+      ]
+    }
+  ]
+}

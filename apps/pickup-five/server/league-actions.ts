@@ -107,6 +107,7 @@ export async function leagueAction(t: Transaction, data: Command) {
     ? historyTarget(league, Number(data['id']))
     : undefined;
   const checkStats = [
+    'importDrafts',
     'sheet',
     'result',
     'editGame',

@@ -335,6 +335,8 @@ async function review(browser, theme, role) {
           apply(state.league, body, 'admin');
           state.revision++;
           return route.fulfill({ json: state });
+        case 'sheet':
+        case 'importDrafts':
         case 'night':
         case 'closeSeason':
         case 'closeNight':
@@ -1040,6 +1042,72 @@ async function review(browser, theme, role) {
       await page.locator('.scorecard').tap();
       await page.locator('app-history .lineups').waitFor();
       await measure('history', undefined, [1280, 960, 862, 768, 390, 375, 320]);
+      const gameNight = state.league.nights[0];
+      const gameToReview = gameNight.games[0];
+      const saveManualChanges = async (priorEvents) => {
+        await button('Add event').tap();
+        await button('Box score').tap();
+        const steals = page.locator('app-scorebook input[aria-label$=" STL"]').first();
+        await steals.fill('3');
+        await steals.blur();
+        await button('Save draft').tap();
+        await button('Edit stats').waitFor();
+        assert.equal(gameToReview.draft.events.length, priorEvents + 1);
+        assert.equal(gameToReview.draft.totals[gameToReview.teams[0][0]].stl, 3);
+        assert.equal(gameToReview.published, undefined);
+      };
+      const resetDraft = async () => {
+        delete gameToReview.draft;
+        state.revision++;
+        await page.reload();
+        await page.locator('.scorecard').tap();
+        await page.locator('app-history .lineups').waitFor();
+      };
+      stage = 'Manual scoring without importing';
+      await button('Record stats').tap();
+      await saveManualChanges(0);
+      await resetDraft();
+      stage = 'Import reviewed game';
+      await button('Import play-by-play').tap();
+      const uploader = page.locator('app-review-import input[type=file]');
+      const starters = gameToReview.teams.map((team) =>
+        team.map((id) => state.league.players.find((p) => p.id === id).name),
+      );
+      const reviewed = {
+        format: 'pickup-five-review-v1',
+        date: gameNight.date,
+        games: [
+          {
+            number: 1,
+            durationMs: 60000,
+            starters,
+            subs: [[], []],
+            reviewedScore: [2, 0],
+            events: [{ atMs: 5000, kind: 'two', player: starters[0][0], other: starters[0][1] }],
+          },
+        ],
+      };
+      const selectFile = (data) =>
+        uploader.setInputFiles({
+          name: 'review.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(JSON.stringify(data)),
+        });
+      await selectFile({ ...reviewed, date: '2020-01-01' });
+      await page.locator('app-review-import [role=alert]').waitFor();
+      await selectFile(reviewed);
+      await button('Save 1 draft').waitFor();
+      await page.locator('app-review-import summary').tap();
+      await measure('history-import', undefined, [1280, 375, 320]);
+      assert.equal(gameToReview.draft, undefined);
+      await button('Save 1 draft').tap();
+      await page.locator('app-scorebook').waitFor();
+      assert.equal(gameToReview.draft.events.length, 1);
+      assert.equal(gameToReview.published, undefined);
+      stage = 'Manual scoring after importing';
+      await saveManualChanges(1);
+      await resetDraft();
+      stage = 'History';
       await button('History actions').tap();
       await button('Add past night').tap();
       const pastFree = page.getByRole('switch', { name: 'Free throws' });

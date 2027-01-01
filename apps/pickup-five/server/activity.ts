@@ -67,6 +67,13 @@ export function describeChange(league: League, a: Command) {
       return 'Checked out ' + who;
     case 'result':
       return 'Corrected game ' + a['id'] + ' · ' + result();
+    case 'importDrafts':
+      return (
+        'Imported play-by-play drafts on ' +
+        historyTarget(league, id) +
+        ' · Game IDs ' +
+        (a['targets'] as { id: number }[]).map((t) => t.id).join(', ')
+      );
     case 'sheet': {
       const game = league.nights.flatMap((n) => n.games).find((g) => g.id === id);
       const sheet = a['publish'] ? game?.published : game?.draft;

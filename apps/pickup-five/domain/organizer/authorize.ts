@@ -57,6 +57,12 @@ export function authorize(
     case 'archive':
       need('seasons');
       return;
+    case 'importDrafts': {
+      need('history');
+      need('lineups');
+      for (const target of command.targets) need(target.replace ? 'editStats' : 'recordStats');
+      return;
+    }
     case 'sheet': {
       const g = league.nights.flatMap((n) => n.games).find((g) => g.id === command.id);
       if (command.publish) need('publishStats');

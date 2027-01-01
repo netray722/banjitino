@@ -126,6 +126,19 @@
               }
             </header>
             @if (open) {
+              @if (
+                n.games.length &&
+                p.can('history') &&
+                p.can('lineups') &&
+                p.can('recordStats', 'editStats') &&
+                !p.preview()
+              ) {
+                @defer (on interaction) {
+                  <app-review-import [night]="n" (edit)="edit($event)" />
+                } @placeholder {
+                  <button>Import play-by-play</button>
+                }
+              }
               @if (n.season === 0) {
                 <div class="row">
                   <small>{{ item.published }} of {{ n.games.length }} box scores published</small>

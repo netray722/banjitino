@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reviewFile } from './history/review-file';
 import { PLAYSTYLES } from './player-face/catalog.constants';
 import { KEYS, POSITIONS } from './pickup.constants';
 const number = z.int().nonnegative();
@@ -281,6 +282,15 @@ export const action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('restoreHistory'), id }),
   z.object({ type: z.literal('purgeHistory'), id }),
   z.object({ type: z.literal('result'), id, winner: side, score }),
+  z.object({
+    type: z.literal('importDrafts'),
+    id,
+    file: reviewFile,
+    targets: z
+      .array(z.strictObject({ id, replace: z.boolean() }))
+      .min(1)
+      .max(100),
+  }),
   z.object({
     type: z.literal('sheet'),
     id,

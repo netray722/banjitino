@@ -1,4 +1,5 @@
 import { liveScore, recordPlay, liveDraft } from './court/live-score';
+import { reviewDrafts } from './history/review-drafts';
 import {
   changeHistory,
   checkDate,
@@ -364,6 +365,23 @@ export function apply(
         changes: [],
       });
       refreshArchive(l, n.season);
+      return l;
+    }
+    case 'importDrafts': {
+      const n = l.nights.find((item) => item.id === a.id);
+      requireRule(n, 'Select an existing night.');
+      const drafts = reviewDrafts(n, l.players, a.file);
+      requireRule(drafts.length === a.targets.length, 'Check selected games.');
+      // Validate the whole selection before changing any draft.
+      drafts.forEach(({ game }, i) => {
+        const target = a.targets[i];
+        requireRule(
+          game.id === target.id && !!game.draft === target.replace,
+          'The night changed. Preview the file again.',
+        );
+        requireRule(!game.published, 'Published games cannot be imported.');
+      });
+      for (const { game, sheet } of drafts) game.draft = sheet;
       return l;
     }
     case 'result':

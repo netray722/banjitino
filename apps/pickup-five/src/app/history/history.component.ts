@@ -5,12 +5,13 @@ import { fromEvent } from 'rxjs';
 import { Pickup } from '../pickup.service';
 import { HistoryControls } from './history-controls/history-controls.component';
 import { HistoryGame } from './history-game/history-game.component';
+import { ReviewImport } from './review-import/review-import.component';
 import { SportIcon } from '../sport-icon/sport-icon.component';
 import { Scorebook } from '../scorebook/scorebook.component';
 
 @Component({
   selector: 'app-history',
-  imports: [DatePipe, SportIcon, Scorebook, HistoryControls, HistoryGame],
+  imports: [DatePipe, SportIcon, Scorebook, HistoryControls, HistoryGame, ReviewImport],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
