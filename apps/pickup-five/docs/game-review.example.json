@@ -1,0 +1,42 @@
+{
+  "format": "pickup-five-review-v1",
+  "date": "2027-01-02",
+  "games": [
+    {
+      "number": 2,
+      "durationMs": 120000,
+      "starters": [
+        ["Cam", "Gus", "Alex", "Dee", "Bo"],
+        ["Han", "安", "Faye", "Jo", "Ivo"]
+      ],
+      "subs": [["Kai"], []],
+      "reviewedScore": [2, 3],
+      "events": [
+        {
+          "atMs": 8500,
+          "kind": "two",
+          "player": "Bo"
+        },
+        {
+          "atMs": 12600,
+          "kind": "sub",
+          "player": "Alex",
+          "other": "Kai"
+        },
+        {
+          "atMs": 22400,
+          "kind": "turnover",
+          "player": "Kai",
+          "other": "Faye",
+          "note": "Bad pass"
+        },
+        {
+          "atMs": 25000,
+          "kind": "three",
+          "player": "安",
+          "other": "Faye"
+        }
+      ]
+    }
+  ]
+}

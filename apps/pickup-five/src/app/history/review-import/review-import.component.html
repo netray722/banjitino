@@ -1,0 +1,114 @@
+@if (open()) {
+  <section class="panel stack" aria-label="Import play-by-play">
+    <div class="row">
+      <h3>Import play-by-play</h3>
+      <button (click)="reset(false)" [disabled]="busy()">Cancel</button>
+    </div>
+    <label class="stack"
+      >Reviewed game or night · {{ night().date }}
+      <input
+        #file
+        type="file"
+        accept=".json,application/json"
+        (change)="preview(file)"
+        [disabled]="busy()"
+      />
+    </label>
+    <small
+      >Choose a JSON review file. Only selected drafts will be saved. Scores and published stats
+      stay unchanged.</small
+    >
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @for (row of rows(); track row.game.id) {
+      @let g = row.game;
+      <article class="stack">
+        <label class="choice">
+          <input
+            type="checkbox"
+            [checked]="selected().includes(g.id)"
+            [disabled]="busy() || !allowed(g)"
+            (change)="toggle(g.id)"
+          />
+          <b
+            >Game {{ row.entry.number }} · {{ row.entry.events.length }}
+            {{ row.entry.events.length === 1 ? 'play' : 'plays' }}</b
+          >
+          @if (g.published || g.sharedBox) {
+            <span>Published · skipped</span>
+          } @else if (!allowed(g)) {
+            <span>Unavailable</span>
+          } @else if (g.draft) {
+            <strong>Replace draft</strong>
+          }
+        </label>
+        <div class="scores">
+          <small>White – Black</small>
+          <span
+            >Reviewed <b>{{ row.entry.reviewedScore.join('–') }}</b></span
+          >
+          <span
+            >Official <b>{{ g.score?.join('–') ?? 'unscored' }}</b></span
+          >
+        </div>
+        @if (row.winnerConflict) {
+          <strong>Winner conflict · Resolve in History before publishing.</strong>
+        } @else if (row.mismatch) {
+          <strong>Check the score difference before publishing.</strong>
+        }
+        @if (row.changed) {
+          <strong>Starting lineup differs from History.</strong>
+        }
+        <details>
+          <summary>Lineups and plays</summary>
+          @for (team of row.entry.starters; track $index) {
+            <p>
+              <b>{{ $index === 0 ? 'White' : 'Black' }}</b> · {{ team.join(', ') }}
+              @if (row.entry.subs[$index].length) {
+                · Subs {{ row.entry.subs[$index].join(', ') }}
+              }
+            </p>
+          }
+          <ol>
+            @for (e of row.entry.events; track $index) {
+              <li>
+                {{ e.player }} ·
+                {{
+                  g.basket === 1
+                    ? events[e.kind].replace('2', '1').replace('3', '2')
+                    : events[e.kind]
+                }}
+                @if (e.other) {
+                  · {{ e.other }}
+                }
+                @if (e.rebound) {
+                  · Rebound {{ e.rebound }}
+                }
+                @if (e.blocker) {
+                  · Block {{ e.blocker }}
+                }
+                @if (e.foul) {
+                  · Foul {{ e.foul }}
+                }
+                @if (e.attempts) {
+                  · FT {{ e.made }}/{{ e.attempts }}
+                }
+                @if (e.note) {
+                  · {{ e.note }}
+                }
+              </li>
+            }
+          </ol>
+        </details>
+      </article>
+    }
+    @if (rows().length) {
+      <button class="primary" [disabled]="busy() || !selected().length" (click)="save()">
+        Save {{ selected().length }} {{ selected().length === 1 ? 'draft' : 'drafts' }}
+      </button>
+    }
+  </section>
+} @else {
+  <button (click)="reset(true)">Import play-by-play</button>
+}

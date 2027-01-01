@@ -13,6 +13,8 @@ Start with the [Pickup Five glossary](../GLOSSARY.md). It describes the approved
 
 ## Player experience
 
+Use the [nightly Codex prompt](nightly-video-review.md) to review games locally and export one [night file](nightly-review.schema.json).
+
 The [Advanced Stats specification](pickup-five-advanced-stats.md) covers player impact, clutch plays, lineup results and qualification. See the [four-phase roadmap](pickup-five-advanced-stats-roadmap.md) for delivery and acceptance checks.
 
 The [UI and interaction QA report](pickup-five-ux-qa.md) compares before-and-after screenshots and explains how to run the automated browser checks.

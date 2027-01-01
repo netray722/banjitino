@@ -248,6 +248,62 @@ async function claim(owner, player, id, email) {
   }
   assert.equal((await player.get()).subject, id);
 }
+test('imports the documented night and individual game as unpublished History drafts', async (t) => {
+  const { owner } = await emulator(t);
+  const sample = async (name) =>
+    JSON.parse(
+      await readFile(
+        resolve(import.meta.dirname, '../docs/' + name + '-review.example.json'),
+        'utf8',
+      ),
+    );
+  const file = await sample('nightly');
+  const one = await sample('game');
+  assert.deepEqual(one.games, [file.games[1]]);
+  await owner.post('night', {
+    season: 0,
+    name: 'Film',
+    date: file.date,
+    historical: true,
+    free: false,
+  });
+  for (const name of [...file.games[0].starters.flat(), 'Kai']) {
+    await owner.post('register', { player: { name, positions: [] } });
+  }
+  const { league } = await owner.get();
+  const id = league.nights.at(-1).id;
+  for (const game of file.games) {
+    const teams = game.starters.map((team) =>
+      team.map((name) => league.players.find((p) => p.name === name).id),
+    );
+    await owner.post('backfill', { id, teams, winner: game.number - 1, score: game.reviewedScore });
+  }
+  const read = async () => (await owner.get()).league.nights.at(-1).games;
+  const targets = (await read()).map((g) => ({ id: g.id, replace: false }));
+  const invalid = structuredClone(file);
+  invalid.games[1].events[0].player = 'Unknown name';
+  await owner.post('importDrafts', { id, file: invalid, targets }, 400);
+  assert.ok((await read()).every((g) => !g.draft));
+  await owner.post('importDrafts', { id, file, targets });
+  const [first, second] = await read();
+  assert.equal(first.draft.events.length, 2);
+  assert.equal(second.draft.events.length, 4);
+  assert.equal(second.draft.events[3].player, league.players.find((p) => p.name === '安').id);
+  assert.equal(second.draft.fullLog, true);
+  assert.equal(second.draft.complete, false);
+  assert.equal(second.published, undefined);
+  assert.deepEqual(second.score, [2, 3]);
+  await owner.post('importDrafts', { id, file, targets }, 400);
+  await owner.post('importDrafts', { id, file: one, targets: [{ id: second.id, replace: true }] });
+  assert.deepEqual(await read(), [first, second]);
+  await owner.post('sheet', {
+    id: second.id,
+    sheet: { ...second.draft, complete: true },
+    publish: true,
+  });
+  assert.equal((await read())[1].published.events.length, 4);
+  await owner.post('importDrafts', { id, file: one, targets: [targets[1]] }, 400);
+});
 test('preset roles follow the invitation through editing, claiming and owner-reviewed reclaims', async (t) => {
   const { owner, db, client } = await emulator(t);
   await owner.post('setLockdown', { enabled: false });
