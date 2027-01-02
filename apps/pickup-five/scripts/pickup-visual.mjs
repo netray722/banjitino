@@ -1380,6 +1380,34 @@ async function review(browser, theme, role) {
         Object.assign(example, normal);
       }
       current.cardEdition = 1;
+      const teammate = state.league.players[1];
+      const originalTeammate = structuredClone(teammate);
+      Object.assign(example, { name: '大麦克', jersey: 28 });
+      Object.assign(teammate, { name: 'Peicong', jersey: 29 });
+      await page.reload();
+      await open('roster', page.locator('.person .player-card'));
+      await measure(
+        'card-names',
+        async () => {
+          for (const name of ['大麦克', 'Peicong']) {
+            const card = page.locator('.person').filter({ hasText: name });
+            await card.scrollIntoViewIfNeeded();
+            const heading = card.locator('.headline strong');
+            await heading.waitFor();
+            await page.evaluate(() => document.fonts.ready);
+            const fits = await heading.evaluate((el) => {
+              const row = el.parentElement;
+              return (
+                el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1 &&
+                row.scrollWidth <= row.clientWidth + 1
+              );
+            });
+            assert.ok(fits, name + ' and jersey fit on one line at ' + stage);
+          }
+        },
+        [1280, 768, 375, 320],
+      );
+      Object.assign(teammate, originalTeammate);
       Object.assign(example, saved);
       const ids = state.league.players.map((p) => p.id);
       state.membership.directory[ids[2]] = { nights: 1, games: 10, seasons: 1 };
