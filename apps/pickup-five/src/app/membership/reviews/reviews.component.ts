@@ -17,10 +17,12 @@ export class Reviews {
       this.queue() ?? this.p.member()?.requests.filter((r) => r.player === this.p.subject()) ?? [],
   );
   protected review(id: number, approve: boolean, reason: string) {
-    if (!reason.trim()) {
-      this.p.error.set('Enter a review reason.');
-      return;
-    }
-    void this.p.send({ type: 'reviewRequest', id, approve, reason }, 'Review saved');
+    void this.p.send({ type: 'reviewRequest', id, approve, reason: reason.trim() }, 'Review saved');
+  }
+  protected resolveOwn(id: number, approve: boolean) {
+    void this.p.send(
+      { type: 'reviewRequest', id, approve },
+      approve ? 'Change applied' : 'Request dismissed',
+    );
   }
 }

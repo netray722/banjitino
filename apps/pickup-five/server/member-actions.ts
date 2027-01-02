@@ -6,6 +6,7 @@ import { guarded } from './member-store';
 import type { Transaction, MemberRow, ReviewRow } from './member.types';
 import { box, requireRule } from '../domain/scorebook/box-score';
 import { apply } from '../domain/league';
+import { jersey } from '../domain/league-schema';
 import { jerseyNumber } from '../domain/jersey-numbers';
 import { KEYS, POSITIONS } from '../domain/pickup.constants';
 import type { ChangeDetails } from '../domain/membership/membership.types';
@@ -13,8 +14,7 @@ import { personalGames } from './member-privacy';
 import { isAssignableRole } from '../domain/organizer/authorize';
 
 const id = z.int().positive();
-const jersey = z.int().min(0).max(999);
-const reason = z.string().trim().min(1).max(400);
+const optionalNote = z.string().trim().max(400).default('');
 const operations = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('invite'),
@@ -49,13 +49,47 @@ const operations = z.discriminatedUnion('type', [
     game: id,
     stat: z.enum(KEYS),
     value: z.int().min(0).max(999),
-    explanation: reason,
+    explanation: optionalNote,
   }),
-  z.object({ type: z.literal('reviewRequest'), id, approve: z.boolean(), reason }),
+  z.object({ type: z.literal('reviewRequest'), id, approve: z.boolean(), reason: optionalNote }),
 ]);
 
 function permit(ok: unknown): asserts ok {
   requireRule(ok, 'This action is not permitted for your role.');
+}
+
+function applyChange(t: Transaction, player: number, d: ChangeDetails) {
+  const { league } = t;
+  if (d.kind === 'profile') {
+    const p = league.players.find((p) => p.id === player);
+    requireRule(p, 'Unknown player.');
+    apply(
+      league,
+      { type: 'profile', id: player, player: { ...p, name: d.name, jersey: d.jersey ?? p.jersey } },
+      'admin',
+      ['profile'],
+    );
+  } else {
+    const game = league.nights.flatMap((n) => n.games).find((g) => g.id === d.game);
+    requireRule(game?.published && !game.draft, 'Finish the draft before correcting this game.');
+    const sheet = structuredClone(game.published);
+    (sheet.totals[player] ??= {})[d.stat] = d.value;
+    apply(league, { type: 'sheet', id: d.game, sheet, publish: true }, 'admin', [
+      'editStats',
+      'publishStats',
+    ]);
+    requireRule(
+      personalGames(league, player).find((g) => g.id === d.game)?.stats[d.stat] === d.value,
+      'Check the related shooting or rebound totals.',
+    );
+  }
+  t.saveLeague = true;
+}
+
+function describeChange(d: ChangeDetails) {
+  return d.kind === 'stat'
+    ? `game ${d.game} ${d.stat} ${d.original ?? 'unknown'} → ${d.value}`
+    : `registered name ${d.name}${d.jersey === undefined ? '' : ' #' + d.jersey}`;
 }
 
 export async function memberAction(t: Transaction, raw: unknown) {
@@ -73,64 +107,27 @@ export async function memberAction(t: Transaction, raw: unknown) {
       .first<ReviewRow>();
     requireRule(row, 'Request already resolved.');
     const d: ChangeDetails = JSON.parse(row.details);
-    permit(row.player !== subject && can(d.kind === 'profile' ? 'profile' : 'review'));
+    permit((owner || row.player !== subject) && can(d.kind === 'profile' ? 'profile' : 'review'));
     if (a.approve) {
-      if (d.kind === 'profile') {
-        const p = league.players.find((p) => p.id === row.player);
-        requireRule(p, 'Unknown player.');
-        apply(
-          league,
-          {
-            type: 'profile',
-            id: p.id,
-            player: { ...p, name: d.name, jersey: d.jersey ?? p.jersey },
-          },
-          'admin',
-          ['profile'],
-        );
-      } else {
-        const game = league.nights.flatMap((n) => n.games).find((g) => g.id === d.game);
+      if (d.kind === 'stat') {
         const current = personalGames(league, row.player).find((g) => g.id === d.game);
         requireRule(
-          game?.published &&
-            !game.draft &&
-            current &&
-            (await accessDigest(JSON.stringify(current))) === d.version,
-          'The record changed or has a draft. Reject and request a new correction.',
-        );
-        const sheet = structuredClone(game.published);
-        (sheet.totals[row.player] ??= {})[d.stat] = d.value;
-        apply(league, { type: 'sheet', id: d.game, sheet, publish: true }, 'admin', [
-          'editStats',
-          'publishStats',
-        ]);
-        requireRule(
-          personalGames(league, row.player).find((g) => g.id === d.game)?.stats[d.stat] === d.value,
-          'Check the related shooting or rebound totals.',
+          current && (await accessDigest(JSON.stringify(current))) === d.version,
+          'The record changed. This correction is out of date.',
         );
       }
-      t.saveLeague = true;
+      applyChange(t, row.player, d);
     }
     const decision = a.approve ? 'approved' : 'rejected';
     guarded(
       t,
       'UPDATE member_requests SET decision=?,reason=?,reviewer=? WHERE id=? AND ',
       decision,
-      a.reason,
+      a.reason || null,
       subject,
       a.id,
     );
-    return (
-      'Request ' +
-      a.id +
-      ' for player ' +
-      row.player +
-      ' ' +
-      decision +
-      (d.kind === 'stat'
-        ? ' · game ' + d.game + ' ' + d.stat + ' ' + (d.original ?? 'unknown') + ' → ' + d.value
-        : ' · roster change')
-    );
+    return `Request ${a.id} for player ${row.player} ${decision} · ${describeChange(d)}`;
   }
   requireRule(profile, 'Choose an existing player.');
   const m = await db
@@ -281,6 +278,7 @@ export async function memberAction(t: Transaction, raw: unknown) {
       let details: ChangeDetails;
       if (a.type === 'requestStat') {
         permit(can('request') && can('ownStats') && a.stat !== 'pm');
+        requireRule(owner || a.explanation, 'Explain the correction.');
         const game = personalGames(league, subject).find((g) => g.id === a.game);
         requireRule(game?.published, 'Select a published game you played.');
         requireRule(game.stats[a.stat] !== a.value, 'Enter a different value.');
@@ -297,6 +295,10 @@ export async function memberAction(t: Transaction, raw: unknown) {
         permit(can('ownProfile'));
         details = { kind: 'profile', name: a.name, jersey: a.jersey };
       } else throw Error('Unknown operation.');
+      if (owner) {
+        applyChange(t, subject, details);
+        return `Updated player ${subject} · ${describeChange(details)}`;
+      }
       guarded(
         t,
         'INSERT INTO member_requests(player,details) SELECT ?,? WHERE ',
@@ -308,7 +310,7 @@ export async function memberAction(t: Transaction, raw: unknown) {
   return a.type + ' · player ' + player;
 }
 
-// Compare published records as well as drafts. A scorekeeper may record a new game,
+// Compare published records as well as drafts. A non-owner may record a new game,
 // but cannot rewrite their own existing line through a historical editor.
 export function ownLines(t: Transaction) {
   const lines = new Map<number, string>();

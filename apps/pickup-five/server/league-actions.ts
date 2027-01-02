@@ -115,7 +115,7 @@ export async function leagueAction(t: Transaction, data: Command) {
     'editSeason',
     'restoreHistory',
   ].includes(data.type);
-  const before = checkStats ? ownLines(t) : undefined;
+  const before = checkStats && !owner ? ownLines(t) : undefined;
   if (data.type === 'sheet' && data['publish']) {
     const sheet = data['sheet'] as { complete?: boolean };
     requireRule(sheet?.complete === true, 'Publish a complete box score or save a draft.');

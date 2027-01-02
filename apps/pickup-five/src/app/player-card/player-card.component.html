@@ -1,5 +1,5 @@
 @let v = player();
-@let number = v.jersey ?? v.id;
+@let number = (v.jersey ?? v.id).toString();
 <div class="player-card" [attr.data-design]="design()" [attr.data-border]="v.border ?? 'Standard'">
   <div class="surface">
     @if (design() === 'blacktop') {
@@ -38,7 +38,7 @@
       </div>
     </div>
     @if (design() !== 'arena') {
-      <div class="number" [class.double]="number > 9" [class.triple]="number > 99">
+      <div class="number" [class.double]="number.length > 1" [class.triple]="number.length > 2">
         <span>#{{ number }}</span>
       </div>
     }

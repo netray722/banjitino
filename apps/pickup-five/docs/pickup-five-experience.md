@@ -137,6 +137,8 @@ Preserve each existing night’s season, attendance, games and statistics. Exist
 
 Use **Registered name**, **Nickname (optional)** and **Jersey number** across player forms. Start registration with **Auto-assign**. Open one **Preferred jersey number** picker on demand. Mark taken numbers as unavailable, preserve the selection on dismissal and keep optional positions grouped below their label. Offer **Register only** and **Register & check in** separately when both are permitted.
 
+Offer **#00** alongside **#0**. Two active players can wear these numbers at the same time. Preserve both digits through requests, approvals, roster edits, player cards and restores. Auto-assign keeps its existing numeric order and uses #00 only when every other number is taken.
+
 In Quick scoring, show manual winner selection when both final scores are blank. With two distinct, nonnegative whole scores, identify the winning team and offer one **Confirm result** action. Show guidance for a missing, invalid or tied score. Preserve entered scores for correction and keep the server’s winner checks. Live and Advanced retain their play-by-play controls.
 
 ## Preview as Player
@@ -283,7 +285,7 @@ Reserve **Access → Lockdown** for the owner. Present it as a separate emergenc
 
 Open **All members** for the owner and invitation managers. Use a compact searchable table with avatar, jersey, name, preset or effective role, claim or invitation status and permitted actions. Offer role and status filters. Aim for 48–52 px rows on desktop. On phones, place status below the name and keep actions beside it. Allow longer names and temporary roles to wrap.
 
-**Reviews** counts only decisions the viewer can make. Show outstanding profile changes and statistics corrections according to the viewer’s permissions. Exclude their own requests. Include pending claims and reclaims for the owner only. Show an empty message when the queue is clear. Reviewers without invitation access go straight to Reviews. Keep the search and filters when switching views.
+**Reviews** counts only decisions the viewer can make for others. Show outstanding profile changes and statistics corrections according to the viewer’s permissions. Label the field **Review reason (optional)** and allow both **Approve** and **Reject** with the field empty. Include pending claims and reclaims for the owner only. Show an empty message when the queue is clear. Reviewers without invitation access go straight to Reviews. Keep the search and filters when switching views.
 
 - Show **Unassigned** without a role or preset. An outstanding invitation shows **Invited** and the selected role with **(preset)**, such as **Admin (preset)**. The record remains unclaimed. Keep the preset label on a pending reclaim until approval. A claimed member shows the effective role without the label. Distinguish suspended accounts.
 - The owner can include linked archived accounts with **Show archived**. Keep suspended accounts visible. Changing a role leaves archive and suspension status intact.
@@ -387,7 +389,9 @@ Use [the current season’s card design](adr/0027-simple-player-card.md#seasonal
 
 Open **My Account** directly from the avatar menu. Remove the gear from My Profile. Group sign-in and security options, league information and **My requests** here. Keep [Delete account](pickup-five-membership.md#delete-account) separate and collapsed.
 
-Under **Players → Roster → Manage roster**, show the owner the same **Edit** button and player editor on every active row, including their own. **Save profile** applies the display name, nickname, jersey number, initial rating and positions directly. Keep the owner's **Save jersey number** shortcut in **My Account → League information**.
+Under **Players → Roster → Manage roster**, show the owner the same **Edit** button and player editor on every active row, including their own. **Save profile** applies the display name, nickname, jersey number, initial rating and positions directly. Offer **Save name** and **Save jersey number** in **My Account → League information**.
+
+For the owner’s earlier pending requests, show **Apply** and **Dismiss** in **My requests**. Apply validates and saves the proposed change. Dismiss closes the request without changing the record. Neither requires a note. In **My Progress → Game Log**, the owner can **Save correction** directly without a reason.
 
 Other members with profile editing access can request changes to their own registered name and jersey number. Keep pending values off the card until approval. Approving a name-only request preserves the current jersey number. Show the member’s own profile and statistics requests with their status and any review reason. Preserve account access for members without card editing permission. Keep owner recovery and read-only preview restrictions in place.
 
@@ -476,7 +480,7 @@ Break ties by more games. Show at most three entries per list. Never pad short l
 1. Keep drafts and save progress. Remove Publish partial for new games. A game can end with a result and no statistics. Confirm the counting statistics and [zero rules](#zeros-and-missing-statistics) before publishing a complete box score.
 2. Check shooting, rebound and scoring arithmetic. Flag impossible entries at the field. Show each team’s recorded points, final score and difference. Keep Publish available to start review.
 3. If totals differ, offer review and edit, use the recorded score as final, or retain the official final and explicitly acknowledge the difference. Resolve a conflicting winner explicitly before completing publication. Never distribute missing points automatically. Log the choice and preserve the discrepancy for authorized review.
-4. Publish complete statistics once resolved. Retain old partial records exactly, including unknown fields. Include their known values in applicable metrics. Apply [independent correction review](pickup-five-membership.md#statistical-corrections) to later changes and refresh derived views.
+4. Publish complete statistics once resolved. Retain old partial records exactly, including unknown fields. Include their known values in applicable metrics. Apply the [correction rules](pickup-five-membership.md#statistical-corrections) to later changes and refresh derived views.
 
 **Acceptance example.** For recorded 19–17 and official 21–17, identify White as two points short. Test each review path. Keeping 21–17 retains the entered player lines. Test a reversed winner separately.
 

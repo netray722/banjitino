@@ -1,5 +1,7 @@
 # Review published corrections independently and log sensitive access
 
+> [Decision 0037](0037-owner-corrections.md) replaces the independent review requirement for the owner. The accountability rules still apply.
+
 Players need a way to correct mistakes without giving anyone unilateral control over their own published line. Require a proposed value, a reason and a decision by another authorized reviewer, even when the affected player is an Admin or the owner. Keep live scoring available to participating scorekeepers.
 
 ## Consequences

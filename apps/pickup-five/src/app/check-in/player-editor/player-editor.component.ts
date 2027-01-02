@@ -3,7 +3,7 @@ import { DraftGuard } from '../../navigation/draft-guard.directive';
 import { Pickup, display } from '../../pickup.service';
 import type { Player } from '../../../../domain/pickup.types';
 import { POSITIONS } from '../../../../domain/pickup.constants';
-import { availableNumbers } from '../../../../domain/jersey-numbers';
+import { availableNumbers, parseJersey } from '../../../../domain/jersey-numbers';
 import { ratings } from '../../../../domain/leaders/standings';
 
 @Component({
@@ -45,7 +45,7 @@ export class PlayerEditor implements OnInit {
             nickname: f.get('nickname'),
             positions: f.getAll('pos'),
             rating: Number(f.get('rating')) || undefined,
-            jersey: Number(f.get('jersey')),
+            jersey: parseJersey(String(f.get('jersey'))),
           },
         },
         'Profile saved',

@@ -327,6 +327,15 @@ describe('Court rotation', () => {
 });
 
 describe('Player management', () => {
+  it('preserves #00 alongside #0 through registration and backup restore', () => {
+    const { send, l } = setup(1);
+    const player = { name: 'Double Zero', positions: [], jersey: '00' };
+    send('register', { player });
+    expect(() => send('register', { player })).toThrow(/unavailable/);
+    expect(() => send('register', { player: { ...player, jersey: '000' } })).toThrow();
+    const restored = send('restore', { data: structuredClone(l) });
+    expect(restored.players.map((p) => p.jersey)).toEqual([0, '00']);
+  });
   it('registers and checks in atomically and accepts jersey zero', () => {
     const { send, n, l } = setup(0);
     const player = { name: 'Zero', positions: [], jersey: 0 };
@@ -354,8 +363,8 @@ describe('Player management', () => {
     expect(() => send('checkIn', { id })).toThrow(/Restore/);
     send('register', { player: { name: 'New', jersey, positions: [] } });
     expect(() => send('restorePlayer', { id })).toThrow();
-    send('restorePlayer', { id, jersey: 77 });
-    expect(l.players[0].jersey).toBe(77);
+    send('restorePlayer', { id, jersey: '00' });
+    expect(l.players[0].jersey).toBe('00');
     expect(l.players[0].archived).toBeUndefined();
     expect(send('restore', { data: l })).toEqual(l);
   });

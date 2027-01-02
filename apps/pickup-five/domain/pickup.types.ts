@@ -9,11 +9,12 @@ export type Side = 0 | 1;
 export type Teams = [number[], number[]];
 export type Score = [number, number];
 export type Role = 'public' | 'player' | 'admin';
+export type JerseyNumber = number | '00';
 export interface Player {
   level?: number;
   border?: SeasonBorder;
   playstyle?: CardAppearance['playstyle'];
-  jersey?: number;
+  jersey?: JerseyNumber;
   archived?: boolean;
   id: number;
   name: string;

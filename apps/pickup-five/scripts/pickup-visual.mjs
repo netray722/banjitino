@@ -126,6 +126,12 @@ function fixture(role, mode = 'Quick') {
       (a) => a.player !== claim.player,
     );
     state.membership.requests.push({
+      id: 2,
+      player: state.subject,
+      details: { kind: 'profile', name: 'Casey', jersey: 12 },
+      decision: null,
+    });
+    state.membership.requests.push({
       id: 1,
       player: helper.player,
       details: { kind: 'profile', name: 'Sam', jersey: 25 },
@@ -792,6 +798,7 @@ async function review(browser, theme, role) {
       if (role === 'owner') {
         await button('Reviews (2)').tap();
         await button('Approve claim').waitFor();
+        assert.equal(await page.getByLabel('Review reason (optional)').getAttribute('required'), null);
         await measure('reviews', undefined, [1280, 375, 320]);
         await button('All members').tap();
         await page.getByRole('button', { name: /More actions for .*Sam/ }).tap();
@@ -931,6 +938,9 @@ async function review(browser, theme, role) {
       await page.getByRole('heading', { name: 'My Account' }).waitFor();
       await page.getByText('League information', { exact: true }).tap();
       await button('Save jersey number').waitFor();
+      await button('Save name').waitFor();
+      await button('Apply').waitFor();
+      await button('Dismiss').waitFor();
       await measure('my-account', undefined, [1280, 375, 320]);
       await open('players', page.locator('app-statistics'));
       assert.equal(await button('Manage roster').count(), 0);
@@ -1014,6 +1024,9 @@ async function review(browser, theme, role) {
       });
       await page.locator('.number-choice button').tap();
       const picker = page.getByRole('dialog', { name: 'Preferred jersey number' });
+      await picker.getByRole('button', { name: '00', exact: true }).tap();
+      assert.match(await page.locator('.number-choice').innerText(), /#00/);
+      await page.locator('.number-choice button').tap();
       await picker.getByRole('button', { name: '23', exact: true }).tap();
       await page.locator('.number-choice button').tap();
       await page.keyboard.press('Escape');
@@ -1262,7 +1275,7 @@ async function review(browser, theme, role) {
       const saved = structuredClone(example);
       Object.assign(example, {
         name: 'Liam',
-        jersey: 7,
+        jersey: '00',
         positions: ['Wing', 'Guard'],
         avatar: { skin: 5, hair: 2, color: 0, jersey: 4, shoes: 0 },
       });
@@ -1274,6 +1287,8 @@ async function review(browser, theme, role) {
         current.cardEdition = edition;
         await page.reload();
         await open('profile', page.locator('.player-card[data-design="' + design + '"]'));
+        await page.locator('.player-card').getByText('#00', { exact: true }).waitFor();
+        await page.locator('pf-card-figure').getByText('00', { exact: true }).waitFor();
         await measure(
           'season-' + design,
           async () => {

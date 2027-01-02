@@ -42,19 +42,29 @@ it('keeps the jersey shortcut and directs the owner to the full roster editor', 
   expect(select.querySelector('option[value="12"]')).toBeNull();
   expect(el.textContent).toContain('Manage roster');
   expect(el.textContent).not.toContain('approval');
+  const name = el.querySelector<HTMLInputElement>('input[name=name]')!;
+  name.value = 'Alex Jones';
+  name.form!.requestSubmit();
+  expect(send).toHaveBeenCalledWith(
+    { type: 'requestProfile', name: 'Alex Jones' },
+    'Registered name saved',
+  );
   select.value = '23';
   select.form!.requestSubmit();
   expect(send).toHaveBeenCalledWith({ type: 'setOwnJersey', jersey: 23 }, 'Jersey number saved');
+  select.value = '00';
+  select.form!.requestSubmit();
+  expect(send).toHaveBeenCalledWith({ type: 'setOwnJersey', jersey: '00' }, 'Jersey number saved');
 });
 
-it('keeps jersey approval for other members', async () => {
+it.each([0, '00', 23])('keeps approval for other members requesting #%s', async (jersey) => {
   const { el, send } = await account(false);
   expect(el.querySelector('app-owner-jersey')).toBeNull();
   const field = el.querySelector<HTMLInputElement>('input[name=jersey]')!;
-  field.value = '23';
+  field.value = String(jersey);
   field.form!.requestSubmit();
   expect(send).toHaveBeenCalledWith(
-    { type: 'requestProfile', name: 'Alex', jersey: 23 },
+    { type: 'requestProfile', name: 'Alex', jersey },
     'Request submitted',
   );
 });
