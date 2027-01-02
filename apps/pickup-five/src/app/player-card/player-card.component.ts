@@ -19,11 +19,14 @@ export class PlayerCard {
   });
   protected readonly nameSize = computed(() => {
     const name = this.player().name.toUpperCase();
-    const length = Array.from(name).reduce(
-      (sum, char) => sum + ("I1 .'L".includes(char) ? 0.55 : 'MW'.includes(char) ? 1.35 : 1),
-      0,
-    );
     const ticket = this.design() === 'ticket';
+    // Full-width glyphs use a square fallback font, not the card's condensed Latin face.
+    const fullWidth = ticket ? 1.4 : this.design() === 'arena' ? 1.85 : 2.1;
+    const length = Array.from(name).reduce((sum, char) => {
+      if (/[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(char))
+        return sum + fullWidth;
+      return sum + ("I1 .'L".includes(char) ? 0.55 : 'MW'.includes(char) ? 1.35 : 1);
+    }, 0);
     const digits = String(this.player().jersey ?? this.player().id).length;
     const width = ticket ? 49 : this.design() === 'arena' ? 71 - digits * 7 : 67;
     return Math.max(5.3, Math.min(ticket ? 13 : 13.8, width / Math.max(length, 1))) + 'cqw';

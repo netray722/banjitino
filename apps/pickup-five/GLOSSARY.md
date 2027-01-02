@@ -29,7 +29,7 @@ Someone using the app without signing in. A **visitor** might already be a **pla
 A person’s sign-in identity, linked to one **roster record**. Several sign-in methods can belong to the same **account**.
 
 **My Account**\
-The private area where a **member** manages sign-in and **account deletion**, requests changes to their **registered name** or **jersey number**, and tracks their requests.
+The private area where a **member** manages sign-in and **account deletion**, requests changes to their **registered name** or **jersey number**, and tracks their requests. The **owner** saves those changes directly and can apply or dismiss earlier requests.
 
 **Device preferences**\
 The display and feedback choices for Pickup Five in one browser on one device. They are separate from a **member’s** shared **player card** and league settings.
@@ -278,7 +278,7 @@ Up to three opponents against whom a **member** has the lowest qualifying win ra
 The illustrated character that represents a **player**, including a **guest**. The **player card** shows the full figure, and the circular portrait shows the same character from the shoulders up.
 
 **Jersey number**\
-The number assigned to a **player** on the league roster. It identifies them on both their **player card** and the jersey worn by their **avatar**.
+The number assigned to a **player** on the league roster and displayed on their **player card** and **avatar**. #00 and #0 are distinct jersey numbers.
 
 **My Profile**\
 The personal space where a **member** previews their **player card** and customizes their **avatar**, **playstyle** and **preferred positions**.
@@ -324,7 +324,7 @@ Individual statistics for a game. A **draft** is work in progress, while a **pub
 The unresolved profile changes and **correction requests** a reviewer may decide for other **players**. The **owner’s** queue also includes **pending** claims and **reclaims**.
 
 **Correction request**\
-A player’s proposed change to a published statistic for one game, with a reason. An authorized reviewer other than the affected player decides it.
+A **player’s** proposed change to a published statistic for one game, with a reason. Another authorized reviewer decides it and may leave a note. The **owner** corrects their own statistics directly.
 
 **Activity log**\
 The **owner’s** record of sensitive actions and private data access, including who acted and which record was affected.

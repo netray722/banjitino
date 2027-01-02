@@ -5,7 +5,7 @@ import { Component, inject, computed, signal, input } from '@angular/core';
 import { Pickup } from '../pickup.service';
 import { ProfileBadge } from '../profile-badge/profile-badge.component';
 import { POSITIONS } from '../../../domain/pickup.constants';
-import { availableNumbers } from '../../../domain/jersey-numbers';
+import { availableNumbers, parseJersey } from '../../../domain/jersey-numbers';
 import { PlayerEditor } from './player-editor/player-editor.component';
 import type { Player } from '../../../domain/pickup.types';
 import { hasGameHistory } from '../../../domain/players/player-history';
@@ -28,11 +28,12 @@ export class CheckIn {
   protected readonly registrationError = signal('');
   protected readonly registering = signal<'only' | 'checkIn' | null>(null);
   protected readonly chosen = signal('');
+  protected readonly parseJersey = parseJersey;
   protected readonly status = signal('All');
   protected readonly allNumbers = computed(() =>
-    this.numbers().some((n) => n >= 100)
+    this.numbers().some((n) => typeof n === 'number' && n >= 100)
       ? this.numbers()
-      : Array.from({ length: 100 }, (_, i) => i),
+      : availableNumbers([]),
   );
   protected readonly players = computed(() =>
     this.p
@@ -82,7 +83,7 @@ export class CheckIn {
           name: f.get('name'),
           nickname: f.get('nickname'),
           positions: f.getAll('position'),
-          jersey: f.get('jersey') === '' ? undefined : Number(f.get('jersey')),
+          jersey: this.chosen() === '' ? undefined : parseJersey(this.chosen()),
         },
       },
       checkIn ? 'Registered and checked in' : 'Player registered',

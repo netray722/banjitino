@@ -80,12 +80,13 @@
           @if (!other() && p.can('request') && g.published) {
             <form
               class="stack"
-              (submit)="$event.preventDefault(); request(g.id, stat.value, value.value, note.value)"
+              #correction
+              (submit)="$event.preventDefault(); saveCorrection(g.id, correction)"
             >
-              <h3>Request a correction</h3>
+              <h3>{{ p.owner() ? 'Correct a statistic' : 'Request a correction' }}</h3>
               <div class="pair">
                 <label
-                  >Statistic<select #pfChoice1 #stat aria-label="Statistic">
+                  >Statistic<select #pfChoice1 name="stat" aria-label="Statistic">
                     @for (k of keys; track k) {
                       @if (k !== 'pm') {
                         <option [value]="k">{{ labels[k] }}</option>
@@ -94,11 +95,15 @@
                   ><pf-segments [field]="pfChoice1"
                 /></label>
                 <label
-                  >Correct value<input required #value type="number" min="0" max="999"
+                  >Correct value<input required name="value" type="number" min="0" max="999"
                 /></label>
               </div>
-              <label>Reason<input required #note maxlength="400" /></label>
-              <button [disabled]="p.busy() || p.preview()">Send for review</button>
+              @if (!p.owner()) {
+                <label>Reason<input required name="explanation" maxlength="400" /></label>
+              }
+              <button [disabled]="p.busy() || p.preview()">
+                {{ p.owner() ? 'Save correction' : 'Send for review' }}
+              </button>
             </form>
           }
         </div>

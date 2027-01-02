@@ -6,7 +6,14 @@
     @for (item of items(); track item.id) {
       @let d = item.details;
       <article class="stack">
-        <strong>{{ p.label(item.player) }} · {{ item.decision ?? 'Pending' }}</strong>
+        <strong>
+          {{ p.label(item.player) }} ·
+          @if (item.decision && item.reviewer === item.player) {
+            {{ item.decision === 'approved' ? 'Applied' : 'Dismissed' }}
+          } @else {
+            {{ item.decision ?? 'Pending' }}
+          }
+        </strong>
         @if (d.kind === 'profile') {
           @if (d.jersey === undefined) {
             <p>Change registered name to {{ d.name }}</p>
@@ -18,7 +25,7 @@
           <p>{{ d.explanation }}</p>
         }
         @if (manage()) {
-          <label>Review reason<input #reason required maxlength="400" /></label>
+          <label>Review reason (optional)<input #reason maxlength="400" /></label>
           <div class="actions">
             <button
               class="primary"
@@ -32,6 +39,19 @@
               (click)="review(item.id, false, reason.value)"
             >
               Reject
+            </button>
+          </div>
+        } @else if (!item.decision && p.owner()) {
+          <div class="actions">
+            <button
+              class="primary"
+              [disabled]="p.busy() || p.preview()"
+              (click)="resolveOwn(item.id, true)"
+            >
+              Apply
+            </button>
+            <button [disabled]="p.busy() || p.preview()" (click)="resolveOwn(item.id, false)">
+              Dismiss
             </button>
           </div>
         } @else if (item.reason) {

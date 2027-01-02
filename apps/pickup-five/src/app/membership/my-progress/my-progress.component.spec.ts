@@ -2,6 +2,52 @@ import { TestBed } from '@angular/core/testing';
 import { Pickup } from '../../pickup.service';
 import { MyProgress } from './my-progress.component';
 
+it.each([true, false])('uses the correct game log form for owner=%s', async (owner) => {
+  const send = vi.fn();
+  const games = [{ id: 6, stats: { ast: 2 }, published: true, date: '2026-02-01' }];
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: Pickup,
+        useValue: {
+          section: () => '6',
+          page: () => 'progress',
+          member: () => ({ games }),
+          can: () => true,
+          owner: () => owner,
+          busy: () => false,
+          preview: () => false,
+          send,
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(MyProgress);
+  await fixture.whenStable();
+  const form: HTMLFormElement = fixture.nativeElement.querySelector('form');
+  expect(form.textContent).toContain(owner ? 'Save correction' : 'Send for review');
+  form.querySelector('select')!.value = 'ast';
+  form.querySelector<HTMLInputElement>('input[type=number]')!.value = '4';
+  const reason = form.querySelector<HTMLInputElement>('input[name=explanation]');
+  if (owner) {
+    expect(reason).toBeNull();
+  } else {
+    expect(reason!.required).toBe(true);
+    reason!.value = 'Two missed passes';
+  }
+  form.requestSubmit();
+  expect(send).toHaveBeenCalledWith(
+    {
+      type: 'requestStat',
+      game: 6,
+      stat: 'ast',
+      value: 4,
+      explanation: owner ? undefined : 'Two missed passes',
+    },
+    owner ? 'Correction saved' : 'Request submitted',
+  );
+});
+
 it('omits missing values while counting a recorded zero in personal averages', async () => {
   const games = [
     { id: 1, stats: { pts: 0 } },

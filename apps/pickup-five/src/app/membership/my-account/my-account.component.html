@@ -7,6 +7,15 @@
         <details pfRemember="member-profile-1">
           <summary>League information</summary>
           @if (p.owner()) {
+            @if (!v.archived) {
+              <form class="pair" (submit)="$event.preventDefault(); saveName(name.value)">
+                <label>
+                  Registered name
+                  <input #name name="name" required maxlength="60" [value]="v.name" />
+                </label>
+                <button class="primary" [disabled]="p.busy()">Save name</button>
+              </form>
+            }
             <app-owner-jersey />
             <p>
               To edit your full profile, open Players → Roster → Manage roster and select Edit
@@ -22,9 +31,10 @@
                 >Jersey number<input
                   name="jersey"
                   required
-                  type="number"
-                  min="0"
-                  max="999"
+                  inputmode="numeric"
+                  pattern="00|0|[1-9][0-9]{0,2}"
+                  maxlength="3"
+                  title="Enter 00 or a number from 0 to 999"
                   [value]="v.jersey"
               /></label>
               <button [disabled]="p.busy()">Request approval</button>

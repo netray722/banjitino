@@ -198,7 +198,7 @@
             class="item"
             (submit)="
               $event.preventDefault();
-              p.send({ type: 'restorePlayer', id: v.id, jersey: +number.value }, 'Player restored')
+              p.send({ type: 'restorePlayer', id: v.id, jersey: parseJersey(number.value) }, 'Player restored')
             "
           >
             <app-profile-badge [id]="v.id" />

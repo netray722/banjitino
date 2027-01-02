@@ -126,6 +126,12 @@ function fixture(role, mode = 'Quick') {
       (a) => a.player !== claim.player,
     );
     state.membership.requests.push({
+      id: 2,
+      player: state.subject,
+      details: { kind: 'profile', name: 'Casey', jersey: 12 },
+      decision: null,
+    });
+    state.membership.requests.push({
       id: 1,
       player: helper.player,
       details: { kind: 'profile', name: 'Sam', jersey: 25 },
@@ -792,6 +798,7 @@ async function review(browser, theme, role) {
       if (role === 'owner') {
         await button('Reviews (2)').tap();
         await button('Approve claim').waitFor();
+        assert.equal(await page.getByLabel('Review reason (optional)').getAttribute('required'), null);
         await measure('reviews', undefined, [1280, 375, 320]);
         await button('All members').tap();
         await page.getByRole('button', { name: /More actions for .*Sam/ }).tap();
@@ -931,6 +938,9 @@ async function review(browser, theme, role) {
       await page.getByRole('heading', { name: 'My Account' }).waitFor();
       await page.getByText('League information', { exact: true }).tap();
       await button('Save jersey number').waitFor();
+      await button('Save name').waitFor();
+      await button('Apply').waitFor();
+      await button('Dismiss').waitFor();
       await measure('my-account', undefined, [1280, 375, 320]);
       await open('players', page.locator('app-statistics'));
       assert.equal(await button('Manage roster').count(), 0);
@@ -1014,6 +1024,9 @@ async function review(browser, theme, role) {
       });
       await page.locator('.number-choice button').tap();
       const picker = page.getByRole('dialog', { name: 'Preferred jersey number' });
+      await picker.getByRole('button', { name: '00', exact: true }).tap();
+      assert.match(await page.locator('.number-choice').innerText(), /#00/);
+      await page.locator('.number-choice button').tap();
       await picker.getByRole('button', { name: '23', exact: true }).tap();
       await page.locator('.number-choice button').tap();
       await page.keyboard.press('Escape');
@@ -1262,7 +1275,7 @@ async function review(browser, theme, role) {
       const saved = structuredClone(example);
       Object.assign(example, {
         name: 'Liam',
-        jersey: 7,
+        jersey: '00',
         positions: ['Wing', 'Guard'],
         avatar: { skin: 5, hair: 2, color: 0, jersey: 4, shoes: 0 },
       });
@@ -1274,6 +1287,8 @@ async function review(browser, theme, role) {
         current.cardEdition = edition;
         await page.reload();
         await open('profile', page.locator('.player-card[data-design="' + design + '"]'));
+        await page.locator('.player-card').getByText('#00', { exact: true }).waitFor();
+        await page.locator('pf-card-figure').getByText('00', { exact: true }).waitFor();
         await measure(
           'season-' + design,
           async () => {
@@ -1365,6 +1380,34 @@ async function review(browser, theme, role) {
         Object.assign(example, normal);
       }
       current.cardEdition = 1;
+      const teammate = state.league.players[1];
+      const originalTeammate = structuredClone(teammate);
+      Object.assign(example, { name: '大麦克', jersey: 28 });
+      Object.assign(teammate, { name: 'Peicong', jersey: 29 });
+      await page.reload();
+      await open('roster', page.locator('.person .player-card'));
+      await measure(
+        'card-names',
+        async () => {
+          for (const name of ['大麦克', 'Peicong']) {
+            const card = page.locator('.person').filter({ hasText: name });
+            await card.scrollIntoViewIfNeeded();
+            const heading = card.locator('.headline strong');
+            await heading.waitFor();
+            await page.evaluate(() => document.fonts.ready);
+            const fits = await heading.evaluate((el) => {
+              const row = el.parentElement;
+              return (
+                el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1 &&
+                row.scrollWidth <= row.clientWidth + 1
+              );
+            });
+            assert.ok(fits, name + ' and jersey fit on one line at ' + stage);
+          }
+        },
+        [1280, 768, 375, 320],
+      );
+      Object.assign(teammate, originalTeammate);
       Object.assign(example, saved);
       const ids = state.league.players.map((p) => p.id);
       state.membership.directory[ids[2]] = { nights: 1, games: 10, seasons: 1 };

@@ -572,15 +572,101 @@ test('only the owner can edit their own full roster profile and use the jersey s
     player: { name: 'Jordan', positions: [], jersey: 0, rating: 3 },
   });
   assert.equal((await me.get()).league.players[1].jersey, 0);
-  await me.post('requestProfile', { name: 'New Name' });
-  const request = (await me.get()).membership.requests[0];
-  const decision = { id: request.id, approve: true, reason: 'Verified' };
-  await me.post('reviewRequest', decision, 403);
+  await me.post('requestProfile', { name: 'New Name', jersey: 0 }, 400);
+  await me.post('requestProfile', { name: 'New Name', jersey: 22 });
+  const direct = await me.get();
+  assert.deepEqual(direct.membership.requests, []);
+  assert.deepEqual(direct.league.players[0], {
+    ...edited.league.players[0],
+    name: 'New Name',
+    jersey: 22,
+  });
   await me.post('setOwnJersey', { jersey: 12 });
-  await admin.post('reviewRequest', decision);
+  await me.post('requestProfile', { name: 'Newer Name' });
   const renamed = (await me.get()).league.players[0];
-  assert.equal(renamed.name, 'New Name');
+  assert.equal(renamed.name, 'Newer Name');
   assert.equal(renamed.jersey, 12);
+  await me.post('setOwnJersey', { jersey: '00' });
+  assert.deepEqual((await me.get()).league.players.slice(0, 2).map((p) => p.jersey), ['00', 0]);
+  await admin.post('requestProfile', { name: 'Jordan', jersey: '00' });
+  const [request] = (await me.get()).membership.requests;
+  assert.equal(request.details.jersey, '00');
+  const approval = { id: request.id, approve: true };
+  await me.post('reviewRequest', approval, 400);
+  await me.post('setOwnJersey', { jersey: 12 });
+  await me.post('reviewRequest', approval);
+  assert.equal((await admin.get()).league.players[1].jersey, '00');
+});
+
+test('owners resolve previous requests and correct their published statistics directly', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const me = client();
+  const email = 'owner@example.test';
+  await claim(owner, me, 3, email);
+  const correction = { game: 6, stat: 'ast', value: 3 };
+  await me.post('requestStat', correction, 400);
+  await me.post('requestStat', { ...correction, explanation: '  ' }, 400);
+  await me.post('requestStat', { ...correction, explanation: 'Missing assist' });
+  await me.post('requestProfile', { name: 'Jordan', jersey: 24 });
+  const [profile, stat] = (await me.get()).membership.requests;
+  await me.post('reviewRequest', { id: profile.id, approve: true }, 403);
+  await owner.post('transfer', { id: 3 });
+  await me.post('signIn', { email, password });
+  const apply = { id: profile.id, approve: true };
+  await me.post('reviewRequest', apply);
+  await me.post('reviewRequest', apply, 400);
+  assert.equal((await me.get()).league.players[0].jersey, 24);
+  await me.post('requestStat', { ...correction, value: 5 });
+  const saved = await me.get();
+  assert.equal(saved.membership.games[0].stats.ast, 5);
+  assert.equal(saved.membership.requests.length, 2);
+  assert.ok((await me.get('?activity')).some((e) => e.summary.includes('game 6 ast')));
+  await me.post('reviewRequest', { id: stat.id, approve: true }, 400);
+  await me.post('reviewRequest', { id: stat.id, approve: false });
+  const resolved = await me.get();
+  assert.deepEqual(
+    resolved.membership.requests.map((r) => r.decision),
+    ['approved', 'rejected'],
+  );
+  assert.equal(resolved.membership.games[0].stats.ast, 5);
+  const sheet = resolved.league.nights[0].games[0].published;
+  sheet.totals[3].ast = 7;
+  await me.post('sheet', { id: 6, sheet, publish: false });
+  await me.post('requestStat', correction, 400);
+  assert.equal((await me.get()).membership.games[0].stats.ast, 5);
+});
+
+test('delegated reviewers can omit reasons, but cannot decide their own requests', async (t) => {
+  const { owner, client } = await emulator(t);
+  await owner.post('setLockdown', { enabled: false });
+  const player = client();
+  const admin = client();
+  await claim(owner, player, 3, 'player@example.test');
+  await claim(owner, admin, 4, 'admin@example.test');
+  await owner.post('assign', { id: 4, role: 'admin' });
+  await admin.post('requestProfile', { name: 'Different' });
+  const own = (await admin.get()).membership.requests[0];
+  await admin.post('reviewRequest', { id: own.id, approve: false }, 403);
+  await player.post('requestProfile', { name: 'Jordan Lee' });
+  await player.post('requestStat', { game: 6, stat: 'ast', value: 3, explanation: 'Missed pass' });
+  const [stat, profile] = (await player.get()).membership.requests;
+  await admin.post(
+    'reviewRequest',
+    { id: profile.id, approve: true, reason: 'x'.repeat(401) },
+    400,
+  );
+  await admin.post('reviewRequest', { id: profile.id, approve: true });
+  await admin.post('reviewRequest', { id: stat.id, approve: false, reason: '   ' });
+  const result = await player.get();
+  assert.equal(result.league.players[0].name, 'Jordan Lee');
+  assert.deepEqual(
+    result.membership.requests.map((r) => [r.decision, r.reason]),
+    [
+      ['rejected', null],
+      ['approved', null],
+    ],
+  );
 });
 
 test('a ratings-only grant exposes the same breakdown as the owner without granting edits or game records', async (t) => {

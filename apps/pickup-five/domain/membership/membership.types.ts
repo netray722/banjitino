@@ -1,6 +1,6 @@
 import type { Appearance } from '../player-face/appearance.types';
 import type { Permission } from '../organizer/access.types';
-import type { Key, Line, Score, Role } from '../pickup.types';
+import type { JerseyNumber, Key, Line, Score, Role } from '../pickup.types';
 
 export interface LeagueViewer {
   subject: number;
@@ -20,7 +20,7 @@ export interface MemberSummary {
   reclaim?: boolean;
 }
 export type ChangeDetails =
-  | { kind: 'profile'; name: string; jersey?: number }
+  | { kind: 'profile'; name: string; jersey?: JerseyNumber }
   | {
       kind: 'stat';
       game: number;

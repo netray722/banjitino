@@ -61,6 +61,7 @@ Each record explains a choice and the consequence that matters when changing it.
 - [0004 · Delegate through one effective role and explicit modes](adr/0004-delegated-access.md)
 - [0005 · Separate ownership, emergency recovery and enrollment](adr/0005-ownership-and-lockdown.md)
 - [0006 · Review corrections independently and log sensitive access](adr/0006-corrections-and-accountability.md)
+- [0037 · Let the owner save personal corrections directly](adr/0037-owner-corrections.md)
 
 ### Sign-in, storage and recovery
 

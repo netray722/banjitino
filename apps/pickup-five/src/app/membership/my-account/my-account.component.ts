@@ -1,4 +1,5 @@
 import { Pickup } from '../../pickup.service';
+import { parseJersey } from '../../../../domain/jersey-numbers';
 import { SectionMemory } from '../../navigation/section-memory.directive';
 import { SignIn } from '../sign-in/sign-in.component';
 import { Reviews } from '../reviews/reviews.component';
@@ -14,10 +15,14 @@ import { Component, inject, computed } from '@angular/core';
 export class MyAccount {
   protected readonly p = inject(Pickup);
   protected readonly player = computed(() => this.p.player(this.p.subject() ?? 0));
+  protected saveName(name: string) {
+    void this.p.send({ type: 'requestProfile', name }, 'Registered name saved');
+  }
+
   protected requestChange(form: HTMLFormElement) {
     const fields = new FormData(form);
     const name = fields.get('name');
-    const jersey = Number(fields.get('jersey'));
+    const jersey = parseJersey(String(fields.get('jersey')));
     void this.p.send({ type: 'requestProfile', name, jersey }, 'Request submitted');
   }
 

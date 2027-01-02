@@ -80,7 +80,7 @@ Enforce access on the server before sending data, including initial loads, refre
 | Visitor or pending applicant | Welcome, authentication and the limited invitation or claim flow only                                               |
 | Player                       | Directory, participation totals, live court, named historical lineups, shared scores, personal performance and published Open Night statistics. |
 | Admin                        | Player features plus authorized statistics and detailed attendance. Log private access.                             |
-| Owner                        | All administrative powers, subject to independent correction review.                                                |
+| Owner                        | All administrative powers, including direct changes to their own roster record and published statistics.             |
 
 - Share [published Open Night statistics](adr/0030-open-night-statistics.md) with all signed-in members, regardless of attendance. Follow the [visibility matrix](pickup-five-permissions.md#visibility) for other players' individual lines and performance. Keep events, drafts and absence calendars private by default.
 - Allow the owner and users with `allStats` to browse and sort the full table of published player statistics. Require both `allStats` and `viewRankings` for delegated access to ranks, podiums, leaderboards, MVP scores, percentiles and awards. Keep the ranking permission off by default for Admin. See [decision 0015](adr/0015-players-and-rankings.md).
@@ -152,9 +152,9 @@ Under [Members](pickup-five-experience.md#settings-and-membership), the owner an
 
 ### Statistical corrections
 
-1. A player selects a game and statistic and submits a proposed correction with a reason.
+1. A player selects a game and statistic and submits a proposed correction with a reason. The [owner](adr/0037-owner-corrections.md) saves their own corrections directly without a reason or a pending request.
 2. An authorized reviewer sees the request and relevant record. The player can follow the request status.
-3. A reviewer approves or rejects with a reason. A change to the reviewer’s own statistics requires a different authorized reviewer. Live recording remains available to participating scorekeepers.
+3. A reviewer can approve or reject with an optional note. Except for the owner, reviewers need another authorized reviewer to change their own statistics. Live recording remains available to participating scorekeepers.
 4. Apply an approved correction once and update affected statistics and derived records. A rejection leaves the record unchanged. Log both outcomes.
 
 ### Accountability

@@ -56,7 +56,7 @@ const sheet = z.object({
   fullLog: z.boolean(),
   acknowledged: z.boolean(),
 });
-const jersey = number.max(999);
+export const jersey = z.union([number.max(999), z.literal('00')]);
 const player = z.object({
   jersey: jersey.optional(),
   name,

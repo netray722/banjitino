@@ -55,7 +55,7 @@ async function render(management: boolean, open: boolean, role = 'admin', linked
   return { el, button, http, league, fixture };
 }
 describe('Check-in', () => {
-  it('saves the full player editor on the owner’s own roster row', async () => {
+  it.each([0, '00'])('saves jersey #%s on the owner’s own roster row', async (jersey) => {
     const { el, button, fixture, http, league } = await render(true, false, 'owner', true);
     button('Edit')!.click();
     await fixture.whenStable();
@@ -63,13 +63,13 @@ describe('Check-in', () => {
     const player = {
       name: 'Taylor Smith',
       nickname: 'T',
-      jersey: 0,
+      jersey,
       positions: ['Wing'],
       rating: 4,
     };
     editor.querySelector<HTMLInputElement>('[name=name]')!.value = player.name;
     editor.querySelector<HTMLInputElement>('[name=nickname]')!.value = player.nickname;
-    editor.querySelector<HTMLSelectElement>('[name=jersey]')!.value = '0';
+    editor.querySelector<HTMLSelectElement>('[name=jersey]')!.value = String(jersey);
     editor.querySelector<HTMLInputElement>('[value=Wing]')!.checked = true;
     editor.querySelector<HTMLInputElement>('[name=rating]')!.value = '4';
     button('Save profile')!.click();
@@ -145,14 +145,14 @@ describe('Check-in', () => {
     expect(button('Delete')).toBeUndefined();
     expect(button('Register only')).toBeDefined();
   });
-  it('submits jersey zero and attendance together as a check-in helper', async () => {
+  it.each([0, '00'])('submits jersey #%s and attendance as a check-in helper', async (jersey) => {
     const { el, button, http, league } = await render(false, true, 'organizer');
     const picker = el.querySelector<HTMLDialogElement>(
       'dialog[aria-label="Preferred jersey number"]',
     )!;
     picker.close = vi.fn();
     expect(button('42')!.disabled).toBe(true);
-    button('0')!.click();
+    button(String(jersey))!.click();
     expect(picker.close).toHaveBeenCalled();
     el.querySelector<HTMLInputElement>('[name=name]')!.value = 'Casey';
     button('Register & check in')!.click();
@@ -160,7 +160,7 @@ describe('Check-in', () => {
     expect(request.request.body).toMatchObject({
       type: 'register',
       checkIn: true,
-      player: { name: 'Casey', jersey: 0 },
+      player: { name: 'Casey', jersey },
     });
     request.flush({ league, role: 'admin', revision: 2 });
     await Promise.resolve();

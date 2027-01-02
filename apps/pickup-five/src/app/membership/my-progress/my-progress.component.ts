@@ -97,10 +97,14 @@ export class MyProgress {
       };
     }),
   );
-  protected request(game: number, stat: string, value: string, explanation: string) {
+  protected saveCorrection(game: number, form: HTMLFormElement) {
+    const fields = new FormData(form);
+    const stat = fields.get('stat') as Key;
+    const value = Number(fields.get('value'));
+    const explanation = fields.get('explanation') ?? undefined;
     void this.p.send(
-      { type: 'requestStat', game, stat: stat as Key, value: Number(value), explanation },
-      'Request submitted',
+      { type: 'requestStat', game, stat, value, explanation },
+      this.p.owner() ? 'Correction saved' : 'Request submitted',
     );
   }
 }
